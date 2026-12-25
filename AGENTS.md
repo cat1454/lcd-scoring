@@ -11,8 +11,8 @@ Không tự chọn khi vẫn chưa rõ: mở issue mẫu "Cần chốt" rồi d�
 ## Không được làm
 
 - Không nhận hay lưu file minh chứng (S3, MinIO, upload). Chỉ lưu link Google Drive, kiểm tra bằng `src/lib/minh-chung.ts`.
-- Không thêm vai trò ngoài 2 cấp Đoàn trường và LCĐ. Giao cán bộ theo tiêu chí là dữ liệu, không phải vai trò.
-- Không tự đăng ký tài khoản, không đăng nhập Google.
+- Không thêm vai trò ngoài 2 cấp Đoàn trường và LCĐ. Bản đầu không có màn giao cán bộ thẩm định.
+- Không tự đăng ký tài khoản, không đăng nhập Google. Đoàn trường chỉ có một tài khoản dùng chung.
 - Không viết cứng quy tắc chấm. Tổng 43 điều kiện, 180 điểm do hệ thống tự cộng; các mục Q, C, L là cấu hình.
 - Không tự đặt mức trừ điểm (Q6).
 - Không sửa, xóa nhật ký. Mọi thay đổi điểm, trạng thái, cấu hình ghi: ai, lúc nào, giá trị cũ, mới, lý do.
@@ -25,7 +25,7 @@ Mỗi module một thư mục trong `src/modules/`, một người làm trọn c
 
 | Module | Việc | Phụ trách |
 | --- | --- | --- |
-| `auth` | Đăng nhập, tài khoản, phân quyền, giao tiêu chí cho cán bộ | TV1 |
+| `auth` | Đăng nhập, tài khoản, phân quyền | TV1 |
 | `audit` | Nhật ký thay đổi | TV1 |
 | `criteria` | Kỳ đánh giá, bộ tiêu chí, nhập Excel | TV1 |
 | `ranking` | Tổng hợp, xếp loại, xếp hạng | TV1 |
@@ -35,7 +35,7 @@ Mỗi module một thư mục trong `src/modules/`, một người làm trọn c
 | `reports` | Xuất Excel, PDF | TV2 |
 | `submissions` | Kê khai, link minh chứng, tự chấm | TV3 |
 | `plans` | Đăng ký kế hoạch (`cho-chot`) | TV3 |
-| `appeals` | Phúc khảo (`cho-chot`) | TV3 |
+| `appeals` | Phúc khảo (lùi, không làm trong bản đầu) | TV3 |
 
 Ngoài module: `src/components/` (`ui`) TV3; `src/prisma/` (`db`), Docker và CI (`infra`) TV1.
 
