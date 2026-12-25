@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Chỉ để nạp cấu hình Prisma; CI không nối CSDL.
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: File Prisma sinh ra phải khớp lược đồ
+        run: npm run contract:emit && git diff --exit-code -- src/prisma
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:pr-rules
+      - run: npm run build

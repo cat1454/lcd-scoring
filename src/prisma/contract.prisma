@@ -1,0 +1,11 @@
+// use prisma-8
+//
+// Lược đồ CSDL của hệ thống chấm điểm LCĐ.
+// Chưa khai báo bảng nào: mô hình dữ liệu (kỳ đánh giá, bộ tiêu chí, LCĐ, điểm,
+// tài khoản) được chốt ở module M01 theo kế hoạch nhóm, rồi viết vào đây.
+// Sau khi sửa file này, chạy: npm run contract:emit
+
+capabilities {
+  +postgres16
+  +postgresDriver
+}
