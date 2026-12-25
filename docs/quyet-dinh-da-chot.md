@@ -8,6 +8,7 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Giao diện | Tailwind CSS + shadcn/ui, biểu tượng lucide |
 | Cơ sở dữ liệu | PostgreSQL, truy cập qua Prisma |
 | Minh chứng | Nộp bằng link Google Drive: Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, Đoàn trường giữ quyền thư mục và chia sẻ; máy chủ không chứa file |
+| Màn chấm điểm | Xem và chấm trên một màn: bên trái nhúng bản xem trước của file Drive, bên phải là ô chấm điểm và phản hồi, có nút qua điều kiện kế tiếp. Bản xem trước chỉ hiện khi cán bộ đăng nhập tài khoản Google có quyền xem thư mục |
 | Vai trò của ứng dụng | Truy vết: LCĐ nào nộp link nào cho điều kiện nào và lúc nào, điểm tự chấm và điểm chấm, phản hồi của cán bộ, các lần nộp lại, nhật ký mọi thay đổi (ai, lúc nào, giá trị cũ, mới) |
 | Excel | ExcelJS: nhập bộ tiêu chí, xuất bảng điểm theo mẫu |
 | Đăng nhập | Tên đăng nhập và mật khẩu do Đoàn trường cấp, mỗi LCĐ một tài khoản; không tự đăng ký, không đăng nhập Google; Đoàn trường đặt lại mật khẩu |
