@@ -7,7 +7,7 @@ Repo hiện có khung dự án Next.js chạy được, bộ Docker Compose ch�
 ## Các quyết định đã chốt (25/12/2026)
 
 - **Công nghệ:** Next.js (TypeScript) + Tailwind CSS + shadcn/ui; PostgreSQL qua Prisma; ExcelJS cho Excel.
-- **Minh chứng bằng link Google Drive:** Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải minh chứng lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, Đoàn trường giữ quyền thư mục và chia sẻ; máy chủ không chứa file. Hàm kiểm tra link ở `src/lib/minh-chung.ts`.
+- **Minh chứng bằng link Google Drive:** Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải minh chứng lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, Đoàn trường giữ quyền thư mục và chia sẻ; máy chủ không chứa file. Sau hạn nộp, Đoàn trường thu quyền sửa của LCĐ để minh chứng giữ cố định. Hàm kiểm tra link ở `src/lib/minh-chung.ts`.
 - **Màn chấm điểm:** xem và chấm trên một màn, bên trái nhúng bản xem trước của file Drive, bên phải là ô chấm điểm và phản hồi, có nút qua điều kiện kế tiếp. Cán bộ chấm cần đăng nhập tài khoản Google có quyền xem thư mục thì bản xem trước mới hiện.
 - **Ứng dụng để truy vết:** ghi lại LCĐ nào nộp link nào cho điều kiện nào và lúc nào, điểm tự chấm và điểm chấm, phản hồi của cán bộ, các lần nộp lại, kèm nhật ký mọi thay đổi.
 - **Tài khoản:** Đoàn trường cấp, mỗi LCĐ một tài khoản, đăng nhập bằng tên đăng nhập và mật khẩu; Đoàn trường đặt lại mật khẩu khi cần.

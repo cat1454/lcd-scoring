@@ -8,6 +8,7 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Giao diện | Tailwind CSS + shadcn/ui, biểu tượng lucide |
 | Cơ sở dữ liệu | PostgreSQL, truy cập qua Prisma |
 | Minh chứng | Nộp bằng link Google Drive: Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, Đoàn trường giữ quyền thư mục và chia sẻ; máy chủ không chứa file |
+| Giữ minh chứng cố định | Sau hạn nộp, Đoàn trường thu quyền sửa của LCĐ trên thư mục Drive, để file không bị sửa hoặc xóa sau khi chấm |
 | Màn chấm điểm | Xem và chấm trên một màn: bên trái nhúng bản xem trước của file Drive, bên phải là ô chấm điểm và phản hồi, có nút qua điều kiện kế tiếp. Bản xem trước chỉ hiện khi cán bộ đăng nhập tài khoản Google có quyền xem thư mục |
 | Vai trò của ứng dụng | Truy vết: LCĐ nào nộp link nào cho điều kiện nào và lúc nào, điểm tự chấm và điểm chấm, phản hồi của cán bộ, các lần nộp lại, nhật ký mọi thay đổi (ai, lúc nào, giá trị cũ, mới) |
 | Excel | ExcelJS: nhập bộ tiêu chí, xuất bảng điểm theo mẫu |
@@ -20,4 +21,4 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Tài khoản dịch vụ | Tạo bằng email chung của Đoàn trường |
 | Ưu tiên trước mắt | Chạy được và chấm được |
 
-Còn mở: LCĐ có quyền tải lên thì vẫn sửa hoặc xóa được file sau khi gửi; nên chốt cách giữ minh chứng cố định sau hạn nộp (ví dụ Đoàn trường thu quyền sửa). Từ đặc tả: trường có cấp máy chủ cho giai đoạn chính thức không; mỗi năm minh chứng bao nhiêu GB và giữ bao nhiêu năm; có quy định dữ liệu phải đặt tại Việt Nam hay cần hóa đơn không.
+Câu còn mở (từ đặc tả): trường có cấp máy chủ cho giai đoạn chính thức không; mỗi năm minh chứng bao nhiêu GB và giữ bao nhiêu năm; có quy định dữ liệu phải đặt tại Việt Nam hay cần hóa đơn không.

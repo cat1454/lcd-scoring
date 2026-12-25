@@ -7,7 +7,7 @@
 **Trạng thái: đã chốt ngày 25/12/2026.** Các quyết định dưới đây là chốt và đã ghi vào README của repo cat1454/lcd-scoring:
 
 - Next.js (TypeScript) + Tailwind CSS + shadcn/ui; PostgreSQL qua Prisma; ExcelJS.
-- Minh chứng nộp bằng link Google Drive: Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải minh chứng lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, ứng dụng chỉ lưu link, máy chủ không chứa file.
+- Minh chứng nộp bằng link Google Drive: Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải minh chứng lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, ứng dụng chỉ lưu link, máy chủ không chứa file. Sau hạn nộp, Đoàn trường thu quyền sửa của LCĐ trên thư mục Drive để minh chứng giữ cố định.
 - Tài khoản do Đoàn trường cấp, mỗi LCĐ một tài khoản, đăng nhập bằng tên đăng nhập và mật khẩu.
 - Đoàn trường phản hồi hồ sơ, LCĐ sửa và nộp lại.
 - Nhập bộ tiêu chí từ Excel, xuất bảng điểm ra Excel, lưu lịch sử bộ tiêu chí, điểm và xếp loại theo năm.
