@@ -1,7 +1,7 @@
 name: Cần chốt
 description: Câu hỏi phải có người quyết định trước khi code
 title: "[cần chốt] "
-labels: [cho-chot]
+labels: ["type:decision"]
 body:
   - type: textarea
     id: question
