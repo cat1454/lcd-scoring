@@ -34,7 +34,7 @@ Mỗi module một thư mục trong `src/modules/`, một người làm trọn c
 | `external-data` | Nhập số liệu ngoài | TV2 |
 | `reports` | Xuất Excel, PDF | TV2 |
 | `submissions` | Kê khai, link minh chứng, tự chấm | TV3 |
-| `plans` | Đăng ký kế hoạch (`cho-chot`) | TV3 |
+| `plans` | Đăng ký kế hoạch | TV3 |
 | `appeals` | Phúc khảo (lùi, không làm trong bản đầu) | TV3 |
 
 Ngoài module: `src/components/` (`ui`) TV3; `src/prisma/` (`db`), Docker và CI (`infra`) TV1.
@@ -58,6 +58,7 @@ Chỉ đọc đúng mục cần; `docs/phan-tich-yeu-cau.md` dài, tìm tiêu đ
 | --- | --- |
 | `scoring` | phan-tich mục 2, 8.2, 8.3 |
 | `criteria` | phan-tich mục 1, 8.1 |
+| `plans` | phan-tich mục 5, Q5 |
 | `submissions`, `review` | phan-tich mục 5, 6; màn tương ứng trong `docs/wireframe/` |
 | `ranking`, `reports` | phan-tich mục 7, Q8–Q11, Q15 |
 | `external-data` | phan-tich mục 3 |

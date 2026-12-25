@@ -16,6 +16,7 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Tài khoản Đoàn trường | Chỉ một tài khoản, cả Đoàn trường dùng chung; tài khoản này chốt điểm và công bố |
 | Phân quyền | 2 cấp: Đoàn trường và LCĐ; mỗi tài khoản LCĐ chỉ thấy hồ sơ của LCĐ mình |
 | Giao cán bộ thẩm định | Bỏ khỏi bản đầu, vì cả Đoàn trường dùng chung một tài khoản |
+| Đăng ký kế hoạch | Làm trong bản đầu, theo Q5 và mục 5 của phân tích yêu cầu: Nháp → Chờ duyệt → Đã duyệt hoặc Trả lại; kế hoạch đã duyệt gắn làm minh chứng cho điều kiện |
 | Phúc khảo | Lùi, không làm trong bản đầu |
 | Luồng hồ sơ | LCĐ nộp → Đoàn trường chấm và ghi phản hồi → LCĐ bổ sung, nộp lại → Đoàn trường duyệt, khóa |
 | Lịch sử | Lưu bộ tiêu chí, điểm và xếp loại theo từng năm học |
@@ -48,11 +49,8 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 | Số LCĐ | Khoảng 15 (kế hoạch nhóm G5) | 9, danh sách chờ Đoàn trường xác nhận |
 | Duyệt PR | Người dự phòng của module | Chủ repo bắt buộc duyệt; người dự phòng góp ý |
 | Chia việc | Bảng M01–M12 | Theo module trong [AGENTS.md](../AGENTS.md), mỗi module một người |
-| Đăng ký kế hoạch (M06) | Có trong lộ trình | Chưa có wireframe riêng, chờ chốt trước khi code |
 | Phúc khảo (M11, Q12) | Có trong lộ trình | Lùi, không làm trong bản đầu |
 
 ## Câu còn mở
-
-- Có làm đăng ký kế hoạch trong bản đầu không.
 
 Từ đặc tả: trường có cấp máy chủ cho giai đoạn chính thức không; mỗi năm minh chứng bao nhiêu GB và giữ bao nhiêu năm; có quy định dữ liệu phải đặt tại Việt Nam hay cần hóa đơn không.
