@@ -4,8 +4,8 @@
  * Tra cứu ngày 25/12/2026 trên các trang chính thức của trường và khoa.
  * - logoUrl: logo của chính đơn vị đó; để trống ("") khi chưa tìm thấy trên nguồn chính thức.
  * - facultyLogoUrl: logo của KHOA (không phải của LCĐ), chỉ để tham khảo, có thể dùng tạm.
- * - Danh sách 9 LCĐ giả định mỗi khoa một LCĐ, tên theo 9 khoa sau sáp nhập ngày 20/8/2026
- *   (danh bạ dut.udn.vn/Danhba/id/53). Chưa có văn bản của Đoàn trường liệt kê LCĐ: cần xác nhận.
+ * - Danh sách 9 LCĐ, mỗi khoa một LCĐ, tên theo 9 khoa sau sáp nhập ngày 20/8/2026
+ *   (danh bạ dut.udn.vn/Danhba/id/53). Nhóm đã xác nhận đủ 9 LCĐ ngày 25/12/2026.
  */
 
 export type LogoStatus = "found" | "not_found";
