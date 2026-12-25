@@ -6,17 +6,20 @@
 
 **Trạng thái: đã chốt ngày 25/12/2026.** Các quyết định dưới đây là chốt và đã ghi vào README của repo cat1454/lcd-scoring:
 
-- Next.js (TypeScript) + Tailwind CSS + shadcn/ui; PostgreSQL qua Prisma; minh chứng lưu trên kho S3 (MinIO khi tự chạy); ExcelJS.
+- Next.js (TypeScript) + Tailwind CSS + shadcn/ui; PostgreSQL qua Prisma; ExcelJS.
+- Minh chứng nộp bằng link Google Drive: Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải minh chứng lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, ứng dụng chỉ lưu link, máy chủ không chứa file.
 - Tài khoản do Đoàn trường cấp, mỗi LCĐ một tài khoản, đăng nhập bằng tên đăng nhập và mật khẩu.
 - Đoàn trường phản hồi hồ sơ, LCĐ sửa và nộp lại.
 - Nhập bộ tiêu chí từ Excel, xuất bảng điểm ra Excel, lưu lịch sử bộ tiêu chí, điểm và xếp loại theo năm.
-- Giai đoạn đầu tự chạy trên máy Ubuntu của UD\_NEXUS (IP công khai) bằng Docker Compose, qua tên miền phụ do trường cấp.
+- Giai đoạn đầu tự chạy trên máy Ubuntu của UD\_NEXUS (IP công khai) bằng Docker Compose gồm ứng dụng và PostgreSQL, qua tên miền phụ do trường cấp.
 - Tài khoản các dịch vụ tạo bằng email chung của Đoàn trường.
 - Ưu tiên trước mắt: chạy được và chấm được.
 
+Vì file nằm trên Drive, ứng dụng web chủ yếu để truy vết: ghi lại LCĐ nào nộp link nào cho điều kiện nào và lúc nào, điểm tự chấm và điểm chấm, phản hồi của cán bộ và các lần nộp lại, kèm nhật ký mọi thay đổi (ai, lúc nào, giá trị cũ, mới).
+
 ## Tóm tắt
 
-Đề xuất làm một ứng dụng Next.js (TypeScript) với PostgreSQL và kho file chuẩn S3, chạy trên gói miễn phí Vercel + Neon + Cloudflare R2, chi phí 0 đồng/năm. Tài khoản do Đoàn trường cấp, mỗi LCĐ một tài khoản, nên dùng tên đăng nhập và mật khẩu, không cần đăng nhập Google.
+Đề xuất làm một ứng dụng Next.js (TypeScript) với PostgreSQL, minh chứng nộp bằng link Google Drive của Đoàn trường; nếu lên cloud thì chạy trên gói miễn phí Vercel + Neon, chi phí 0 đồng/năm. Tài khoản do Đoàn trường cấp, mỗi LCĐ một tài khoản, nên dùng tên đăng nhập và mật khẩu, không cần đăng nhập Google.
 
 | Phương án | Mỗi tháng | Mỗi năm |
 | --- | --- | --- |
@@ -64,46 +67,37 @@ Mỗi lựa chọn được chấm theo năm tiêu chí, xếp theo mức quan t
 | Giao diện | Tailwind CSS + shadcn/ui, biểu tượng lucide | Ant Design; MUI; Bootstrap | shadcn/ui cho giao diện sạch, hiện đại, dễ chỉnh màu Đoàn; mã thành phần nằm trong dự án nên không bị khóa vào thư viện. Ant Design đầy đủ bảng biểu nhưng nhìn nặng và khó chỉnh |
 | Cơ sở dữ liệu | PostgreSQL | MySQL; MongoDB | Dữ liệu dạng bảng có quan hệ chặt (kỳ, tiêu chí, LCĐ, điểm); PostgreSQL có gói miễn phí tốt và chạy được ở mọi nơi |
 | Truy cập dữ liệu | Prisma | Drizzle; TypeORM | Khai báo lược đồ dễ đọc, migration rõ ràng, hợp người mới |
-| Lưu minh chứng | Kho lưu trữ chuẩn S3 (Cloudflare R2 khi chạy cloud; ổ đĩa máy chủ hoặc MinIO khi chạy VPS) | Lưu file trong CSDL; Google Drive | Một giao diện S3 dùng được ở cả 3 phương án chi phí; tải lên trực tiếp bằng đường dẫn ký sẵn nên không vướng giới hạn dung lượng request của máy chủ |
+| Lưu minh chứng | Link Google Drive: Đoàn trường tạo thư mục, chia sẻ quyền cho từng LCĐ tải lên; ứng dụng chỉ lưu link theo từng điều kiện | Lưu file trong CSDL; kho S3 (MinIO, Cloudflare R2) | Máy chủ không phải chứa file, LCĐ đã quen dùng Drive, minh chứng nằm sẵn trên Drive của Đoàn trường để lưu trữ lâu dài; Đoàn trường giữ quyền thư mục và chia sẻ |
 | Đăng nhập | Tên đăng nhập và mật khẩu do Đoàn trường tạo, mỗi LCĐ một tài khoản (Auth.js Credentials, mật khẩu băm bằng bcrypt); Đoàn trường đặt lại mật khẩu khi cần | Đăng nhập Google; Keycloak | Tài khoản LCĐ dùng chung cho BCH và chuyển giao qua các nhiệm kỳ, nên gắn với một email Google cá nhân là không hợp. Không cần đăng nhập Google hay tự đăng ký; không cần chức năng quên mật khẩu qua email vì Đoàn trường đặt lại trực tiếp |
 | Phân quyền | 2 vai trò trong CSDL: Đoàn trường, LCĐ; kiểm tra ở phía máy chủ | Thư viện phân quyền riêng | Chỉ 2 cấp nên viết tay gọn và dễ kiểm thử; mỗi tài khoản LCĐ chỉ thấy hồ sơ của LCĐ mình |
 | Excel | ExcelJS (đọc bộ tiêu chí, xuất bảng điểm theo mẫu có định dạng) | SheetJS bản cộng đồng | ExcelJS ghi được định dạng ô, gộp ô, độ rộng cột để giống mẫu hiện tại |
 | Triển khai | Docker image một dịch vụ; Vercel khi chạy miễn phí | Kubernetes; nhiều container | Cùng một mã chạy được trên Vercel, VPS hoặc máy chủ của trường |
-| Sao lưu | Bản sao CSDL hằng ngày đẩy lên kho S3 | Sao lưu tay | Dữ liệu lịch sử nhiều năm là tài sản chính của hệ thống |
+| Sao lưu | Bản sao CSDL hằng ngày chép ra ngoài máy (Drive của Đoàn trường) | Sao lưu tay | Dữ liệu lịch sử nhiều năm là tài sản chính của hệ thống |
 
 ## Stack đề xuất và kiến trúc
 
-Đề xuất một ứng dụng Next.js duy nhất, nối với một CSDL PostgreSQL và một kho file chuẩn S3. Cả nhóm 3 người cùng viết TypeScript trong một kho mã.
+Đề xuất một ứng dụng Next.js duy nhất, nối với một CSDL PostgreSQL; minh chứng nằm trên Drive của Đoàn trường, ứng dụng chỉ lưu link. Cả nhóm 3 người cùng viết TypeScript trong một kho mã.
 
 - **Ứng dụng:** Next.js + TypeScript, giao diện Tailwind CSS + shadcn/ui.
 - **Dữ liệu:** PostgreSQL qua Prisma.
-- **Minh chứng:** kho S3 (Cloudflare R2, hoặc MinIO/ổ đĩa khi chạy VPS).
+- **Minh chứng:** link Google Drive trên thư mục do Đoàn trường tạo và chia sẻ cho LCĐ; ứng dụng chỉ lưu link.
 - **Đăng nhập:** tên đăng nhập và mật khẩu do Đoàn trường cấp, mỗi LCĐ một tài khoản; không cần đăng nhập Google.
 - **Phản hồi hồ sơ:** Đoàn trường ghi nhận xét theo từng tiêu chí, hồ sơ chuyển sang Cần bổ sung, LCĐ sửa và nộp lại; mọi lần nộp được lưu lại.
 - **Excel:** ExcelJS cho nhập bộ tiêu chí và xuất bảng điểm theo mẫu.
 - **Đóng gói:** một Docker image, chạy được trên Vercel, VPS hoặc máy chủ của trường.
 
-*Kiến trúc tổng quát · 1 ứng dụng, 1 CSDL, 1 kho file* (vẽ lại bằng Mermaid từ hình trong bản gốc)
+*Kiến trúc tổng quát* (vẽ lại bằng Mermaid theo quyết định nộp minh chứng bằng link Drive)
 
 ```mermaid
 flowchart LR
   B[Trình duyệt] -->|giao diện, API| A[Ứng dụng Next.js]
   A --> D[(PostgreSQL)]
-  A -->|cấp đường dẫn ký sẵn| B
-  B -->|tải minh chứng| S[(Kho S3: MinIO / R2)]
-  D -.->|sao lưu hằng ngày| S
+  B -->|LCĐ tải minh chứng lên| G[(Thư mục Drive của Đoàn trường)]
+  B -->|dán link theo điều kiện| A
+  D -.->|sao lưu hằng ngày ra ngoài máy| G
 ```
 
-Trình duyệt · Tài khoản LCĐ · Đoàn trường\
-Ứng dụng Next.js, một dự án · Giao diện: Tailwind + shadcn/ui · Nghiệp vụ và phân quyền 2 cấp · Nhập/xuất Excel: ExcelJS · Đăng nhập: tài khoản cấp sẵn\
-PostgreSQL · qua Prisma\
-Kho file chuẩn S3 · R2 hoặc MinIO\
-HTTPS\
-đọc/ghi\
-tải minh chứng thẳng lên kho (đường dẫn ký sẵn)\
-sao lưu hằng ngày
-
-Trình duyệt chỉ nói chuyện với ứng dụng, trừ việc tải minh chứng: ứng dụng cấp đường dẫn ký sẵn để file đi thẳng vào kho, rồi CSDL được sao lưu hằng ngày vào cùng kho đó.
+Trình duyệt chỉ nói chuyện với ứng dụng. Minh chứng không đi qua máy chủ: LCĐ tải file lên thư mục Drive của Đoàn trường rồi dán link vào ứng dụng. CSDL được sao lưu hằng ngày ra ngoài máy.
 
 ## Ba phương án chi phí
 
@@ -115,7 +109,7 @@ Cả ba phương án chạy cùng một mã nguồn; khác nhau ở nơi chạy,
 | B. VPS tại Việt Nam | Viethosting KVM VPS 01: 2 vCPU, 2 GB RAM, 30 GB SSD, 360.000 đ/tháng, giảm 25% khi trả 12 tháng; chạy app, PostgreSQL và file trên cùng máy; sao lưu lên R2 gói miễn phí | 270.000–360.000 đ | 3.240.000 đ (trả trước 12 tháng) đến 4.320.000 đ | Dữ liệu ở Việt Nam, có thể xuất hóa đơn cho trường. Nhóm phải tự cài Docker, chứng chỉ HTTPS, sao lưu và cập nhật bảo mật |
 | C. Cloud quản lý trả phí | Render: dịch vụ web 0,5 CPU/512 MB $7/tháng + PostgreSQL $6/tháng; file trên R2 gói miễn phí | $13 (≈ 338.000 đ) | $156 (≈ 4.056.000 đ) | Không quản trị máy chủ, không giới hạn của gói miễn phí. Thanh toán bằng thẻ quốc tế, giá USD |
 
-**Chạy tạm trên máy Ubuntu sẵn có (0 đ):** máy của dự án UD\_NEXUS có IP công khai, dùng cho giai đoạn xây dựng và thí điểm. Chạy bằng Docker Compose gồm ứng dụng, PostgreSQL và MinIO, đặt reverse proxy (Caddy hoặc Nginx) phía trước để có HTTPS qua một tên miền trỏ về IP máy. Cần tách thư mục, cổng và cơ sở dữ liệu riêng với UD\_NEXUS, và sao lưu ra ngoài hằng ngày. Đến mùa chấm chính thức, mang nguyên bộ Docker sang phương án A, B, C hoặc máy chủ của trường.
+**Chạy tạm trên máy Ubuntu sẵn có (0 đ):** máy của dự án UD\_NEXUS có IP công khai, dùng cho giai đoạn xây dựng và thí điểm. Chạy bằng Docker Compose gồm ứng dụng và PostgreSQL (minh chứng nằm trên Drive của Đoàn trường), đặt reverse proxy (Caddy hoặc Nginx) phía trước để có HTTPS qua một tên miền trỏ về IP máy. Cần tách thư mục, cổng và cơ sở dữ liệu riêng với UD\_NEXUS, và sao lưu ra ngoài hằng ngày. Đến mùa chấm chính thức, mang nguyên bộ Docker sang phương án A, B, C hoặc máy chủ của trường.
 
 Các cách rẻ hơn hoặc khác đã loại: Supabase Free tạm dừng dự án sau 7 ngày không dùng, không hợp với hệ thống mỗi năm dùng một mùa; Supabase Pro từ $25/tháng; Hetzner hiện ghi mọi gói máy chủ là tạm hết hàng và gói ở Singapore từ €7,99/tháng; BizFly Cloud VPS 4 GB RAM, 40 GB SSD giá 240.000 đ/tháng chưa VAT nhưng trang không ghi số vCPU. Tên miền: dùng tên miền phụ của trường thì 0 đ; tự mua thì .com 450.000 đ/năm, .edu.vn 400.000 đ năm đầu và 236.000 đ các năm sau.
 
@@ -130,7 +124,7 @@ Trước đó, trong lúc xây dựng và thí điểm với 2–3 LCĐ, nhóm c
 - **Vừa quy mô:** dưới 20 người dùng, mỗi năm một kỳ chấm, nằm xa dưới giới hạn 100 GB truyền tải của Vercel và 1 GB CSDL của Neon.
 - **Không ngủ quên:** Neon không tạm dừng dự án miễn phí khi lâu không dùng, nên mùa chấm năm sau vẫn vào được ngay.
 - **Nhóm tập trung vào sản phẩm:** không tốn thời gian cài đặt, vá lỗi và sao lưu máy chủ trong 12 tuần.
-- **Không bị khóa:** mã đóng gói bằng Docker và dùng kho S3, nên chuyển sang phương án B, C hoặc máy chủ của trường chỉ cần đổi cấu hình.
+- **Không bị khóa:** mã đóng gói bằng Docker và minh chứng nằm trên Drive, nên chuyển sang phương án B, C hoặc máy chủ của trường chỉ cần đổi cấu hình.
 
 Chuyển sang phương án B (khoảng 3,24 triệu đồng/năm) khi Đoàn trường yêu cầu dữ liệu đặt tại Việt Nam, cần hóa đơn để thanh toán, hoặc minh chứng vượt 10 GB. Nếu trường có sẵn máy chủ và tên miền phụ, đó là lựa chọn tốt nhất vì vừa 0 đồng vừa thuộc về trường.
 
@@ -146,14 +140,14 @@ Hai câu đã chốt ngày 25/12; hai câu còn lại có thể đổi phương 
 Rủi ro kỹ thuật cần kiểm tra sớm:
 
 - **Điều khoản Vercel Hobby:** trang giá không nói rõ gói Hobby có giới hạn mục đích sử dụng hay không; cần đọc điều khoản trước khi đưa vào dùng chính thức.
-- **Kích hoạt R2:** cần thử tạo kho R2 sớm để biết có phải khai báo phương thức thanh toán hay không.
+- **Kích hoạt R2:** không còn cần, vì minh chứng nộp bằng link Drive thay cho kho file.
 - **CSDL ngủ:** Neon tắt tính toán sau 5 phút không dùng, lần truy cập sau sẽ chậm hơn một chút.
 - **Giá thay đổi:** R2 tăng giá lưu trữ từ $0,015 lên $0,0185/GB/tháng từ 2027; Hetzner đang hết hàng. Nên kiểm tra lại giá trước khi trình phương án.
 - **Mật khẩu tài khoản LCĐ:** tài khoản dùng chung qua các nhiệm kỳ, nên Đoàn trường cần đặt lại mật khẩu mỗi khi BCH LCĐ thay đổi.
 
 ## Kế hoạch chạy thử trên máy Ubuntu
 
-Mục tiêu: kiểm tra máy UD\_NEXUS chạy được bộ PostgreSQL, MinIO và một trang thử, tách riêng khỏi UD\_NEXUS, có HTTPS qua tên miền. Khi có mã ứng dụng, thay trang thử bằng ứng dụng thật.
+Mục tiêu: kiểm tra máy UD\_NEXUS chạy được PostgreSQL và một trang thử, tách riêng khỏi UD\_NEXUS, có HTTPS qua tên miền. Khi có mã ứng dụng, thay trang thử bằng ứng dụng thật.
 
 ### Bước 1. Kiểm tra máy
 
@@ -173,7 +167,6 @@ sudo ufw status         # tường lửa
 sudo mkdir -p /opt/lcd-scoring && sudo chown $USER /opt/lcd-scoring
 cd /opt/lcd-scoring
 echo "DB_PASSWORD=$(openssl rand -hex 16)" > .env
-echo "MINIO_PASSWORD=$(openssl rand -hex 16)" >> .env
 chmod 600 .env
 ```
 
@@ -192,18 +185,6 @@ services:
       - ./data/postgres:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:5433:5432"
-  minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    restart: unless-stopped
-    environment:
-      MINIO_ROOT_USER: lcdadmin
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
-    volumes:
-      - ./data/minio:/data
-    ports:
-      - "127.0.0.1:9002:9000"
-      - "127.0.0.1:9003:9001"
   web:
     image: traefik/whoami
     restart: unless-stopped
@@ -215,10 +196,9 @@ services:
 
 ```bash
 docker compose up -d
-docker compose ps                                   # cả 3 dịch vụ ở trạng thái running
+docker compose ps                                   # cả 2 dịch vụ ở trạng thái running
 docker compose exec db psql -U lcd -d lcd -c "select version();"
 curl -s http://127.0.0.1:3100                       # trang thử trả về thông tin máy
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:9002/minio/health/live   # in ra 200
 docker stats --no-stream                            # xem RAM mỗi dịch vụ dùng
 ```
 
@@ -257,4 +237,4 @@ ls -lh backups/
 gunzip -c backups/lcd_$(date +%F).sql.gz | docker compose exec -T db psql -U lcd -d lcd > /dev/null && echo "khôi phục được"
 ```
 
-Sau khi chạy thử xong, `docker compose down` dừng các dịch vụ nhưng giữ dữ liệu trong thư mục `data/`. Sao lưu chính thức nên chép thêm ra ngoài máy, ví dụ lên R2 hoặc Google Drive của Đoàn trường.
+Sau khi chạy thử xong, `docker compose down` dừng các dịch vụ nhưng giữ dữ liệu trong thư mục `data/`. Sao lưu chính thức nên chép thêm ra ngoài máy, ví dụ lên Google Drive của Đoàn trường.

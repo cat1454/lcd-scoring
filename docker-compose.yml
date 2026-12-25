@@ -1,6 +1,7 @@
 # Bộ chạy thử trên máy Ubuntu (UD_NEXUS), theo mục "Kế hoạch chạy thử trên máy Ubuntu"
 # trong docs/dac-ta-cong-nghe.md. Mọi cổng chỉ mở trong máy (127.0.0.1) và dùng số khác UD_NEXUS.
 # Mật khẩu lấy từ file .env (tạo từ .env.example, không đưa lên git).
+# Không có kho file: minh chứng nằm trên Drive của Đoàn trường, ứng dụng chỉ lưu link.
 services:
   db:
     image: postgres:16
@@ -13,25 +14,13 @@ services:
       - ./data/postgres:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:5433:5432"
-  minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    restart: unless-stopped
-    environment:
-      MINIO_ROOT_USER: lcdadmin
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
-    volumes:
-      - ./data/minio:/data
-    ports:
-      - "127.0.0.1:9002:9000"
-      - "127.0.0.1:9003:9001"
   # Trang thử. Khi có mã ứng dụng, thay bằng:
   #   web:
   #     build: .
   #     restart: unless-stopped
   #     environment:
   #       DATABASE_URL: postgresql://lcd:${DB_PASSWORD}@db:5432/lcd
-  #     depends_on: [db, minio]
+  #     depends_on: [db]
   #     ports:
   #       - "127.0.0.1:3100:3000"
   web:
