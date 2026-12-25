@@ -11,7 +11,7 @@
 | 03 | [Tài khoản LCĐ](#03-tài-khoản-lcđ) | Đoàn trường | Đoàn trường cấp tài khoản, mỗi LCĐ đúng một tài khoản, kèm link thư mục Drive minh chứng của LCĐ đó. |
 | 04 | [Chốt thang điểm](#04-chốt-thang-điểm) | Đoàn trường | Bước 1. Nhập file Bộ tiêu chí, kiểm tra con số tổng và mốc xếp loại, rồi chốt. |
 | 05 | [Giao cán bộ thẩm định](#05-giao-cán-bộ-thẩm-định) | Đoàn trường | Bước 1. Giao mỗi tiêu chí cho một cán bộ; báo tiêu chí nào chưa có người chấm. |
-| 06 | [Thẩm định, chấm điểm](#06-thẩm-định-chấm-điểm) | Đoàn trường | Bước 4. Yêu cầu, link minh chứng và điểm tự chấm nằm cạnh nhau; chọn điểm hoặc trả lại kèm phản hồi; lịch sử điều kiện ghi ai làm gì, lúc nào. |
+| 06 | [Thẩm định, chấm điểm](#06-thẩm-định-chấm-điểm) | Đoàn trường | Bước 4. Xem và chấm trên một màn: file Drive xem trước bên trái, điểm, phản hồi và lịch sử bên phải; bấm Lưu là sang điều kiện kế, không phải mở tab mới. |
 | 07 | [Công bố xếp loại](#07-công-bố-xếp-loại) | Đoàn trường | Bước 5. Bảng xếp hạng tự tính Tiên tiến, Xuất sắc theo mốc đã chốt; xuất Excel và công bố. |
 | 08 | [Lịch sử theo năm](#08-lịch-sử-theo-năm) | Đoàn trường | Chọn năm học để xem lại xếp loại, điểm và bộ tiêu chí; xem một LCĐ qua các năm. |
 | 09 | [Bộ tiêu chí](#09-bộ-tiêu-chí) | Liên chi đoàn | Bước 2. Danh sách điều kiện như một checklist: cái nào đã có minh chứng, cái nào còn thiếu. |
@@ -56,7 +56,7 @@ Bước 1. Giao mỗi tiêu chí cho một cán bộ; báo tiêu chí nào chưa
 
 ### 06. Thẩm định, chấm điểm
 
-Bước 4. Yêu cầu, link minh chứng và điểm tự chấm nằm cạnh nhau; chọn điểm hoặc trả lại kèm phản hồi; lịch sử điều kiện ghi ai làm gì, lúc nào.
+Bước 4. Xem và chấm trên một màn: file Drive xem trước bên trái, điểm, phản hồi và lịch sử bên phải; bấm Lưu là sang điều kiện kế, không phải mở tab mới.
 
 ![06 Thẩm định, chấm điểm](wireframe/06-dt-05.png)
 
