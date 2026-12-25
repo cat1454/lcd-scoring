@@ -21,6 +21,18 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Tài khoản dịch vụ | Tạo bằng email chung của Đoàn trường |
 | Ưu tiên trước mắt | Chạy được và chấm được |
 
+## Quy tắc chấm: nhóm chốt tạm ngày 25/12/2026
+
+Lấy nguyên từ các quyết định tạm ở mục 8 của [phân tích yêu cầu](phan-tich-yeu-cau.md), không thêm quy tắc mới. **Chưa phải quy định của Đoàn trường**; theo dõi ở issue số 3.
+
+| # | Vấn đề | Chốt tạm | Mã |
+| --- | --- | --- | --- |
+| 1 | Tổng điểm | 43 điều kiện, 180 điểm; trần thưởng chung 168; mục Hội trại, BK SmartCampus trần 10, chỉ tính giải cao nhất | Q1, Q2, L7 |
+| 2 | Kỳ đánh giá | Một kỳ cả năm học; tính hoạt động từ 01/9/2026 đến 31/7/2027; hạn cuối nộp hồ sơ 07/8/2027 | Q3 |
+| 3 | Điểm trừ | Chỉ giữ mức có trong file: trừ 2 điểm/lần khi không triệu tập theo yêu cầu. Danh mục lỗi khác, mức trừ và cách trừ **chưa chốt**, chờ Đoàn trường | Q6 |
+| 4 | Xếp loại | Từ 80 điểm là Tiên tiến, dưới 80 là "Chưa đạt danh hiệu". Xuất sắc bằng 20% số đơn vị Tiên tiến, làm tròn xuống. Đồng điểm ở suất cuối: xét điểm bộ tiêu chí không tính thưởng, vẫn bằng thì Hội đồng thi đua quyết định | Q8, Q9, Q11 |
+| 5 | Tính trùng | Một hoạt động chỉ tính cho một điều kiện hoặc một mục thưởng tổ chức hoạt động. Mục thưởng ghi nhận kết quả và điều động quân số tính độc lập | Q13 |
+
 ## Điểm thay thế tài liệu cũ
 
 Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội dung; khi khác nhau thì theo bảng này.
