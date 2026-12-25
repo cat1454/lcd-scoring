@@ -1,6 +1,6 @@
 # Các quyết định đã chốt (25/12/2026)
 
-Danh sách này gom các quyết định nhóm đã chốt cho hệ thống chấm điểm thi đua LCĐ. Chi tiết và lý do nằm trong [đặc tả chọn công nghệ](dac-ta-cong-nghe.md); các quyết định nghiệp vụ tạm (Q, C, L) nằm ở mục 8 của [tài liệu phân tích yêu cầu](phan-tich-yeu-cau.md) và vẫn chờ Đoàn trường xác nhận.
+Danh sách này gom các quyết định nhóm đã chốt cho hệ thống chấm điểm thi đua LCĐ. Chi tiết và lý do nằm trong [đặc tả chọn công nghệ](dac-ta-cong-nghe.md); các quyết định nghiệp vụ tạm (Q, C, L) nằm ở mục 8 của [tài liệu phân tích yêu cầu](phan-tich-yeu-cau.md) và vẫn chờ Đoàn trường xác nhận, trừ các mục đã ghi trong tài liệu này.
 
 | Hạng mục | Đã chốt |
 | --- | --- |
