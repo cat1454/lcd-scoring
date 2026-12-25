@@ -17,7 +17,7 @@ Không tự chọn khi vẫn chưa rõ: mở issue mẫu "Cần chốt" rồi d�
 - Không tự đặt mức trừ điểm (Q6).
 - Không sửa, xóa nhật ký. Mọi thay đổi điểm, trạng thái, cấu hình ghi: ai, lúc nào, giá trị cũ, mới, lý do.
 - Không chỉ ẩn nút để phân quyền. Kiểm tra ở máy chủ; LCĐ chỉ đọc được hồ sơ của mình.
-- Không code việc gắn nhãn `cho-chot`.
+- Không code việc gắn nhãn `type:decision` hoặc `status:deferred`.
 
 ## Module
 

@@ -31,9 +31,16 @@ Issue chỉ đóng khi:
 - Logic mới có test; thay đổi giao diện có ảnh trong PR.
 - Tài liệu liên quan đã sửa theo, nếu cách làm khác tài liệu.
 
-## Ưu tiên và hạn
+## Nhãn và hạn
 
-- Nhãn `p1`: chặn việc khác, làm trước. `p2`: cần cho mốc hiện tại. `p3`: có thể lùi.
+| Nhóm | Nhãn | Quy tắc |
+| --- | --- | --- |
+| Loại việc | `type:task`, `type:bug`, `type:epic`, `type:decision` | Đúng một; mẫu issue tự gắn |
+| Ưu tiên | `priority:p1` chặn việc khác, `priority:p2` cần cho mốc hiện tại, `priority:p3` có thể lùi | Đúng một |
+| Phụ trách | `owner:tv1`, `owner:tv2`, `owner:tv3` | Đúng một, theo bảng module trong AGENTS.md |
+| Trạng thái | `status:deferred` đã chốt lùi, chưa làm | Chỉ khi cần |
+
+- Không tạo nhãn ngoài bảng này.
 - Hạn của issue là hạn của mốc (milestone), trừ khi issue ghi hạn sớm hơn.
 
 ## Quy ước tên

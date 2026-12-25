@@ -1,7 +1,7 @@
 name: Lỗi
 description: Hệ thống chạy khác mong đợi
 title: "[module] "
-labels: [bug]
+labels: ["type:bug"]
 body:
   - type: textarea
     id: steps
