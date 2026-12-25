@@ -27,6 +27,7 @@ Bảng đầy đủ: [docs/quyet-dinh-da-chot.md](docs/quyet-dinh-da-chot.md).
 | [Sơ đồ nghiệp vụ](docs/so-do-nghiep-vu.md) | Luồng 5 bước và 2 ảnh sơ đồ |
 | [Wireframe](docs/wireframe.md) | 13 màn hình kèm ảnh |
 | [Bộ tiêu chí 2026–2027 (Excel)](docs/bo-tieu-chi/) | [Bản đã chốt](docs/bo-tieu-chi/Bo_tieu_chi_LCD_2026-2027_ban_da_chot.xlsx) và [bản ghi thay đổi](docs/bo-tieu-chi/Bo_tieu_chi_LCD_2026-2027_ban_ghi_thay_doi.xlsx) |
+| [Logo các đơn vị](docs/logo-don-vi.md) | Link logo trường, Đoàn trường, 9 LCĐ; dữ liệu cho ứng dụng ở `src/config/units.ts` |
 
 ## Chạy trên máy cá nhân
 
@@ -62,6 +63,7 @@ Bộ Compose hiện chạy PostgreSQL 16, MinIO và một trang thử (`traefik/
 src/app/            Trang và API (App Router)
 src/components/ui/  Thành phần giao diện kiểu shadcn/ui
 src/lib/            Hàm dùng chung
+src/config/         Danh sách đơn vị và link logo
 src/prisma/         Lược đồ CSDL (contract.prisma) và kết nối
 docs/               Tài liệu, sơ đồ, wireframe, bộ tiêu chí
 docker-compose.yml  Bộ chạy thử PostgreSQL + MinIO + trang thử
