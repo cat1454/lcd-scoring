@@ -1,0 +1,28 @@
+name: Cần chốt
+description: Câu hỏi phải có người quyết định trước khi code
+title: "[cần chốt] "
+labels: [cho-chot]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Câu hỏi
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Các lựa chọn và đề xuất
+    validations:
+      required: true
+  - type: input
+    id: decider
+    attributes:
+      label: Ai quyết định
+      placeholder: Đoàn trường hoặc chủ repo
+    validations:
+      required: true
+  - type: textarea
+    id: blocks
+    attributes:
+      label: Đang chặn việc nào

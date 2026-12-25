@@ -32,6 +32,10 @@ Bảng đầy đủ: [docs/quyet-dinh-da-chot.md](docs/quyet-dinh-da-chot.md).
 | [Bộ tiêu chí 2026–2027 (Excel)](docs/bo-tieu-chi/) | [Bản đã chốt](docs/bo-tieu-chi/Bo_tieu_chi_LCD_2026-2027_ban_da_chot.xlsx) và [bản ghi thay đổi](docs/bo-tieu-chi/Bo_tieu_chi_LCD_2026-2027_ban_ghi_thay_doi.xlsx) |
 | [Logo các đơn vị](docs/logo-don-vi.md) | Link logo trường, Đoàn trường, 9 LCĐ; dữ liệu cho ứng dụng ở `src/config/units.ts` |
 
+## Đóng góp
+
+Đọc [CONTRIBUTING.md](CONTRIBUTING.md) (issue, nhánh, PR) và [AGENTS.md](AGENTS.md) (luật kỹ thuật, chia module) trước khi code.
+
 ## Chạy trên máy cá nhân
 
 Cần Node.js 22 trở lên và Docker (để chạy PostgreSQL).
@@ -51,6 +55,8 @@ Các lệnh khác:
 | --- | --- |
 | `npm run build` | Build bản production |
 | `npm run lint` | Kiểm tra mã |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm run test:pr-rules` | Test bộ luật kiểm tra PR |
 | `npm run contract:emit` | Sinh lại kiểu dữ liệu Prisma sau khi sửa `src/prisma/contract.prisma` |
 | `npx shadcn@latest add <tên>` | Thêm thành phần shadcn/ui (cấu hình ở `components.json`) |
 
@@ -65,6 +71,7 @@ Bộ Compose hiện chạy PostgreSQL 16 và một trang thử (`traefik/whoami`
 ```
 src/app/            Trang và API (App Router)
 src/components/ui/  Thành phần giao diện kiểu shadcn/ui
+src/modules/        Nghiệp vụ, mỗi module một thư mục (xem AGENTS.md)
 src/lib/            Hàm dùng chung
 src/config/         Danh sách đơn vị và link logo
 src/prisma/         Lược đồ CSDL (contract.prisma) và kết nối

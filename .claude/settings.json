@@ -1,0 +1,13 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "deny": [
+      "Read(./package-lock.json)",
+      "Read(./src/prisma/contract.json)",
+      "Read(./src/prisma/contract.d.ts)"
+    ]
+  }
+}

@@ -2,6 +2,8 @@
 
 > Bản sao toàn văn từ tài liệu gốc trên Claude, lấy ngày 25/12/2026. Khi bản gốc thay đổi, cập nhật lại file này.
 
+> **Một số điểm đã được thay thế**, xem mục "Điểm thay thế tài liệu cũ" trong [các quyết định đã chốt](quyet-dinh-da-chot.md).
+
 25 thg 12, 2026 · @pipi
 
 ## Tóm tắt và giả định

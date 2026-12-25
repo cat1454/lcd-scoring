@@ -21,4 +21,22 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Tài khoản dịch vụ | Tạo bằng email chung của Đoàn trường |
 | Ưu tiên trước mắt | Chạy được và chấm được |
 
-Câu còn mở (từ đặc tả): trường có cấp máy chủ cho giai đoạn chính thức không; mỗi năm minh chứng bao nhiêu GB và giữ bao nhiêu năm; có quy định dữ liệu phải đặt tại Việt Nam hay cần hóa đơn không.
+## Điểm thay thế tài liệu cũ
+
+Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội dung; khi khác nhau thì theo bảng này.
+
+| Điểm | Tài liệu cũ ghi | Áp dụng |
+| --- | --- | --- |
+| Lưu minh chứng | Kho S3, tải file lên (kế hoạch nhóm G3, M07) | Chỉ lưu link Google Drive |
+| Phân quyền | 4 vai trò (kế hoạch nhóm M02, phân tích mục 4) | 2 cấp: Đoàn trường và LCĐ; giao cán bộ theo tiêu chí là dữ liệu |
+| Số LCĐ | Khoảng 15 (kế hoạch nhóm G5) | 9, danh sách chờ Đoàn trường xác nhận |
+| Duyệt PR | Người dự phòng của module | Chủ repo bắt buộc duyệt; người dự phòng góp ý |
+| Chia việc | Bảng M01–M12 | Theo module trong [AGENTS.md](../AGENTS.md), mỗi module một người |
+| Đăng ký kế hoạch (M06), phúc khảo (M11) | Có trong lộ trình | Chưa có wireframe riêng, chờ chốt trước khi code |
+
+## Câu còn mở
+
+- Tài khoản Đoàn trường nào được chốt điểm và công bố, khi chỉ có 2 cấp quyền.
+- Có làm đăng ký kế hoạch và phúc khảo trong bản đầu không.
+
+Từ đặc tả: trường có cấp máy chủ cho giai đoạn chính thức không; mỗi năm minh chứng bao nhiêu GB và giữ bao nhiêu năm; có quy định dữ liệu phải đặt tại Việt Nam hay cần hóa đơn không.

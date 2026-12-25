@@ -1,0 +1,22 @@
+name: Lỗi
+description: Hệ thống chạy khác mong đợi
+title: "[module] "
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước gây lỗi
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Mong đợi và thực tế
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Ảnh hoặc log
+      description: Xóa mật khẩu và dữ liệu cá nhân trước khi dán.

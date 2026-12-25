@@ -2,6 +2,8 @@
 
 > Bản sao toàn văn từ tài liệu gốc trên Claude, lấy ngày 25/12/2026. Khi bản gốc thay đổi, cập nhật lại file này.
 
+> **Một số điểm đã được thay thế**, xem mục "Điểm thay thế tài liệu cũ" trong [các quyết định đã chốt](quyet-dinh-da-chot.md).
+
 25 thg 12, 2026 · @pipi
 
 Bộ tiêu chí thực tế có 7 tiêu chí, 18 nội dung, 43 điều kiện và tổng 180 điểm, cộng 14 mục điểm thưởng có trần chung 168 điểm. Hệ thống cần cấu hình được 10 kiểu quy tắc chấm và 5 nguồn dữ liệu khác nhau thì mới không phải sửa code khi quy chế đổi. Tài liệu đánh dấu nguồn từng ý: **(file)** là lấy từ file Bộ tiêu chí, **(đặc tả)** là từ đặc tả yêu cầu, **(suy luận)** là đề xuất hoặc cách hiểu của người phân tích, cần Đoàn trường xác nhận. Mọi điểm chưa rõ và lỗi trong file đã được chốt tạm ở mục 8 (trừ phần điểm trừ), và cả tài liệu đi theo các quyết định đó.
