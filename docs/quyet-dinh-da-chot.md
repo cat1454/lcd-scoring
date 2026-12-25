@@ -25,15 +25,15 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Tài khoản dịch vụ | Tạo bằng email chung của Đoàn trường |
 | Ưu tiên trước mắt | Chạy được và chấm được |
 
-## Quy tắc chấm: nhóm chốt tạm ngày 25/12/2026
+## Quy tắc chấm đã chốt
 
-Lấy nguyên từ các quyết định tạm ở mục 8 của [phân tích yêu cầu](phan-tich-yeu-cau.md), không thêm quy tắc mới. **Chưa phải quy định của Đoàn trường**; theo dõi ở issue số 3.
+Lấy nguyên từ mục 7 và mục 8 của [phân tích yêu cầu](phan-tich-yeu-cau.md), không thêm quy tắc mới. Đoàn trường đã đồng ý dòng 1, 2, 4, 5; dòng 3 do nhóm chốt.
 
-| # | Vấn đề | Chốt tạm | Mã |
+| # | Vấn đề | Đã chốt | Mã |
 | --- | --- | --- | --- |
 | 1 | Tổng điểm | 43 điều kiện, 180 điểm; trần thưởng chung 168; mục Hội trại, BK SmartCampus trần 10, chỉ tính giải cao nhất | Q1, Q2, L7 |
 | 2 | Kỳ đánh giá | Một kỳ cả năm học; tính hoạt động từ 01/9/2026 đến 31/7/2027; hạn cuối nộp hồ sơ 07/8/2027 | Q3 |
-| 3 | Điểm trừ | Chỉ giữ mức có trong file: trừ 2 điểm/lần khi không triệu tập theo yêu cầu. Danh mục lỗi khác, mức trừ và cách trừ **chưa chốt**, chờ Đoàn trường | Q6 |
+| 3 | Điểm trừ | Chỉ một mức có trong file: trừ 2 điểm/lần khi không triệu tập theo yêu cầu; không có lỗi trừ nào khác. Trừ vào tổng điểm: tổng = điểm tiêu chí + điểm thưởng − điểm trừ | Q6 |
 | 4 | Xếp loại | Từ 80 điểm là Tiên tiến, dưới 80 là "Chưa đạt danh hiệu". Xuất sắc bằng 20% số đơn vị Tiên tiến, làm tròn xuống. Đồng điểm ở suất cuối: xét điểm bộ tiêu chí không tính thưởng, vẫn bằng thì Hội đồng thi đua quyết định | Q8, Q9, Q11 |
 | 5 | Tính trùng | Một hoạt động chỉ tính cho một điều kiện hoặc một mục thưởng tổ chức hoạt động. Mục thưởng ghi nhận kết quả và điều động quân số tính độc lập | Q13 |
 
@@ -46,7 +46,7 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 | Lưu minh chứng | Kho S3, tải file lên (kế hoạch nhóm G3, M07) | Chỉ lưu link Google Drive |
 | Phân quyền | 4 vai trò (kế hoạch nhóm M02, phân tích mục 4) | 2 cấp: Đoàn trường và LCĐ |
 | Giao cán bộ thẩm định | Có màn riêng (wireframe 05, sơ đồ nghiệp vụ bước 1) | Bỏ khỏi bản đầu |
-| Số LCĐ | Khoảng 15 (kế hoạch nhóm G5) | 9, danh sách chờ Đoàn trường xác nhận |
+| Số LCĐ | Khoảng 15 (kế hoạch nhóm G5) | 9, theo danh sách trong `src/config/units.ts` |
 | Duyệt PR | Người dự phòng của module | Chủ repo bắt buộc duyệt; người dự phòng góp ý |
 | Chia việc | Bảng M01–M12 | Theo module trong [AGENTS.md](../AGENTS.md), mỗi module một người |
 | Đăng ký kế hoạch (M06, Q5) | Có trong lộ trình, duyệt trên hệ thống | Lùi, không làm trong bản đầu; nộp link kế hoạch đã duyệt |
@@ -54,4 +54,4 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 
 ## Câu còn mở
 
-Từ đặc tả: trường có cấp máy chủ cho giai đoạn chính thức không; mỗi năm minh chứng bao nhiêu GB và giữ bao nhiêu năm; có quy định dữ liệu phải đặt tại Việt Nam hay cần hóa đơn không.
+Để sau, chưa chặn việc nào: trường có cấp máy chủ cho giai đoạn chính thức không; mỗi năm minh chứng bao nhiêu GB và giữ bao nhiêu năm; có quy định dữ liệu phải đặt tại Việt Nam hay cần hóa đơn không.
