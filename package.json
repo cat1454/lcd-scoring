@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
     "test:pr-rules": "node --test .github/scripts/pr-rules.test.mjs",
     "contract:emit": "prisma contract emit"
   },
@@ -39,6 +40,7 @@
     "eslint-config-next": "16.5.3",
     "prisma": "^8.0.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }
