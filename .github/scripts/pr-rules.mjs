@@ -3,6 +3,10 @@ import { SCOPES, TYPES } from "./scopes.mjs";
 const FREE_TEXT_SECTIONS = ["Thay đổi", "Ngoài phạm vi", "Cách kiểm tra", "Ảnh màn hình"];
 const CHECKLIST_SECTION = "Tự kiểm tra";
 const CHECKLIST_SIZE = 4;
+const RELEASE_SECTIONS = ["Thay đổi", "Cách kiểm tra"];
+
+export const RELEASE_BRANCH = "main";
+const WORK_BRANCH = "develop";
 
 const BRANCH = new RegExp(`^(${TYPES.join("|")})/[a-z0-9]+(-[a-z0-9]+)*$`);
 const TITLE = new RegExp(`^(${TYPES.join("|")})\\((${SCOPES.join("|")})\\): \\S.*$`);
@@ -50,18 +54,35 @@ function checkChecklist(section = "") {
   return open === 0 && done >= CHECKLIST_SIZE ? [] : [`Mục "${CHECKLIST_SECTION}": tick đủ ${CHECKLIST_SIZE} ô.`];
 }
 
+function checkFilled(sections, names) {
+  return names
+    .filter((name) => !stripBullets(sections.get(name) ?? "").trim())
+    .map((name) => `Mục "${name}" đang trống.`);
+}
+
+/** PR phát hành gom nhiều issue, module; từng PR con đã được kiểm tra khi vào develop. */
+function checkRelease({ title, body, branch }) {
+  return [
+    ...(branch === WORK_BRANCH ? [] : [`Chỉ ${WORK_BRANCH} được mở PR vào ${RELEASE_BRANCH}; đổi nhánh đích sang ${WORK_BRANCH}.`]),
+    ...checkFilled(parseSections(body), RELEASE_SECTIONS),
+    ...checkAttribution("Tiêu đề và nội dung PR", `${title}\n${stripComments(body)}`),
+  ];
+}
+
 /** Trả về danh sách lỗi; rỗng nghĩa là PR đạt. */
-export function checkPullRequest({ title, body, branch, commits }) {
+export function checkPullRequest({ title, body, branch, base, commits }) {
+  if (base === RELEASE_BRANCH) return checkRelease({ title, body, branch });
+
   const sections = parseSections(body);
   const titleMatch = title.match(TITLE);
-  const emptySections = FREE_TEXT_SECTIONS.filter((name) => !stripBullets(sections.get(name) ?? "").trim());
 
   return [
+    ...(base === WORK_BRANCH ? [] : [`Nhánh đích phải là ${WORK_BRANCH}.`]),
     ...(titleMatch ? [] : ['Tiêu đề phải có dạng "<type>(<module>): <mô tả>", ví dụ "feat(auth): thêm đăng nhập".']),
     ...(BRANCH.test(branch) ? [] : ['Tên nhánh phải có dạng "<type>/<issue>-<module>-<việc>", chữ thường không dấu.']),
     ...checkIssue(sections.get("Issue")),
     ...checkModule(sections.get("Module"), titleMatch?.[2]),
-    ...emptySections.map((name) => `Mục "${name}" đang trống.`),
+    ...checkFilled(sections, FREE_TEXT_SECTIONS),
     ...checkChecklist(sections.get(CHECKLIST_SECTION)),
     ...checkAttribution("Tiêu đề và nội dung PR", `${title}\n${stripComments(body)}`),
     ...commits.flatMap(({ sha, message }) => checkAttribution(`Commit ${sha.slice(0, 7)}`, message)),
