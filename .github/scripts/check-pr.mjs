@@ -1,5 +1,5 @@
 // Chạy trong GitHub Actions: đọc PR qua API rồi áp các luật ở pr-rules.mjs.
-import { checkPullRequest } from "./pr-rules.mjs";
+import { checkPullRequest, RELEASE_BRANCH } from "./pr-rules.mjs";
 
 const PAGE_SIZE = 100;
 const MAX_CHANGED_LINES = 400;
@@ -37,7 +37,7 @@ const [commits, files] = await Promise.all([getAllPages(`${pullUrl}/commits`), g
 const changedLines = files
   .filter((file) => !GENERATED_FILES.has(file.filename))
   .reduce((total, file) => total + file.changes, 0);
-if (changedLines > MAX_CHANGED_LINES) {
+if (pull.base.ref !== RELEASE_BRANCH && changedLines > MAX_CHANGED_LINES) {
   console.log(`::warning::PR đổi ${changedLines} dòng, nên dưới ${MAX_CHANGED_LINES}. Ghi lý do trong mục Thay đổi.`);
 }
 
@@ -45,6 +45,7 @@ const errors = checkPullRequest({
   title: pull.title,
   body: pull.body ?? "",
   branch: pull.head.ref,
+  base: pull.base.ref,
   commits: commits.map(({ sha, commit }) => ({ sha, message: commit.message })),
 });
 for (const error of errors) console.log(`::error::${error}`);

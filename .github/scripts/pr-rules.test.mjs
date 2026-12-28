@@ -35,6 +35,7 @@ const validPr = {
   title: "feat(auth): thêm đăng nhập",
   body: validBody,
   branch: "feat/12-auth-login",
+  base: "develop",
   commits: [{ sha: "abcdef123456", message: "feat: thêm đăng nhập" }],
 };
 
@@ -68,6 +69,19 @@ test("module khác tiêu đề bị chặn", () =>
 test("nhánh có dấu hoặc chữ hoa bị chặn", () => {
   assertSingleError({ branch: "feat/12-đăng-nhập" }, /nhánh/);
   assertSingleError({ branch: "feat/12-Auth-Login" }, /nhánh/);
+});
+
+test("PR phải vào develop, chỉ develop được vào main", () => {
+  assertSingleError({ base: "feat/9-ui-layout" }, /Nhánh đích/);
+  assertSingleError({ base: "main" }, /Chỉ develop/);
+});
+
+test("PR phát hành không cần issue, module, nhưng vẫn phải ghi thay đổi và không tag người", () => {
+  const release = { base: "main", branch: "develop", title: "Phát hành mốc 1" };
+  const body = "## Thay đổi\n- Đăng nhập\n\n## Cách kiểm tra\n1. Đăng nhập thử\n";
+  assert.deepEqual(errorsFor({ ...release, body }), []);
+  assertSingleError({ ...release, body: body.replace("- Đăng nhập", "-") }, /Mục "Thay đổi"/);
+  assertSingleError({ ...release, body: `${body}Nhờ @someone xem` }, /tag/);
 });
 
 test("Refs được chấp nhận, hai issue thì không", () => {
