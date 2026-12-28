@@ -47,3 +47,6 @@ dist/
 # dữ liệu của docker-compose
 /data/
 /backups/
+
+# hướng dẫn riêng cho Claude Code trên từng máy; luật chung ở AGENTS.md
+/CLAUDE.md
