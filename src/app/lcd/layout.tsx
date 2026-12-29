@@ -1,9 +1,21 @@
+import { Suspense } from "react";
+
 import { AppShell } from "@/components/layout/app-shell";
-import { SAMPLE_ACCOUNT_NAMES, SAMPLE_YEARS } from "@/config/sample-session";
+import { SAMPLE_YEARS } from "@/config/sample-session";
+import { requirePageUser } from "@/modules/auth";
 
 export default function LcdLayout({ children }: LayoutProps<"/lcd">) {
   return (
-    <AppShell role="lcd" accountName={SAMPLE_ACCOUNT_NAMES["lcd"]} years={SAMPLE_YEARS}>
+    <Suspense fallback={null}>
+      <LcdShell>{children}</LcdShell>
+    </Suspense>
+  );
+}
+
+async function LcdShell({ children }: Pick<LayoutProps<"/lcd">, "children">) {
+  const user = await requirePageUser("lcd");
+  return (
+    <AppShell role={user.role} accountName={user.displayName} years={SAMPLE_YEARS}>
       {children}
     </AppShell>
   );

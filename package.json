@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:pr-rules": "node --test .github/scripts/pr-rules.test.mjs",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "account:doan-truong": "node src/modules/auth/scripts/create-school-union-account.ts"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",
