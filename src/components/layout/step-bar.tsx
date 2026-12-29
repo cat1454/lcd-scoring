@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import type { Role } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
-const STEPS: { label: string; role: Role }[] = [
+export const STEPS: { label: string; role: Role }[] = [
   { label: "Chốt thang điểm", role: "doan-truong" },
   { label: "Tổng hợp minh chứng", role: "lcd" },
   { label: "Tự chấm và gửi", role: "lcd" },

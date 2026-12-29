@@ -5,7 +5,7 @@ import { PendingScreen } from "@/components/layout/pending-screen";
 
 export const metadata: Metadata = { title: "Phản hồi" };
 
-export default function PhanHoiPage() {
+export default function FeedbackPage() {
   return (
     <>
       <PageHeader title="Phản hồi" />

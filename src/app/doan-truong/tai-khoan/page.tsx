@@ -5,7 +5,7 @@ import { PendingScreen } from "@/components/layout/pending-screen";
 
 export const metadata: Metadata = { title: "Tài khoản LCĐ" };
 
-export default function TaiKhoanPage() {
+export default function AccountsPage() {
   return (
     <>
       <PageHeader title="Tài khoản LCĐ" />

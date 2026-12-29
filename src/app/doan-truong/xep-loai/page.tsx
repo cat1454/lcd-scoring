@@ -5,7 +5,7 @@ import { PendingScreen } from "@/components/layout/pending-screen";
 
 export const metadata: Metadata = { title: "Xếp loại" };
 
-export default function XepLoaiPage() {
+export default function RankingPage() {
   return (
     <>
       <PageHeader title="Xếp loại" />

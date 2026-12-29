@@ -5,7 +5,7 @@ import { PendingScreen } from "@/components/layout/pending-screen";
 
 export const metadata: Metadata = { title: "Thang điểm" };
 
-export default function ThangDiemPage() {
+export default function CriteriaPage() {
   return (
     <>
       <PageHeader title="Thang điểm" />

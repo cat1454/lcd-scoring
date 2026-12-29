@@ -5,7 +5,7 @@ import { PendingScreen } from "@/components/layout/pending-screen";
 
 export const metadata: Metadata = { title: "Lịch sử" };
 
-export default function LichSuPage() {
+export default function HistoryPage() {
   return (
     <>
       <PageHeader title="Lịch sử" />
