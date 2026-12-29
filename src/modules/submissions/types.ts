@@ -3,19 +3,8 @@
  * Tên theo src/prisma/contract.prisma; chỉ giữ các trường màn này cần.
  */
 
-/**
- * Mã loại minh chứng và tên hiện trên màn hình.
- * Danh mục tạm, chờ bộ mã khi nhập bộ tiêu chí từ Excel (#13).
- */
-export const EVIDENCE_LABELS = {
-  approved_plan: "Kế hoạch đã được Đoàn trường phê duyệt",
-  summary_report: "Báo cáo tổng kết",
-  fanpage_post: "Link bài đăng trên fanpage",
-  completion_summary: "Tổng hợp hình ảnh hoàn thành",
-  confirmed_member_list: "Danh sách có xác nhận từ Chi bộ",
-} as const;
-
-export type EvidenceCode = keyof typeof EVIDENCE_LABELS;
+/** Mã loại minh chứng, lấy từ cấu hình bộ tiêu chí nên không cố định trong code. */
+export type EvidenceCode = string;
 
 /** Phần của scoringParams.modes mà việc kê khai cần. Mảng rỗng là không cần minh chứng. */
 export interface ParticipationMode {

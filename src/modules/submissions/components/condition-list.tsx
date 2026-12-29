@@ -5,7 +5,8 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 
 import { type DeclarationState, getDeclarationState, listConditions, sumMaxPoints } from "../completeness";
-import { type Condition, type Criterion, EVIDENCE_LABELS } from "../types";
+import { getEvidenceLabel } from "../evidence-labels";
+import type { Condition, Criterion } from "../types";
 
 export function ConditionList({ criterion }: { criterion: Criterion }) {
   const conditions = listConditions(criterion);
@@ -47,12 +48,10 @@ function ConditionRow({ condition }: { condition: Condition }) {
         <p className="text-[0.8125rem] font-semibold text-muted-foreground">
           Điều kiện {condition.number} · {condition.maxPoints} điểm
         </p>
-        <p className="mt-0.5 line-clamp-2" title={condition.title}>
-          {condition.title}
-        </p>
+        <p className="mt-0.5">{condition.title}</p>
         {state.status === "partial" && (
           <p className="mt-1 text-sm text-warning">
-            Còn thiếu: {state.missingEvidence.map((code) => EVIDENCE_LABELS[code]).join("; ")}
+            Còn thiếu: {state.missingEvidence.map(getEvidenceLabel).join("; ")}
           </p>
         )}
       </div>
