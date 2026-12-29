@@ -67,6 +67,8 @@ Ví dụ tham số cho hai điều kiện khó nhất (suy luận):
   "kieu": "BAC_THEO_QUY_MO",
   "tran": 5,
   "phan_nhom": {"thuoc_tinh": "so_doan_vien", "ngay_chot": "ngay_mo_ky"},
+  "tu_so": "so_doan_vien_tham_gia",
+  "mau_so": "so_doan_vien",
   "nhom": [
     {"dieu_kien": ">=1000", "bac": [{"tu": 10, "diem": 5}, {"tu": 5, "den": 10, "diem": 3}, {"tu": 1, "den": 5, "diem": 2}, {"tu": 0, "den": 1, "diem": 0}]},
     {"dieu_kien": "<1000", "bac": [{"tu": 20, "diem": 5}, {"tu": 10, "den": 20, "diem": 3}, {"tu": 5, "den": 10, "diem": 2}, {"tu": 0, "den": 5, "diem": 0}]}
