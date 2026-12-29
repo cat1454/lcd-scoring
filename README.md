@@ -46,6 +46,7 @@ cd lcd-scoring
 npm install
 cp .env.example .env        # rồi sửa mật khẩu trong .env
 docker compose up -d db     # PostgreSQL ở 127.0.0.1:5433
+npx prisma db migrate       # tạo bảng trên CSDL trống
 npm run dev                 # mở http://localhost:3000
 ```
 
@@ -56,9 +57,22 @@ Các lệnh khác:
 | `npm run build` | Build bản production |
 | `npm run lint` | Kiểm tra mã |
 | `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm test` | Test mã; test cần CSDL tự bỏ qua khi chưa có `TEST_DATABASE_URL` |
 | `npm run test:pr-rules` | Test bộ luật kiểm tra PR |
 | `npm run contract:emit` | Sinh lại kiểu dữ liệu Prisma sau khi sửa `src/prisma/contract.prisma` |
 | `npx shadcn@latest add <tên>` | Thêm thành phần shadcn/ui (cấu hình ở `components.json`) |
+
+## Cơ sở dữ liệu
+
+Lược đồ ở [`src/prisma/contract.prisma`](src/prisma/contract.prisma), các bước tạo và đổi bảng ở `migrations/`.
+
+- **Tạo bảng trên CSDL trống, hoặc cập nhật sau khi kéo mã mới:** `npx prisma db migrate`. Lệnh đọc `DATABASE_URL` trong `.env`. Không dùng `prisma db init` hay `prisma db update`: hai lệnh này bỏ qua `migrations/` nên thiếu phần chặn sửa, xóa nhật ký.
+- **Kiểm tra bảng có khớp lược đồ:** `npx prisma db verify --strict`.
+- **Khi sửa lược đồ:**
+  1. Sửa `contract.prisma`, chạy `npm run contract:emit`.
+  2. Chạy `npx prisma migration plan --name <ten-ngan>`, đọc lại `migration.ts` vừa sinh.
+  3. Chạy `npx prisma db migrate`, rồi commit cả `src/prisma/` và `migrations/`. Không sửa migration đã vào `develop`.
+- **Test với CSDL thật:** đặt `TEST_DATABASE_URL` trong `.env` rồi chạy `npm test`. Test tự tạo một CSDL tạm trên máy chủ đó và tự xóa khi xong, nên tài khoản cần quyền tạo CSDL (tài khoản `lcd` của Docker Compose có sẵn).
 
 ## Chạy thử trên máy Ubuntu (UD_NEXUS)
 
@@ -75,6 +89,7 @@ src/modules/        Nghiệp vụ, mỗi module một thư mục (xem AGENTS.md)
 src/lib/            Hàm dùng chung
 src/config/         Danh sách đơn vị và link logo
 src/prisma/         Lược đồ CSDL (contract.prisma) và kết nối
+migrations/         Các bước tạo, đổi bảng do Prisma sinh ra
 docs/               Tài liệu, sơ đồ, wireframe, bộ tiêu chí
 docker-compose.yml  Bộ chạy thử PostgreSQL + trang thử
 Dockerfile          Image một dịch vụ cho ứng dụng

@@ -65,8 +65,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // File do Prisma sinh ra (npm run contract:emit):
+    // File do Prisma sinh ra (npm run contract:emit, prisma migration plan):
     "src/prisma/contract.d.ts",
+    "migrations/snapshots/**",
   ]),
 ]);
 
