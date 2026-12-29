@@ -44,11 +44,12 @@ Ngoài module: `src/components/` (`ui`) TV3; `src/prisma/` (`db`), Docker và CI
 - `src/app/` chỉ có trang mỏng gọi vào module.
 - Dùng module khác qua `@/modules/<tên>` (file `index.ts`); trong cùng module dùng đường dẫn tương đối. Không phụ thuộc vòng.
 - Chỉ đưa vào `src/lib/` khi có từ 2 module dùng.
+- Đặt tên trong code bằng tiếng Anh: biến, hàm, kiểu, component, trường dữ liệu, giá trị cố định. Giữ tiếng Việt cho chữ trên màn hình, thông báo lỗi, chú thích, tên test. Ngoại lệ: đường dẫn trang (`/doan-truong/tham-dinh`) và mã `truong`, `doan-truong`, `lcd`.
 - Kiểm tra dữ liệu vào ở biên (form, API, Excel). Không nuốt lỗi.
 - Hàm dưới 50 dòng, file dưới 800 dòng. Không code chết, không làm trước việc chưa cần.
 - Logic mới và lỗi đã sửa phải có test. Mỗi điều kiện chấm có ca đúng biên và ca vượt trần.
 - Dự án dùng Prisma 8: lược đồ ở `src/prisma/contract.prisma`, không có `schema.prisma` hay `@prisma/client`. Sửa xong chạy `npm run contract:emit`.
-- Giao diện: Tailwind + shadcn/ui + lucide. Chữ trên màn hình bằng tiếng Việt.
+- Giao diện: Tailwind + shadcn/ui + lucide. Chữ trên màn hình bằng tiếng Việt. Ưu tiên màn hình máy tính, không làm riêng cho điện thoại.
 
 ## Đọc gì cho việc gì
 

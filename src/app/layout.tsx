@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hệ thống chấm điểm Liên chi đoàn",
+  title: {
+    default: "Hệ thống chấm điểm Liên chi đoàn",
+    template: "%s | Chấm điểm thi đua LCĐ",
+  },
   description: "Chấm điểm thi đua Liên chi đoàn – Đoàn trường",
 };
 
