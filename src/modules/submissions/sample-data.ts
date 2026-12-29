@@ -13,7 +13,7 @@ import type {
  * Tên tiêu chí, điều kiện, điểm lấy từ docs/bo-tieu-chi/; phần kê khai là bịa.
  */
 
-const EVENT_EVIDENCE: EvidenceCode[] = ["approved_plan", "summary_report", "fanpage_post"];
+const EVENT_EVIDENCE: EvidenceCode[] = ["approved_plan", "summary_report", "fanpage_link"];
 
 const PARTICIPATION_MODES: Record<string, ParticipationMode> = {
   participation: { evidence: [] },
@@ -68,7 +68,7 @@ export const SAMPLE_CRITERIA: Criterion[] = [
             title:
               "Mỗi Liên Chi đoàn thực hiện viết ít nhất 05 bài viết về tấm gương thanh niên học tập và làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh hoặc tin tốt, chuyện đẹp trên trang tin điện tử hoặc fanpage của đơn vị (không tính tin, bài về hoạt động)",
             maxPoints: 5,
-            requiredEvidence: ["fanpage_post"],
+            requiredEvidence: ["fanpage_link"],
             entry: {
               activities: ["2026-09-14", "2026-09-28", "2026-10-12", "2026-11-02", "2026-11-23"].map(
                 (heldOn, index) => activity(`bai-${index + 1}`, `Gương người tốt số ${index + 1}`, heldOn, true),
@@ -286,7 +286,7 @@ export const SAMPLE_CRITERIA: Criterion[] = [
           condition("TC7.ND18.1", {
             title: "Tham gia cuộc thi có vòng thi online (đoàn viên, sinh viên tham gia cá nhân)",
             maxPoints: 5,
-            requiredEvidence: ["fanpage_post"],
+            requiredEvidence: ["fanpage_link"],
           }),
         ],
       },

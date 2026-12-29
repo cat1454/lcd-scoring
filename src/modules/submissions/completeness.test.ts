@@ -20,7 +20,7 @@ const POSTED: Activity = { ...ACTIVITY, id: "a2", postUrl: "https://www.facebook
 
 const MODES: Condition["modes"] = {
   participation: { evidence: [] },
-  self_organized: { evidence: ["approved_plan", "summary_report", "fanpage_post"] },
+  self_organized: { evidence: ["approved_plan", "summary_report", "fanpage_link"] },
 };
 
 function condition(overrides: Partial<Condition> = {}, entry: Partial<ConditionEntry> = {}): Condition {
@@ -67,7 +67,7 @@ describe("getDeclarationState", () => {
   });
 
   it("link bài fanpage lấy ở hoạt động", () => {
-    const required: Partial<Condition> = { requiredEvidence: ["fanpage_post"] };
+    const required: Partial<Condition> = { requiredEvidence: ["fanpage_link"] };
     expect(getDeclarationState(condition(required, { activities: [ACTIVITY] }))).toEqual({ status: "missing" });
     expect(getDeclarationState(condition(required, { activities: [ACTIVITY, POSTED] }))).toEqual({
       status: "complete",
@@ -122,7 +122,7 @@ describe("getDeclarationState với điều kiện có nhiều hình thức", ()
     const withModes: Partial<Condition> = { requiredEvidence: [], modes: MODES };
     expect(getDeclarationState(condition(withModes, selfOrganized))).toEqual({
       status: "partial",
-      missingEvidence: ["summary_report", "fanpage_post"],
+      missingEvidence: ["summary_report", "fanpage_link"],
     });
     expect(
       getDeclarationState(condition(withModes, { ...selfOrganized, links: [PLAN, REPORT], activities: [POSTED] })),
