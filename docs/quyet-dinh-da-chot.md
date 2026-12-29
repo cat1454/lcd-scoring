@@ -40,7 +40,7 @@ Lấy nguyên từ mục 7 và mục 8 của [phân tích yêu cầu](phan-tich-
 
 ## Quy tắc nộp hồ sơ của LCĐ
 
-Chủ repo chốt ngày 29/12/2026 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B.
+Chủ repo chốt ngày 29/12/2026: dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A.
 
 | # | Vấn đề | Đã chốt |
 | --- | --- | --- |
@@ -48,6 +48,10 @@ Chủ repo chốt ngày 29/12/2026 ở [issue 41](https://github.com/cat1454/lcd
 | 2 | Rút hồ sơ | LCĐ rút được cả hồ sơ khi còn trước hạn nộp và Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện LCĐ đã nộp. Lần rút được ghi nhật ký kèm lý do |
 | 3 | Trạng thái cả hồ sơ | Hệ thống tự suy ra theo bảng dưới, không ai chọn tay |
 | 4 | Đếm tiến độ | Ghi "Đã kê khai đủ X / Y điều kiện", chỉ đếm điều kiện LCĐ phải kê khai, bỏ các điều kiện Đoàn trường tự chấm. Một điều kiện là đủ khi có link minh chứng bắt buộc, hoặc đã chọn hình thức không cần minh chứng, hoặc đã khai danh sách hoạt động (điều kiện 14.6). Y do hệ thống tính từ bộ tiêu chí |
+| 5 | Điều kiện 7.1, 8.2, 8.3, 13.1 | Đoàn trường tự chấm, LCĐ không kê khai trên hệ thống. Danh sách tham gia LCĐ gửi về Văn phòng Đoàn như file bộ tiêu chí ghi, ngoài hệ thống |
+| 6 | Một link cho nhiều loại minh chứng | Một link, ví dụ link thư mục Drive, tính được cho nhiều loại. LCĐ tự đánh dấu link đó gồm những loại nào, Đoàn trường kiểm khi chấm |
+| 7 | Lưu việc rút hồ sơ | Ghi thời điểm rút, người rút và lý do ngay ở lần gửi (`DossierSubmission`), và vẫn ghi nhật ký |
+| 8 | Điểm 0 cho điều kiện LCĐ không nộp | Sau hạn nộp, Đoàn trường bấm một nút để ghi điểm chính thức 0 cho mọi điều kiện LCĐ phải kê khai mà không nộp. Người chấm là tài khoản Đoàn trường, có ghi nhật ký |
 
 Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu tiên.
 
@@ -77,6 +81,7 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 | Phúc khảo (M11, Q12) | Có trong lộ trình | Lùi, không làm trong bản đầu |
 | Rút hồ sơ | "Khi chưa ai mở thẩm định" (phân tích mục 5); sau khi gửi chỉ sửa được khi Đoàn trường trả lại (wireframe 11) | Rút được trước hạn nộp, khi Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện LCĐ đã nộp |
 | Đếm tiến độ | Trên toàn bộ 43 điều kiện (wireframe 09, 11) | Chỉ đếm điều kiện LCĐ phải kê khai |
+| Mục LCĐ không cần kê khai | Không có 7.1, 8.2, 8.3, 13.1 (phân tích mục 3) | Thêm bốn điều kiện này vào danh sách |
 | Tham số quy tắc K1–K10 | Ví dụ `snake_case` tiếng Việt và `dieu_kien` dạng chuỗi (phân tích mục 2, 8.2, 8.3) | Dùng `camelCase` tiếng Anh (`type`, `tiers`, `condition: { operator, threshold }`, bắt buộc `numerator`/`denominator` ở K5...) theo `src/modules/scoring/types.ts` |
 
 ## Câu còn mở
