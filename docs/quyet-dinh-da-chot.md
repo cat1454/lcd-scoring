@@ -38,6 +38,29 @@ Lấy nguyên từ mục 7 và mục 8 của [phân tích yêu cầu](phan-tich-
 | 4 | Xếp loại | Từ 80 điểm là Tiên tiến, dưới 80 là "Chưa đạt danh hiệu". Xuất sắc bằng 20% số đơn vị Tiên tiến, làm tròn xuống. Đồng điểm ở suất cuối: xét điểm bộ tiêu chí không tính thưởng, vẫn bằng thì Hội đồng thi đua quyết định | Q8, Q9, Q11 |
 | 5 | Tính trùng | Một hoạt động chỉ tính cho một điều kiện hoặc một mục thưởng tổ chức hoạt động. Mục thưởng ghi nhận kết quả và điều động quân số tính độc lập | Q13 |
 
+## Quy tắc nộp hồ sơ của LCĐ
+
+Chủ repo chốt ngày 29/12/2026 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B.
+
+| # | Vấn đề | Đã chốt |
+| --- | --- | --- |
+| 1 | Gửi khi thiếu minh chứng | Vẫn gửi được, kèm cảnh báo số điều kiện còn thiếu. Điều kiện thiếu giữ trạng thái "Chưa nộp" và điểm tự chấm là 0; điều kiện đủ minh chứng bắt buộc mới sang "Đã nộp" |
+| 2 | Rút hồ sơ | LCĐ rút được cả hồ sơ khi còn trước hạn nộp và Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện LCĐ đã nộp. Lần rút được ghi nhật ký kèm lý do |
+| 3 | Trạng thái cả hồ sơ | Hệ thống tự suy ra theo bảng dưới, không ai chọn tay |
+| 4 | Đếm tiến độ | Ghi "Đã kê khai đủ X / Y điều kiện", chỉ đếm điều kiện LCĐ phải kê khai, bỏ các điều kiện Đoàn trường tự chấm. Một điều kiện là đủ khi có link minh chứng bắt buộc, hoặc đã chọn hình thức không cần minh chứng, hoặc đã khai danh sách hoạt động (điều kiện 14.6). Y do hệ thống tính từ bộ tiêu chí |
+
+Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu tiên.
+
+| Thứ tự | Nhãn | Khi nào |
+| --- | --- | --- |
+| 1 | Chưa gửi | Chưa gửi lần nào, hoặc đã rút |
+| 2 | Cần bổ sung | Còn ít nhất một điều kiện đang bị trả lại |
+| 3 | Đã chấm | Mọi điều kiện đã có điểm chính thức |
+| 4 | Đang chấm | Đoàn trường đã lưu điểm hoặc phản hồi cho ít nhất một điều kiện LCĐ nộp |
+| 5 | Đã gửi | Các trường hợp còn lại |
+
+Điểm Đoàn trường tự nhập từ phần mềm khác không làm hồ sơ thành "Đang chấm".
+
 ## Điểm thay thế tài liệu cũ
 
 Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội dung; khi khác nhau thì theo bảng này.
@@ -52,6 +75,8 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 | Chia việc | Bảng M01–M12 | Theo module trong [AGENTS.md](../AGENTS.md), mỗi module một người |
 | Đăng ký kế hoạch (M06, Q5) | Có trong lộ trình, duyệt trên hệ thống | Lùi, không làm trong bản đầu; nộp link kế hoạch đã duyệt |
 | Phúc khảo (M11, Q12) | Có trong lộ trình | Lùi, không làm trong bản đầu |
+| Rút hồ sơ | "Khi chưa ai mở thẩm định" (phân tích mục 5); sau khi gửi chỉ sửa được khi Đoàn trường trả lại (wireframe 11) | Rút được trước hạn nộp, khi Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện LCĐ đã nộp |
+| Đếm tiến độ | Trên toàn bộ 43 điều kiện (wireframe 09, 11) | Chỉ đếm điều kiện LCĐ phải kê khai |
 | Tham số quy tắc K1–K10 | Ví dụ `snake_case` tiếng Việt và `dieu_kien` dạng chuỗi (phân tích mục 2, 8.2, 8.3) | Dùng `camelCase` tiếng Anh (`type`, `tiers`, `condition: { operator, threshold }`, bắt buộc `numerator`/`denominator` ở K5...) theo `src/modules/scoring/types.ts` |
 
 ## Câu còn mở
