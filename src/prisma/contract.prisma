@@ -1,11 +1,443 @@
 // use prisma-8
 //
 // Lược đồ CSDL của hệ thống chấm điểm LCĐ.
-// Chưa khai báo bảng nào: mô hình dữ liệu (kỳ đánh giá, bộ tiêu chí, LCĐ, điểm,
-// tài khoản) được chốt ở module M01 theo kế hoạch nhóm, rồi viết vào đây.
-// Sau khi sửa file này, chạy: npm run contract:emit
-
+// Sau khi sửa file này: npm run contract:emit, rồi tạo migration (xem README, mục "Cơ sở dữ liệu").
+//
+// Quy ước:
+// - Bảng con giữ thêm khóa của bảng cha (periodId, criteriaSetId, dossierId) trong khóa ngoại ghép,
+//   để CSDL tự chặn việc nối nhầm giữa hai năm học hoặc giữa hai LCĐ.
+// - Khóa ngoại để mặc định Restrict: dữ liệu đã được dùng thì không xóa dây chuyền.
+// - Trạng thái chung của cả hồ sơ không lưu cột riêng, chờ chốt ở issue 41.
 capabilities {
   +postgres16
   +postgresDriver
+}
+
+// ---------------------------------------------------------------- Kiểu giá trị
+enum AccountRole {
+  @@type("pg/text@1")
+  SchoolUnion = "doan-truong"
+  LocalUnion = "lcd"
+}
+
+/// Năm 2026-2027 chỉ có một kỳ cả năm; các năm sau có thể chia học kỳ (Q3).
+enum PeriodTerm {
+  @@type("pg/text@1")
+  FullYear = "full_year"
+  Semester1 = "semester_1"
+  Semester2 = "semester_2"
+}
+
+enum PeriodStatus {
+  @@type("pg/text@1")
+  Draft = "draft" // Nháp
+  Collecting = "collecting" // Đang nhận hồ sơ
+  Reviewing = "reviewing" // Đang thẩm định
+  Provisional = "provisional" // Công bố tạm
+  Finalized = "finalized" // Đã chốt
+  Locked = "locked" // Đã khóa
+}
+
+/// Điều kiện nằm trong cây tiêu chí; mục thưởng và mục trừ là hai nhánh riêng.
+enum ScoringItemKind {
+  @@type("pg/text@1")
+  Condition = "condition"
+  Bonus = "bonus"
+  Deduction = "deduction"
+}
+
+/// Nguồn dữ liệu N1-N5, phân tích yêu cầu mục 3.
+enum DataSource {
+  @@type("pg/text@1")
+  UnitDeclaration = "unit_declaration" // N1: LCĐ kê khai, nộp minh chứng
+  ExternalSheet = "external_sheet" // N2: LCĐ dán link vào sheet ngoài
+  MobilizationLog = "mobilization_log" // N3: Đoàn trường theo dõi điều động
+  ContestOrganizer = "contest_organizer" // N4: Đoàn trường lấy số liệu cuộc thi
+  ExternalSystem = "external_system" // N5: chấm từ hệ thống khác
+}
+
+/// Trạng thái từng điều kiện của từng LCĐ, phân tích yêu cầu mục 5 (chưa có phúc khảo).
+enum EntryStatus {
+  @@type("pg/text@1")
+  NotSubmitted = "not_submitted" // Chưa nộp
+  AwaitingScore = "awaiting_score" // Chờ Đoàn trường chấm
+  Submitted = "submitted" // Đã nộp
+  NeedsSupplement = "needs_supplement" // Cần bổ sung
+  Scored = "scored" // Đã chấm tạm
+  Approved = "approved" // Đã duyệt
+  Locked = "locked" // Đã khóa
+}
+
+// ---------------------------------------------------------------- Đơn vị, tài khoản
+
+/// Liên chi đoàn. id trùng mã trong src/config/units.ts.
+model Unit {
+  id             String    @id
+  name           String    @unique
+  driveFolderUrl String? // thư mục minh chứng Đoàn trường chia sẻ cho LCĐ
+  account        Account?
+  dossiers       Dossier[]
+}
+
+/// Đúng một tài khoản Đoàn trường dùng chung và mỗi LCĐ một tài khoản.
+model Account {
+  id                 Uuid                @id @onCreate(uuid(7))
+  username           String              @unique
+  passwordHash       String
+  role               AccountRole
+  unitId             String?             @unique
+  lastLoginAt        DateTime?
+  createdAt          DateTime            @default(now())
+  unit               Unit?               @relation(fields: [unitId], references: [id])
+  finalizedSets      CriteriaSet[]
+  dossierSubmissions DossierSubmission[]
+  evidenceLinks      EvidenceLink[]
+  scoredEntries      DossierEntry[]
+  feedbacks          Feedback[]
+  auditLogs          AuditLog[]
+
+  @@index([role], where: sql`"role" = 'doan-truong'`, unique: true, name: "account_single_school_union")
+  @@check(expression: sql`("role" = 'lcd') = ("unitId" IS NOT NULL)`, name: "account_role_unit")
+}
+
+// ---------------------------------------------------------------- Kỳ đánh giá, bộ tiêu chí
+model EvaluationPeriod {
+  id                 Uuid          @id @onCreate(uuid(7))
+  schoolYear         String // "2026-2027"
+  term               PeriodTerm
+  status             PeriodStatus
+  activityStartsOn   Date // hoạt động tính từ ngày này
+  activityEndsOn     Date // đến hết ngày này
+  submissionDeadline DateTime
+  publishedAt        DateTime? // lúc công bố xếp loại
+  createdAt          DateTime      @default(now())
+  criteriaSets       CriteriaSet[]
+  dossiers           Dossier[]
+
+  @@unique([schoolYear, term])
+  @@check(expression: sql`"schoolYear" ~ '^[0-9]{4}-[0-9]{4}$'`, name: "period_school_year_format")
+  @@check(expression: sql`"activityStartsOn" <= "activityEndsOn"`, name: "period_activity_window")
+}
+
+/// Một phiên bản bộ tiêu chí của kỳ. Đã có finalizedAt thì không sửa, chỉ tạo phiên bản mới.
+/// Tổng số điều kiện và tổng điểm do hệ thống cộng, không lưu ở đây (Q1).
+model CriteriaSet {
+  id             Uuid                            @id @onCreate(uuid(7))
+  periodId       Uuid
+  version        Int
+  sourceFileName String?
+  bonusCap       Decimal(precision: 6, scale: 2) // trần điểm thưởng chung (Q2)
+  finalizedAt    DateTime?
+  finalizedById  Uuid?
+  createdAt      DateTime                        @default(now())
+  period         EvaluationPeriod                @relation(fields: [periodId], references: [id])
+  finalizedBy    Account?                        @relation(fields: [finalizedById], references: [id])
+  criteria       Criterion[]
+  sections       CriterionSection[]
+  items          ScoringItem[]
+  awardTitles    AwardTitle[]
+  rankingResults RankingResult[]
+
+  @@unique([periodId, version])
+  @@unique([id, periodId])
+  @@check(expression: sql`"version" > 0`, name: "criteria_set_version_positive")
+  @@check(expression: sql`"bonusCap" >= 0`, name: "criteria_set_bonus_cap")
+  @@check(expression: sql`("finalizedAt" IS NULL) = ("finalizedById" IS NULL)`, name: "criteria_set_finalized_pair")
+}
+
+/// Tiêu chí, ví dụ TC1.
+model Criterion {
+  id            Uuid               @id @onCreate(uuid(7))
+  criteriaSetId Uuid
+  code          String
+  position      Int
+  title         String
+  criteriaSet   CriteriaSet        @relation(fields: [criteriaSetId], references: [id])
+  sections      CriterionSection[]
+
+  @@unique([criteriaSetId, code])
+  @@unique([criteriaSetId, position])
+  @@unique([id, criteriaSetId])
+}
+
+/// Nội dung đánh giá trong một tiêu chí, ví dụ TC1.ND1.
+model CriterionSection {
+  id            Uuid          @id @onCreate(uuid(7))
+  criteriaSetId Uuid
+  criterionId   Uuid
+  code          String
+  position      Int
+  title         String
+  criteriaSet   CriteriaSet   @relation(fields: [criteriaSetId], references: [id])
+  criterion     Criterion     @relation(fields: [criterionId, criteriaSetId], references: [id, criteriaSetId])
+  items         ScoringItem[]
+
+  @@unique([criteriaSetId, code])
+  @@unique([criterionId, position])
+  @@unique([id, criteriaSetId])
+}
+
+/// Đơn vị chấm nhỏ nhất: điều kiện, mục thưởng hoặc mục trừ.
+model ScoringItem {
+  id                   Uuid                             @id @onCreate(uuid(7))
+  periodId             Uuid
+  criteriaSetId        Uuid
+  sectionId            Uuid? // chỉ điều kiện mới thuộc một nội dung
+  kind                 ScoringItemKind
+  code                 String // mã ổn định, ví dụ TC1.ND1.1
+  position             Int // thứ tự trong cả bộ tiêu chí
+  title                String
+  maxPoints            Decimal(precision: 6, scale: 2)? // mục trừ không có trần
+  scoringParams        Json(storage: jsonb) // ScoringParams của module scoring, kiểm tra bằng validateScoringParams
+  scoringRuleText      String? // cột "Nguyên tắc chấm điểm" nguyên văn
+  dataSource           DataSource
+  requiresDeclaration  Boolean // false: LCĐ chỉ xem, Đoàn trường tự chấm
+  resultRequirement    String? // cột "Yêu cầu trong đánh giá"
+  evidenceRequirement  String? // cột "Yêu cầu minh chứng" nguyên văn
+  reviewChecks         String[] // ràng buộc cán bộ kiểm tay, ví dụ có logo Đoàn
+  countsActivityOnce   Boolean // hoạt động gắn vào mục này thì không tính cho mục khác (Q13)
+  activityStartsOn     Date? // khung ngày riêng, ví dụ 3.2: 20-27/7/2027
+  activityEndsOn       Date?
+  submissionDeadline   DateTime? // để trống thì theo hạn của kỳ
+  externalUrl          String? // sheet phân công hoặc nguồn dữ liệu ngoài
+  note                 String?
+  criteriaSet          CriteriaSet                      @relation(fields: [criteriaSetId, periodId], references: [id, periodId])
+  section              CriterionSection?                @relation(fields: [sectionId, criteriaSetId], references: [id, criteriaSetId])
+  evidenceRequirements EvidenceRequirement[]
+  entries              DossierEntry[]
+
+  @@unique([criteriaSetId, code])
+  @@unique([criteriaSetId, position])
+  @@unique([id, periodId])
+  @@check(expression: sql`("kind" = 'condition') = ("sectionId" IS NOT NULL)`, name: "scoring_item_section")
+  @@check(expression: sql`("kind" = 'deduction') = (("scoringParams"->>'type') IS NOT DISTINCT FROM 'VIOLATION_DEDUCTION')`, name: "scoring_item_deduction_type")
+  @@check(expression: sql`"maxPoints" IS NOT DISTINCT FROM CASE "scoringParams"->>'type' WHEN 'PASS_FAIL' THEN ("scoringParams"->>'points')::numeric ELSE ("scoringParams"->>'maxPoints')::numeric END`, name: "scoring_item_max_points")
+  @@check(expression: sql`("kind" = 'deduction') = ("maxPoints" IS NULL)`, name: "scoring_item_max_points_present")
+  @@check(expression: sql`"activityStartsOn" <= "activityEndsOn"`, name: "scoring_item_activity_window")
+}
+
+/// Loại minh chứng một điều kiện cần, có thể khác nhau theo hình thức tham gia.
+model EvidenceRequirement {
+  id                Uuid           @id @onCreate(uuid(7))
+  itemId            Uuid
+  position          Int
+  participationMode String? // khóa trong scoringParams.modes; để trống là mọi hình thức
+  name              String // ví dụ "Kế hoạch đã được Đoàn trường phê duyệt"
+  item              ScoringItem    @relation(fields: [itemId], references: [id])
+  links             EvidenceLink[]
+
+  @@unique([itemId, position])
+}
+
+/// Mốc xếp loại, tương ứng sheet "Tiêu chí xếp loại LCĐ".
+/// quotaPercent là số suất tối đa theo phần trăm số đơn vị đạt minTotalScore (Q8).
+model AwardTitle {
+  id            Uuid                             @id @onCreate(uuid(7))
+  criteriaSetId Uuid
+  code          String
+  name          String
+  position      Int // 1 là danh hiệu cao nhất
+  minTotalScore Decimal(precision: 6, scale: 2)? // để trống là không có mốc dưới
+  quotaPercent  Decimal(precision: 5, scale: 2)? // để trống là không giới hạn số suất
+  criteriaSet   CriteriaSet                      @relation(fields: [criteriaSetId], references: [id])
+  results       RankingResult[]
+
+  @@unique([criteriaSetId, code])
+  @@unique([criteriaSetId, position])
+  @@unique([id, criteriaSetId])
+  @@check(expression: sql`"quotaPercent" > 0 AND "quotaPercent" <= 100`, name: "award_title_quota")
+}
+
+// ---------------------------------------------------------------- Hồ sơ của LCĐ
+
+/// Hồ sơ của một LCĐ trong một kỳ.
+model Dossier {
+  id            Uuid                @id @onCreate(uuid(7))
+  periodId      Uuid
+  unitId        String
+  memberCount   Int? // số đoàn viên chốt tại ngày mở kỳ (Q14)
+  createdAt     DateTime            @default(now())
+  period        EvaluationPeriod    @relation(fields: [periodId], references: [id])
+  unit          Unit                @relation(fields: [unitId], references: [id])
+  entries       DossierEntry[]
+  submissions   DossierSubmission[]
+  activities    Activity[]
+  rankingResult RankingResult?
+
+  @@unique([periodId, unitId])
+  @@unique([id, periodId])
+  @@check(expression: sql`"memberCount" >= 0`, name: "dossier_member_count")
+}
+
+/// Hồ sơ của LCĐ cho một điều kiện, mục thưởng hoặc mục trừ, kèm điểm chính thức hiện tại.
+/// Điểm các lần chấm trước nằm ở nhật ký.
+model DossierEntry {
+  id            Uuid                             @id @onCreate(uuid(7))
+  dossierId     Uuid
+  periodId      Uuid
+  itemId        Uuid
+  status        EntryStatus
+  scoreInput    Json(storage: jsonb)? // số liệu dùng để chấm, ví dụ số bài hợp lệ, số lần vi phạm
+  officialScore Decimal(precision: 6, scale: 2)? // mục trừ ghi số điểm bị trừ, không âm
+  scoreReason   String? // bắt buộc khi thấp hơn điểm tự chấm, kiểm tra ở module review
+  scoredById    Uuid?
+  scoredAt      DateTime?
+  dossier       Dossier                          @relation(fields: [dossierId, periodId], references: [id, periodId])
+  item          ScoringItem                      @relation(fields: [itemId, periodId], references: [id, periodId])
+  scoredBy      Account?                         @relation(fields: [scoredById], references: [id])
+  submissions   EntrySubmission[]
+  feedbacks     Feedback[]
+
+  @@unique([dossierId, itemId])
+  @@unique([id, dossierId])
+  @@check(expression: sql`"officialScore" >= 0`, name: "dossier_entry_score")
+  @@check(expression: sql`num_nulls("officialScore", "scoredById", "scoredAt") IN (0, 3)`, name: "dossier_entry_score_complete")
+  @@check(expression: sql`"status" NOT IN ('scored', 'approved') OR "officialScore" IS NOT NULL`, name: "dossier_entry_scored_has_score")
+}
+
+/// Một lần LCĐ bấm "Gửi lên Đoàn trường"; có thể chỉ gồm vài điều kiện (nộp cuốn chiếu, bổ sung).
+model DossierSubmission {
+  id               Uuid              @id @onCreate(uuid(7))
+  dossierId        Uuid
+  round            Int
+  boardConfirmed   Boolean // BCH LCĐ đã họp xét điểm tự chấm
+  submittedById    Uuid
+  submittedAt      DateTime          @default(now())
+  dossier          Dossier           @relation(fields: [dossierId], references: [id])
+  submittedBy      Account           @relation(fields: [submittedById], references: [id])
+  entrySubmissions EntrySubmission[]
+
+  @@unique([dossierId, round])
+  @@unique([id, dossierId])
+  @@check(expression: sql`"round" > 0`, name: "dossier_submission_round")
+  @@check(expression: sql`"boardConfirmed"`, name: "dossier_submission_board_confirmed")
+}
+
+/// Một lần nộp của một điều kiện: hình thức, điểm tự chấm, link và hoạt động.
+/// Chưa có dossierSubmissionId là bản đang soạn; đã gửi thì giữ nguyên, bổ sung là tạo lần nộp mới.
+model EntrySubmission {
+  id                  Uuid                             @id @onCreate(uuid(7))
+  entryId             Uuid
+  dossierId           Uuid
+  round               Int
+  dossierSubmissionId Uuid?
+  participationMode   String? // khóa trong scoringParams.modes
+  declaredInput       Json(storage: jsonb)? // số liệu LCĐ khai để tự chấm
+  selfScore           Decimal(precision: 6, scale: 2)?
+  note                String?
+  createdAt           DateTime                         @default(now())
+  entry               DossierEntry                     @relation(fields: [entryId, dossierId], references: [id, dossierId])
+  dossierSubmission   DossierSubmission?               @relation(fields: [dossierSubmissionId, dossierId], references: [id, dossierId])
+  links               EvidenceLink[]
+  activities          EntrySubmissionActivity[]
+  feedbacks           Feedback[]
+
+  @@unique([entryId, round])
+  @@unique([id, dossierId])
+  @@unique([id, entryId])
+  @@index([entryId], where: sql`"dossierSubmissionId" IS NULL`, unique: true, name: "entry_submission_single_draft")
+  @@check(expression: sql`"round" > 0`, name: "entry_submission_round")
+  @@check(expression: sql`"selfScore" >= 0`, name: "entry_submission_self_score")
+}
+
+/// Link Google Drive của một lần nộp; kiểm tra bằng isGoogleDriveLink trước khi lưu.
+model EvidenceLink {
+  id                Uuid                 @id @onCreate(uuid(7))
+  entrySubmissionId Uuid
+  requirementId     Uuid?
+  url               String
+  label             String?
+  addedById         Uuid
+  addedAt           DateTime             @default(now())
+  entrySubmission   EntrySubmission      @relation(fields: [entrySubmissionId], references: [id])
+  requirement       EvidenceRequirement? @relation(fields: [requirementId], references: [id])
+  addedBy           Account              @relation(fields: [addedById], references: [id])
+
+  @@unique([entrySubmissionId, url])
+}
+
+/// Hoạt động LCĐ kê khai, là đối tượng riêng để cảnh báo khi bị tính hai lần (Q13).
+model Activity {
+  id          Uuid                      @id @onCreate(uuid(7))
+  dossierId   Uuid
+  name        String
+  heldOn      Date
+  postUrl     String? // link bài đăng trên fanpage
+  createdAt   DateTime                  @default(now())
+  dossier     Dossier                   @relation(fields: [dossierId], references: [id])
+  submissions EntrySubmissionActivity[]
+
+  @@unique([id, dossierId])
+}
+
+model EntrySubmissionActivity {
+  entrySubmissionId Uuid
+  activityId        Uuid
+  dossierId         Uuid
+  entrySubmission   EntrySubmission @relation(fields: [entrySubmissionId, dossierId], references: [id, dossierId])
+  activity          Activity        @relation(fields: [activityId, dossierId], references: [id, dossierId])
+
+  @@id([entrySubmissionId, activityId])
+}
+
+/// Phản hồi của Đoàn trường cho một điều kiện. Có supplementDeadline là trả lại để bổ sung.
+model Feedback {
+  id                 Uuid             @id @onCreate(uuid(7))
+  entryId            Uuid
+  entrySubmissionId  Uuid? // lần nộp được phản hồi
+  authorId           Uuid
+  content            String
+  supplementDeadline DateTime?
+  createdAt          DateTime         @default(now())
+  entry              DossierEntry     @relation(fields: [entryId], references: [id])
+  entrySubmission    EntrySubmission? @relation(fields: [entrySubmissionId, entryId], references: [id, entryId])
+  author             Account          @relation(fields: [authorId], references: [id])
+
+  @@index([entryId, createdAt])
+  @@check(expression: sql`btrim("content") <> ''`, name: "feedback_content")
+}
+
+// ---------------------------------------------------------------- Xếp loại, nhật ký
+
+/// Kết quả xếp loại đã tính của một hồ sơ, giữ lại theo từng năm học.
+model RankingResult {
+  id              Uuid                            @id @onCreate(uuid(7))
+  dossierId       Uuid
+  periodId        Uuid
+  criteriaSetId   Uuid
+  awardTitleId    Uuid
+  criteriaScore   Decimal(precision: 7, scale: 2)
+  bonusScore      Decimal(precision: 7, scale: 2)
+  deductionScore  Decimal(precision: 7, scale: 2)
+  totalScore      Decimal(precision: 7, scale: 2)
+  rank            Int
+  councilDecision String? // lý do của Hội đồng thi đua khi đồng điểm ở suất cuối (Q9)
+  computedAt      DateTime                        @default(now())
+  dossier         Dossier                         @relation(fields: [dossierId, periodId], references: [id, periodId])
+  criteriaSet     CriteriaSet                     @relation(fields: [criteriaSetId, periodId], references: [id, periodId])
+  awardTitle      AwardTitle                      @relation(fields: [awardTitleId, criteriaSetId], references: [id, criteriaSetId])
+
+  @@unique([dossierId, periodId])
+  @@index([periodId, rank])
+  @@check(expression: sql`"rank" > 0`, name: "ranking_result_rank")
+  @@check(expression: sql`"criteriaScore" >= 0 AND "bonusScore" >= 0 AND "deductionScore" >= 0`, name: "ranking_result_parts")
+  @@check(expression: sql`"totalScore" = "criteriaScore" + "bonusScore" - "deductionScore"`, name: "ranking_result_total")
+}
+
+/// Nhật ký thay đổi. Migration có trigger chặn sửa, xóa.
+model AuditLog {
+  id         Uuid                  @id @onCreate(uuid(7))
+  actorId    Uuid
+  action     String // ví dụ "entry.score"
+  entityType String // tên model bị thay đổi
+  entityId   String
+  oldValue   Json(storage: jsonb)?
+  newValue   Json(storage: jsonb)?
+  reason     String
+  createdAt  DateTime              @default(now())
+  actor      Account               @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
+  @@check(expression: sql`btrim("reason") <> ''`, name: "audit_log_reason")
 }
