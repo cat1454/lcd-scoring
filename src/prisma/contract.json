@@ -60,10 +60,6 @@
       "model": "EvidenceLink",
       "namespace": "public"
     },
-    "EvidenceRequirement": {
-      "model": "EvidenceRequirement",
-      "namespace": "public"
-    },
     "Feedback": {
       "model": "Feedback",
       "namespace": "public"
@@ -2160,6 +2156,13 @@
                   "kind": "scalar"
                 }
               },
+              "evidenceName": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -2171,13 +2174,6 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "requirementId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
               },
@@ -2221,22 +2217,6 @@
                   "model": "EntrySubmission",
                   "namespace": "public"
                 }
-              },
-              "requirement": {
-                "cardinality": "N:1",
-                "nullable": true,
-                "on": {
-                  "localFields": [
-                    "requirementId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "EvidenceRequirement",
-                  "namespace": "public"
-                }
               }
             },
             "storage": {
@@ -2250,14 +2230,14 @@
                 "entrySubmissionId": {
                   "column": "entrySubmissionId"
                 },
+                "evidenceName": {
+                  "column": "evidenceName"
+                },
                 "id": {
                   "column": "id"
                 },
                 "label": {
                   "column": "label"
-                },
-                "requirementId": {
-                  "column": "requirementId"
                 },
                 "url": {
                   "column": "url"
@@ -2265,99 +2245,6 @@
               },
               "namespaceId": "public",
               "table": "EvidenceLink"
-            }
-          },
-          "EvidenceRequirement": {
-            "fields": {
-              "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "itemId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "name": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "participationMode": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "position": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/int4@1",
-                  "kind": "scalar"
-                }
-              }
-            },
-            "relations": {
-              "item": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "itemId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "ScoringItem",
-                  "namespace": "public"
-                }
-              },
-              "links": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "requirementId"
-                  ]
-                },
-                "to": {
-                  "model": "EvidenceLink",
-                  "namespace": "public"
-                }
-              }
-            },
-            "storage": {
-              "fields": {
-                "id": {
-                  "column": "id"
-                },
-                "itemId": {
-                  "column": "itemId"
-                },
-                "name": {
-                  "column": "name"
-                },
-                "participationMode": {
-                  "column": "participationMode"
-                },
-                "position": {
-                  "column": "position"
-                }
-              },
-              "namespaceId": "public",
-              "table": "EvidenceRequirement"
             }
           },
           "Feedback": {
@@ -2819,6 +2706,16 @@
                   "kind": "scalar"
                 }
               },
+              "requiredEvidence": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "requiresDeclaration": {
                 "nullable": false,
                 "type": {
@@ -2918,21 +2815,6 @@
                   "namespace": "public"
                 }
               },
-              "evidenceRequirements": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "itemId"
-                  ]
-                },
-                "to": {
-                  "model": "EvidenceRequirement",
-                  "namespace": "public"
-                }
-              },
               "section": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -2995,6 +2877,9 @@
                 },
                 "position": {
                   "column": "position"
+                },
+                "requiredEvidence": {
+                  "column": "requiredEvidence"
                 },
                 "requiresDeclaration": {
                   "column": "requiresDeclaration"
@@ -4744,6 +4629,11 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "evidenceName": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -4752,11 +4642,6 @@
                 "label": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": true
-                },
-                "requirementId": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
                   "nullable": true
                 },
                 "url": {
@@ -4803,25 +4688,6 @@
                     "namespaceId": "public",
                     "tableName": "EntrySubmission"
                   }
-                },
-                {
-                  "index": {
-                    "name": "EvidenceLink_requirementId_idx_fb134ad7"
-                  },
-                  "source": {
-                    "columns": [
-                      "requirementId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "EvidenceLink"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "EvidenceRequirement"
-                  }
                 }
               ],
               "indexes": [
@@ -4840,14 +4706,6 @@
                   "name": "EvidenceLink_entrySubmissionId_idx_f8342189",
                   "prefix": "EvidenceLink_entrySubmissionId_idx",
                   "unique": false
-                },
-                {
-                  "columns": [
-                    "requirementId"
-                  ],
-                  "name": "EvidenceLink_requirementId_idx_fb134ad7",
-                  "prefix": "EvidenceLink_requirementId_idx",
-                  "unique": false
                 }
               ],
               "primaryKey": {
@@ -4860,79 +4718,6 @@
                   "columns": [
                     "entrySubmissionId",
                     "url"
-                  ]
-                }
-              ]
-            },
-            "EvidenceRequirement": {
-              "columns": {
-                "id": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": false
-                },
-                "itemId": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": false
-                },
-                "name": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
-                "participationMode": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
-                "position": {
-                  "codecId": "pg/int4@1",
-                  "dataType": "pg/int4",
-                  "nullable": false
-                }
-              },
-              "foreignKeys": [
-                {
-                  "index": {
-                    "name": "EvidenceRequirement_itemId_idx_41357140"
-                  },
-                  "source": {
-                    "columns": [
-                      "itemId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "EvidenceRequirement"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "ScoringItem"
-                  }
-                }
-              ],
-              "indexes": [
-                {
-                  "columns": [
-                    "itemId"
-                  ],
-                  "name": "EvidenceRequirement_itemId_idx_41357140",
-                  "prefix": "EvidenceRequirement_itemId_idx",
-                  "unique": false
-                }
-              ],
-              "primaryKey": {
-                "columns": [
-                  "id"
-                ]
-              },
-              "uniques": [
-                {
-                  "columns": [
-                    "itemId",
-                    "position"
                   ]
                 }
               ]
@@ -5323,6 +5108,11 @@
                   "prefix": "ScoringItem_kind_check"
                 },
                 {
+                  "expression": "array_position(\"requiredEvidence\", NULL) IS NULL",
+                  "name": "ScoringItem_requiredEvidence_elem_not_null_59bc40cb",
+                  "prefix": "ScoringItem_requiredEvidence_elem_not_null"
+                },
+                {
                   "expression": "array_position(\"reviewChecks\", NULL) IS NULL",
                   "name": "ScoringItem_reviewChecks_elem_not_null_76cf87ac",
                   "prefix": "ScoringItem_reviewChecks_elem_not_null"
@@ -5438,6 +5228,14 @@
                 "position": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "requiredEvidence": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "many": {
+                    "elementNullable": false
+                  },
                   "nullable": false
                 },
                 "requiresDeclaration": {
@@ -5674,10 +5472,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1692519cf62b21f3de22eeaf4264df45b1eb4317a71bd20b928c27fb1d4ee72b"
+    "storageHash": "789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740"
   },
   "execution": {
-    "executionHash": "488ab1d931fc5548335c68f0c5767428de59ed4ba7015b4547b6bd8cd3b64d08",
+    "executionHash": "d101a19e589822b68db75f7d9f9ee9e855a6b8bdf372fc3e32f92c0a659473a0",
     "mutations": {
       "defaults": [
         {
@@ -5819,17 +5617,6 @@
           },
           "ref": {
             "entry": "EvidenceLink",
-            "field": "id",
-            "namespace": "public"
-          }
-        },
-        {
-          "onCreate": {
-            "id": "uuidv7",
-            "kind": "generator"
-          },
-          "ref": {
-            "entry": "EvidenceRequirement",
             "field": "id",
             "namespace": "public"
           }

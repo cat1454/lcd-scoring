@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'1692519cf62b21f3de22eeaf4264df45b1eb4317a71bd20b928c27fb1d4ee72b'>;
+  StorageHashBase<'789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740'>;
 export type ExecutionHash =
-  ExecutionHashBase<'488ab1d931fc5548335c68f0c5767428de59ed4ba7015b4547b6bd8cd3b64d08'>;
+  ExecutionHashBase<'d101a19e589822b68db75f7d9f9ee9e855a6b8bdf372fc3e32f92c0a659473a0'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -644,24 +644,13 @@ export namespace Models {
     addedAt: FieldOutputTypes['public']['EvidenceLink']['addedAt'];
     addedById: FieldOutputTypes['public']['EvidenceLink']['addedById'];
     entrySubmissionId: FieldOutputTypes['public']['EvidenceLink']['entrySubmissionId'];
+    evidenceName: FieldOutputTypes['public']['EvidenceLink']['evidenceName'];
     id: FieldOutputTypes['public']['EvidenceLink']['id'];
     label: FieldOutputTypes['public']['EvidenceLink']['label'];
-    requirementId: FieldOutputTypes['public']['EvidenceLink']['requirementId'];
     url: FieldOutputTypes['public']['EvidenceLink']['url'];
     addedBy: public_Account;
     entrySubmission: public_EntrySubmission;
-    requirement: public_EvidenceRequirement | null;
-    readonly [RelationKeys]?: 'addedBy' | 'entrySubmission' | 'requirement';
-  };
-  export type public_EvidenceRequirement = {
-    id: FieldOutputTypes['public']['EvidenceRequirement']['id'];
-    itemId: FieldOutputTypes['public']['EvidenceRequirement']['itemId'];
-    name: FieldOutputTypes['public']['EvidenceRequirement']['name'];
-    participationMode: FieldOutputTypes['public']['EvidenceRequirement']['participationMode'];
-    position: FieldOutputTypes['public']['EvidenceRequirement']['position'];
-    item: public_ScoringItem;
-    links: public_EvidenceLink[];
-    readonly [RelationKeys]?: 'item' | 'links';
+    readonly [RelationKeys]?: 'addedBy' | 'entrySubmission';
   };
   export type public_Feedback = {
     authorId: FieldOutputTypes['public']['Feedback']['authorId'];
@@ -709,6 +698,7 @@ export namespace Models {
     note: FieldOutputTypes['public']['ScoringItem']['note'];
     periodId: FieldOutputTypes['public']['ScoringItem']['periodId'];
     position: FieldOutputTypes['public']['ScoringItem']['position'];
+    requiredEvidence: FieldOutputTypes['public']['ScoringItem']['requiredEvidence'];
     requiresDeclaration: FieldOutputTypes['public']['ScoringItem']['requiresDeclaration'];
     resultRequirement: FieldOutputTypes['public']['ScoringItem']['resultRequirement'];
     reviewChecks: FieldOutputTypes['public']['ScoringItem']['reviewChecks'];
@@ -719,9 +709,8 @@ export namespace Models {
     title: FieldOutputTypes['public']['ScoringItem']['title'];
     criteriaSet: public_CriteriaSet;
     entries: public_DossierEntry[];
-    evidenceRequirements: public_EvidenceRequirement[];
     section: public_CriterionSection | null;
-    readonly [RelationKeys]?: 'criteriaSet' | 'entries' | 'evidenceRequirements' | 'section';
+    readonly [RelationKeys]?: 'criteriaSet' | 'entries' | 'section';
   };
   export type public_Unit = {
     driveFolderUrl: FieldOutputTypes['public']['Unit']['driveFolderUrl'];
@@ -749,7 +738,6 @@ export declare const models: {
     EntrySubmissionActivity: Models.public_EntrySubmissionActivity;
     EvaluationPeriod: Models.public_EvaluationPeriod;
     EvidenceLink: Models.public_EvidenceLink;
-    EvidenceRequirement: Models.public_EvidenceRequirement;
     Feedback: Models.public_Feedback;
     RankingResult: Models.public_RankingResult;
     ScoringItem: Models.public_ScoringItem;
@@ -1908,6 +1896,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly evidenceName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1917,12 +1911,6 @@ type ContractBase = Omit<
                 readonly label: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly requirementId: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -1948,12 +1936,6 @@ type ContractBase = Omit<
                   readonly columns: readonly ['entrySubmissionId'];
                   readonly unique: false;
                 },
-                {
-                  readonly name: 'EvidenceLink_requirementId_idx_fb134ad7';
-                  readonly prefix: 'EvidenceLink_requirementId_idx';
-                  readonly columns: readonly ['requirementId'];
-                  readonly unique: false;
-                },
               ];
               foreignKeys: readonly [
                 {
@@ -1977,76 +1959,6 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'EntrySubmission';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'EvidenceLink';
-                    readonly columns: readonly ['requirementId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'EvidenceRequirement';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
-            };
-            readonly EvidenceRequirement: {
-              columns: {
-                readonly id: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly itemId: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly name: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly participationMode: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly position: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-              };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['itemId', 'position'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'EvidenceRequirement_itemId_idx_41357140';
-                  readonly prefix: 'EvidenceRequirement_itemId_idx';
-                  readonly columns: readonly ['itemId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'EvidenceRequirement';
-                    readonly columns: readonly ['itemId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'ScoringItem';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2396,6 +2308,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly requiredEvidence: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: { readonly elementNullable: false };
+                };
                 readonly requiresDeclaration: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
@@ -2617,10 +2535,6 @@ type ContractBase = Omit<
     readonly EvidenceLink: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'EvidenceLink';
-    };
-    readonly EvidenceRequirement: {
-      readonly namespace: 'public' & NamespaceId;
-      readonly model: 'EvidenceRequirement';
     };
     readonly Feedback: { readonly namespace: 'public' & NamespaceId; readonly model: 'Feedback' };
     readonly RankingResult: {
@@ -3870,6 +3784,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly evidenceName: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3877,10 +3795,6 @@ type ContractBase = Omit<
               readonly label: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly requirementId: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly url: {
                 readonly nullable: false;
@@ -3912,18 +3826,6 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
-              readonly requirement: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'EvidenceRequirement';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: true;
-                readonly on: {
-                  readonly localFields: readonly ['requirementId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
             };
             readonly storage: {
               readonly table: 'EvidenceLink';
@@ -3932,70 +3834,10 @@ type ContractBase = Omit<
                 readonly addedAt: { readonly column: 'addedAt' };
                 readonly addedById: { readonly column: 'addedById' };
                 readonly entrySubmissionId: { readonly column: 'entrySubmissionId' };
+                readonly evidenceName: { readonly column: 'evidenceName' };
                 readonly id: { readonly column: 'id' };
                 readonly label: { readonly column: 'label' };
-                readonly requirementId: { readonly column: 'requirementId' };
                 readonly url: { readonly column: 'url' };
-              };
-            };
-          };
-          readonly EvidenceRequirement: {
-            readonly fields: {
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly itemId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly name: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly participationMode: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly position: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-            };
-            readonly relations: {
-              readonly item: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'ScoringItem';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['itemId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly links: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'EvidenceLink';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['requirementId'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'EvidenceRequirement';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly id: { readonly column: 'id' };
-                readonly itemId: { readonly column: 'itemId' };
-                readonly name: { readonly column: 'name' };
-                readonly participationMode: { readonly column: 'participationMode' };
-                readonly position: { readonly column: 'position' };
               };
             };
           };
@@ -4280,6 +4122,11 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly requiredEvidence: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
+              };
               readonly requiresDeclaration: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
@@ -4342,17 +4189,6 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['itemId', 'periodId'];
                 };
               };
-              readonly evidenceRequirements: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'EvidenceRequirement';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['itemId'];
-                };
-              };
               readonly section: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4384,6 +4220,7 @@ type ContractBase = Omit<
                 readonly note: { readonly column: 'note' };
                 readonly periodId: { readonly column: 'periodId' };
                 readonly position: { readonly column: 'position' };
+                readonly requiredEvidence: { readonly column: 'requiredEvidence' };
                 readonly requiresDeclaration: { readonly column: 'requiresDeclaration' };
                 readonly resultRequirement: { readonly column: 'resultRequirement' };
                 readonly reviewChecks: { readonly column: 'reviewChecks' };
@@ -4677,14 +4514,6 @@ type ContractBase = Omit<
           readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {
             readonly entry: 'EvidenceLink';
-            readonly field: 'id';
-            readonly namespace: 'public';
-          };
-        },
-        {
-          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
-          readonly ref: {
-            readonly entry: 'EvidenceRequirement';
             readonly field: 'id';
             readonly namespace: 'public';
           };

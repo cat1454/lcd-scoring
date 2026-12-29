@@ -179,32 +179,32 @@ model CriterionSection {
 
 /// Đơn vị chấm nhỏ nhất: điều kiện, mục thưởng hoặc mục trừ.
 model ScoringItem {
-  id                   Uuid                             @id @onCreate(uuid(7))
-  periodId             Uuid
-  criteriaSetId        Uuid
-  sectionId            Uuid? // chỉ điều kiện mới thuộc một nội dung
-  kind                 ScoringItemKind
-  code                 String // mã ổn định, ví dụ TC1.ND1.1
-  position             Int // thứ tự trong cả bộ tiêu chí
-  title                String
-  maxPoints            Decimal(precision: 6, scale: 2)? // mục trừ không có trần
-  scoringParams        Json(storage: jsonb) // ScoringParams của module scoring, kiểm tra bằng validateScoringParams
-  scoringRuleText      String? // cột "Nguyên tắc chấm điểm" nguyên văn
-  dataSource           DataSource
-  requiresDeclaration  Boolean // false: LCĐ chỉ xem, Đoàn trường tự chấm
-  resultRequirement    String? // cột "Yêu cầu trong đánh giá"
-  evidenceRequirement  String? // cột "Yêu cầu minh chứng" nguyên văn
-  reviewChecks         String[] // ràng buộc cán bộ kiểm tay, ví dụ có logo Đoàn
-  countsActivityOnce   Boolean // hoạt động gắn vào mục này thì không tính cho mục khác (Q13)
-  activityStartsOn     Date? // khung ngày riêng, ví dụ 3.2: 20-27/7/2027
-  activityEndsOn       Date?
-  submissionDeadline   DateTime? // để trống thì theo hạn của kỳ
-  externalUrl          String? // sheet phân công hoặc nguồn dữ liệu ngoài
-  note                 String?
-  criteriaSet          CriteriaSet                      @relation(fields: [criteriaSetId, periodId], references: [id, periodId])
-  section              CriterionSection?                @relation(fields: [sectionId, criteriaSetId], references: [id, criteriaSetId])
-  evidenceRequirements EvidenceRequirement[]
-  entries              DossierEntry[]
+  id                  Uuid                             @id @onCreate(uuid(7))
+  periodId            Uuid
+  criteriaSetId       Uuid
+  sectionId           Uuid? // chỉ điều kiện mới thuộc một nội dung
+  kind                ScoringItemKind
+  code                String // mã ổn định, ví dụ TC1.ND1.1
+  position            Int // thứ tự trong cả bộ tiêu chí
+  title               String
+  maxPoints           Decimal(precision: 6, scale: 2)? // mục trừ không có trần
+  scoringParams       Json(storage: jsonb) // ScoringParams của module scoring, kiểm tra bằng validateScoringParams
+  scoringRuleText     String? // cột "Nguyên tắc chấm điểm" nguyên văn
+  dataSource          DataSource
+  requiresDeclaration Boolean // false: LCĐ chỉ xem, Đoàn trường tự chấm
+  resultRequirement   String? // cột "Yêu cầu trong đánh giá"
+  evidenceRequirement String? // cột "Yêu cầu minh chứng" nguyên văn
+  requiredEvidence    String[] // loại minh chứng cần nộp; kiểu theo hình thức thì lấy ở scoringParams.modes
+  reviewChecks        String[] // ràng buộc cán bộ kiểm tay, ví dụ có logo Đoàn
+  countsActivityOnce  Boolean // hoạt động gắn vào mục này thì không tính cho mục khác (Q13)
+  activityStartsOn    Date? // khung ngày riêng, ví dụ 3.2: 20-27/7/2027
+  activityEndsOn      Date?
+  submissionDeadline  DateTime? // để trống thì theo hạn của kỳ
+  externalUrl         String? // sheet phân công hoặc nguồn dữ liệu ngoài
+  note                String?
+  criteriaSet         CriteriaSet                      @relation(fields: [criteriaSetId, periodId], references: [id, periodId])
+  section             CriterionSection?                @relation(fields: [sectionId, criteriaSetId], references: [id, criteriaSetId])
+  entries             DossierEntry[]
 
   @@unique([criteriaSetId, code])
   @@unique([criteriaSetId, position])
@@ -214,19 +214,6 @@ model ScoringItem {
   @@check(expression: sql`"maxPoints" IS NOT DISTINCT FROM CASE "scoringParams"->>'type' WHEN 'PASS_FAIL' THEN ("scoringParams"->>'points')::numeric ELSE ("scoringParams"->>'maxPoints')::numeric END`, name: "scoring_item_max_points")
   @@check(expression: sql`("kind" = 'deduction') = ("maxPoints" IS NULL)`, name: "scoring_item_max_points_present")
   @@check(expression: sql`"activityStartsOn" <= "activityEndsOn"`, name: "scoring_item_activity_window")
-}
-
-/// Loại minh chứng một điều kiện cần, có thể khác nhau theo hình thức tham gia.
-model EvidenceRequirement {
-  id                Uuid           @id @onCreate(uuid(7))
-  itemId            Uuid
-  position          Int
-  participationMode String? // khóa trong scoringParams.modes; để trống là mọi hình thức
-  name              String // ví dụ "Kế hoạch đã được Đoàn trường phê duyệt"
-  item              ScoringItem    @relation(fields: [itemId], references: [id])
-  links             EvidenceLink[]
-
-  @@unique([itemId, position])
 }
 
 /// Mốc xếp loại, tương ứng sheet "Tiêu chí xếp loại LCĐ".
@@ -342,16 +329,15 @@ model EntrySubmission {
 
 /// Link Google Drive của một lần nộp; kiểm tra bằng isGoogleDriveLink trước khi lưu.
 model EvidenceLink {
-  id                Uuid                 @id @onCreate(uuid(7))
+  id                Uuid            @id @onCreate(uuid(7))
   entrySubmissionId Uuid
-  requirementId     Uuid?
+  evidenceName      String? // loại minh chứng link này đáp ứng
   url               String
   label             String?
   addedById         Uuid
-  addedAt           DateTime             @default(now())
-  entrySubmission   EntrySubmission      @relation(fields: [entrySubmissionId], references: [id])
-  requirement       EvidenceRequirement? @relation(fields: [requirementId], references: [id])
-  addedBy           Account              @relation(fields: [addedById], references: [id])
+  addedAt           DateTime        @default(now())
+  entrySubmission   EntrySubmission @relation(fields: [entrySubmissionId], references: [id])
+  addedBy           Account         @relation(fields: [addedById], references: [id])
 
   @@unique([entrySubmissionId, url])
 }

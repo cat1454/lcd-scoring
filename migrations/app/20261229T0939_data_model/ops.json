@@ -682,7 +682,7 @@
     "execute": [
       {
         "description": "create table \"EvidenceLink\"",
-        "sql": "CREATE TABLE \"public\".\"EvidenceLink\" (\n  \"addedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"addedById\" uuid NOT NULL,\n  \"entrySubmissionId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"label\" text,\n  \"requirementId\" uuid,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"EvidenceLink\" (\n  \"addedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"addedById\" uuid NOT NULL,\n  \"entrySubmissionId\" uuid NOT NULL,\n  \"evidenceName\" text,\n  \"id\" uuid NOT NULL,\n  \"label\" text,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
@@ -698,55 +698,6 @@
         "expectation": {
           "expects": "present",
           "object": "table \"EvidenceLink\""
-        }
-      }
-    ]
-  },
-  {
-    "id": "table.EvidenceRequirement",
-    "label": "Create table \"EvidenceRequirement\"",
-    "summary": "Creates table \"EvidenceRequirement\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "table",
-        "name": "EvidenceRequirement"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure table \"EvidenceRequirement\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"EvidenceRequirement\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "table \"EvidenceRequirement\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create table \"EvidenceRequirement\"",
-        "sql": "CREATE TABLE \"public\".\"EvidenceRequirement\" (\n  \"id\" uuid NOT NULL,\n  \"itemId\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"participationMode\" text,\n  \"position\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify table \"EvidenceRequirement\" exists",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"EvidenceRequirement\"",
-          "r",
-          "p"
-        ],
-        "expectation": {
-          "expects": "present",
-          "object": "table \"EvidenceRequirement\""
         }
       }
     ]
@@ -878,7 +829,7 @@
     "execute": [
       {
         "description": "create table \"ScoringItem\"",
-        "sql": "CREATE TABLE \"public\".\"ScoringItem\" (\n  \"activityEndsOn\" date,\n  \"activityStartsOn\" date,\n  \"code\" text NOT NULL,\n  \"countsActivityOnce\" bool NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"dataSource\" text NOT NULL,\n  \"evidenceRequirement\" text,\n  \"externalUrl\" text,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"maxPoints\" numeric(6,2),\n  \"note\" text,\n  \"periodId\" uuid NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"requiresDeclaration\" bool NOT NULL,\n  \"resultRequirement\" text,\n  \"reviewChecks\" text[] NOT NULL,\n  \"scoringParams\" jsonb NOT NULL,\n  \"scoringRuleText\" text,\n  \"sectionId\" uuid,\n  \"submissionDeadline\" timestamptz(3),\n  \"title\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ScoringItem_dataSource_check_385a4b66\" CHECK (\"dataSource\" IN ('unit_declaration', 'external_sheet', 'mobilization_log', 'contest_organizer', 'external_system')),\n  CONSTRAINT \"ScoringItem_kind_check_42067fdd\" CHECK (\"kind\" IN ('condition', 'bonus', 'deduction')),\n  CONSTRAINT \"ScoringItem_reviewChecks_elem_not_null_76cf87ac\" CHECK (array_position(\"reviewChecks\", NULL) IS NULL),\n  CONSTRAINT \"scoring_item_activity_window_6b3f9702\" CHECK (\"activityStartsOn\" <= \"activityEndsOn\"),\n  CONSTRAINT \"scoring_item_deduction_type_6f378b05\" CHECK ((\"kind\" = 'deduction') = ((\"scoringParams\"->>'type') IS NOT DISTINCT FROM 'VIOLATION_DEDUCTION')),\n  CONSTRAINT \"scoring_item_max_points_5cacfcbe\" CHECK (\"maxPoints\" IS NOT DISTINCT FROM CASE \"scoringParams\"->>'type' WHEN 'PASS_FAIL' THEN (\"scoringParams\"->>'points')::numeric ELSE (\"scoringParams\"->>'maxPoints')::numeric END),\n  CONSTRAINT \"scoring_item_max_points_present_8908fdcd\" CHECK ((\"kind\" = 'deduction') = (\"maxPoints\" IS NULL)),\n  CONSTRAINT \"scoring_item_section_c4d9b0c4\" CHECK ((\"kind\" = 'condition') = (\"sectionId\" IS NOT NULL))\n)",
+        "sql": "CREATE TABLE \"public\".\"ScoringItem\" (\n  \"activityEndsOn\" date,\n  \"activityStartsOn\" date,\n  \"code\" text NOT NULL,\n  \"countsActivityOnce\" bool NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"dataSource\" text NOT NULL,\n  \"evidenceRequirement\" text,\n  \"externalUrl\" text,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"maxPoints\" numeric(6,2),\n  \"note\" text,\n  \"periodId\" uuid NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"requiredEvidence\" text[] NOT NULL,\n  \"requiresDeclaration\" bool NOT NULL,\n  \"resultRequirement\" text,\n  \"reviewChecks\" text[] NOT NULL,\n  \"scoringParams\" jsonb NOT NULL,\n  \"scoringRuleText\" text,\n  \"sectionId\" uuid,\n  \"submissionDeadline\" timestamptz(3),\n  \"title\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ScoringItem_dataSource_check_385a4b66\" CHECK (\"dataSource\" IN ('unit_declaration', 'external_sheet', 'mobilization_log', 'contest_organizer', 'external_system')),\n  CONSTRAINT \"ScoringItem_kind_check_42067fdd\" CHECK (\"kind\" IN ('condition', 'bonus', 'deduction')),\n  CONSTRAINT \"ScoringItem_requiredEvidence_elem_not_null_59bc40cb\" CHECK (array_position(\"requiredEvidence\", NULL) IS NULL),\n  CONSTRAINT \"ScoringItem_reviewChecks_elem_not_null_76cf87ac\" CHECK (array_position(\"reviewChecks\", NULL) IS NULL),\n  CONSTRAINT \"scoring_item_activity_window_6b3f9702\" CHECK (\"activityStartsOn\" <= \"activityEndsOn\"),\n  CONSTRAINT \"scoring_item_deduction_type_6f378b05\" CHECK ((\"kind\" = 'deduction') = ((\"scoringParams\"->>'type') IS NOT DISTINCT FROM 'VIOLATION_DEDUCTION')),\n  CONSTRAINT \"scoring_item_max_points_5cacfcbe\" CHECK (\"maxPoints\" IS NOT DISTINCT FROM CASE \"scoringParams\"->>'type' WHEN 'PASS_FAIL' THEN (\"scoringParams\"->>'points')::numeric ELSE (\"scoringParams\"->>'maxPoints')::numeric END),\n  CONSTRAINT \"scoring_item_max_points_present_8908fdcd\" CHECK ((\"kind\" = 'deduction') = (\"maxPoints\" IS NULL)),\n  CONSTRAINT \"scoring_item_section_c4d9b0c4\" CHECK ((\"kind\" = 'condition') = (\"sectionId\" IS NOT NULL))\n)",
         "params": []
       }
     ],
@@ -2143,54 +2094,6 @@
           "\"public\".\"EvidenceLink\"",
           "u",
           "[\"entrySubmissionId\",\"url\"]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "unique.EvidenceRequirement.EvidenceRequirement_itemId_position_key",
-    "label": "Add unique constraint on \"EvidenceRequirement\" (itemId, position)",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "unique",
-        "name": "EvidenceRequirement_itemId_position_key",
-        "table": "EvidenceRequirement"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure constraint \"EvidenceRequirement_itemId_position_key\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "EvidenceRequirement_itemId_position_key",
-          "public",
-          "\"public\".\"EvidenceRequirement\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "constraint \"EvidenceRequirement_itemId_position_key\" on \"EvidenceRequirement\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "add unique constraint \"EvidenceRequirement_itemId_position_key\"",
-        "sql": "ALTER TABLE \"public\".\"EvidenceRequirement\" ADD CONSTRAINT \"EvidenceRequirement_itemId_position_key\" UNIQUE (\"itemId\", \"position\")"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify unique constraint \"EvidenceRequirement_itemId_position_key\" exists on (itemId, position)",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
-        "params": [
-          "EvidenceRequirement_itemId_position_key",
-          "public",
-          "\"public\".\"EvidenceRequirement\"",
-          "u",
-          "[\"itemId\",\"position\"]"
         ]
       }
     ]
@@ -3655,104 +3558,6 @@
           "\"public\".\"EvidenceLink\"",
           "btree",
           "[\"entrySubmissionId\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.EvidenceLink.EvidenceLink_requirementId_idx_fb134ad7",
-    "label": "Create index \"EvidenceLink_requirementId_idx_fb134ad7\" on \"EvidenceLink\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "EvidenceLink_requirementId_idx_fb134ad7",
-        "table": "EvidenceLink"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"EvidenceLink_requirementId_idx_fb134ad7\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"EvidenceLink_requirementId_idx_fb134ad7\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"EvidenceLink_requirementId_idx_fb134ad7\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"EvidenceLink_requirementId_idx_fb134ad7\"",
-        "sql": "CREATE INDEX \"EvidenceLink_requirementId_idx_fb134ad7\" ON \"public\".\"EvidenceLink\" (\"requirementId\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"EvidenceLink_requirementId_idx_fb134ad7\" exists on \"EvidenceLink\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"EvidenceLink_requirementId_idx_fb134ad7\"",
-          "i",
-          "I",
-          "\"public\".\"EvidenceLink\"",
-          "btree",
-          "[\"requirementId\"]",
-          "[0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.EvidenceRequirement.EvidenceRequirement_itemId_idx_41357140",
-    "label": "Create index \"EvidenceRequirement_itemId_idx_41357140\" on \"EvidenceRequirement\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "EvidenceRequirement_itemId_idx_41357140",
-        "table": "EvidenceRequirement"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"EvidenceRequirement_itemId_idx_41357140\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"EvidenceRequirement_itemId_idx_41357140\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"EvidenceRequirement_itemId_idx_41357140\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"EvidenceRequirement_itemId_idx_41357140\"",
-        "sql": "CREATE INDEX \"EvidenceRequirement_itemId_idx_41357140\" ON \"public\".\"EvidenceRequirement\" (\"itemId\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"EvidenceRequirement_itemId_idx_41357140\" exists on \"EvidenceRequirement\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"EvidenceRequirement_itemId_idx_41357140\"",
-          "i",
-          "I",
-          "\"public\".\"EvidenceRequirement\"",
-          "btree",
-          "[\"itemId\"]",
           "[0]"
         ]
       }
@@ -5336,110 +5141,6 @@
           "f",
           "[\"entrySubmissionId\"]",
           "\"public\".\"EntrySubmission\"",
-          "[\"id\"]",
-          "a",
-          "a"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.EvidenceLink.EvidenceLink_requirementId_fkey",
-    "label": "Add foreign key \"EvidenceLink_requirementId_fkey\" on \"EvidenceLink\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "EvidenceLink_requirementId_fkey",
-        "table": "EvidenceLink"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"EvidenceLink_requirementId_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "EvidenceLink_requirementId_fkey",
-          "public",
-          "\"public\".\"EvidenceLink\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "FK \"EvidenceLink_requirementId_fkey\" on \"EvidenceLink\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"EvidenceLink_requirementId_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"EvidenceLink\"\nADD CONSTRAINT \"EvidenceLink_requirementId_fkey\"\nFOREIGN KEY (\"requirementId\")\nREFERENCES \"public\".\"EvidenceRequirement\" (\"id\")"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"EvidenceLink_requirementId_fkey\" exists with the planned columns, referenced table and actions",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": [
-          "EvidenceLink_requirementId_fkey",
-          "public",
-          "\"public\".\"EvidenceLink\"",
-          "f",
-          "[\"requirementId\"]",
-          "\"public\".\"EvidenceRequirement\"",
-          "[\"id\"]",
-          "a",
-          "a"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.EvidenceRequirement.EvidenceRequirement_itemId_fkey",
-    "label": "Add foreign key \"EvidenceRequirement_itemId_fkey\" on \"EvidenceRequirement\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "EvidenceRequirement_itemId_fkey",
-        "table": "EvidenceRequirement"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"EvidenceRequirement_itemId_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "EvidenceRequirement_itemId_fkey",
-          "public",
-          "\"public\".\"EvidenceRequirement\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "FK \"EvidenceRequirement_itemId_fkey\" on \"EvidenceRequirement\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"EvidenceRequirement_itemId_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"EvidenceRequirement\"\nADD CONSTRAINT \"EvidenceRequirement_itemId_fkey\"\nFOREIGN KEY (\"itemId\")\nREFERENCES \"public\".\"ScoringItem\" (\"id\")"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"EvidenceRequirement_itemId_fkey\" exists with the planned columns, referenced table and actions",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": [
-          "EvidenceRequirement_itemId_fkey",
-          "public",
-          "\"public\".\"EvidenceRequirement\"",
-          "f",
-          "[\"itemId\"]",
-          "\"public\".\"ScoringItem\"",
           "[\"id\"]",
           "a",
           "a"

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/1692519cf62b21f3de22eeaf4264df45b1eb4317a71bd20b928c27fb1d4ee72b/contract';
-import endContract from '../../snapshots/1692519cf62b21f3de22eeaf4264df45b1eb4317a71bd20b928c27fb1d4ee72b/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740/contract';
+import endContract from '../../snapshots/789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -339,22 +339,10 @@ export default class M extends Migration<never, End> {
           }),
           col('addedById', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('entrySubmissionId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
+          col('evidenceName', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('label', 'text', { codecRef: { codecId: 'pg/text@1' } }),
-          col('requirementId', 'uuid', { codecRef: { codecId: 'pg/uuid@1' } }),
           col('url', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
-        ],
-        constraints: [primaryKey(['id'])],
-      }),
-      this.createTable({
-        schema: 'public',
-        table: 'EvidenceRequirement',
-        columns: [
-          col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('itemId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('name', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
-          col('participationMode', 'text', { codecRef: { codecId: 'pg/text@1' } }),
-          col('position', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
         ],
         constraints: [primaryKey(['id'])],
       }),
@@ -447,6 +435,10 @@ export default class M extends Migration<never, End> {
           col('note', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('periodId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('position', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
+          col('requiredEvidence', 'text[]', {
+            notNull: true,
+            codecRef: { codecId: 'pg/text@1', many: true },
+          }),
           col('requiresDeclaration', 'bool', { notNull: true, codecRef: { codecId: 'pg/bool@1' } }),
           col('resultRequirement', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('reviewChecks', 'text[]', {
@@ -470,6 +462,10 @@ export default class M extends Migration<never, End> {
           checkExpression(
             'ScoringItem_kind_check_42067fdd',
             sql`"kind" IN ('condition', 'bonus', 'deduction')`,
+          ),
+          checkExpression(
+            'ScoringItem_requiredEvidence_elem_not_null_59bc40cb',
+            sql`array_position("requiredEvidence", NULL) IS NULL`,
           ),
           checkExpression(
             'ScoringItem_reviewChecks_elem_not_null_76cf87ac',
@@ -659,12 +655,6 @@ export default class M extends Migration<never, End> {
       }),
       this.addUnique({
         schema: 'public',
-        table: 'EvidenceRequirement',
-        constraint: 'EvidenceRequirement_itemId_position_key',
-        columns: ['itemId', 'position'],
-      }),
-      this.addUnique({
-        schema: 'public',
         table: 'RankingResult',
         constraint: 'RankingResult_dossierId_periodId_key',
         columns: ['dossierId', 'periodId'],
@@ -844,18 +834,6 @@ export default class M extends Migration<never, End> {
         table: 'EvidenceLink',
         index: 'EvidenceLink_entrySubmissionId_idx_f8342189',
         columns: ['entrySubmissionId'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'EvidenceLink',
-        index: 'EvidenceLink_requirementId_idx_fb134ad7',
-        columns: ['requirementId'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'EvidenceRequirement',
-        index: 'EvidenceRequirement_itemId_idx_41357140',
-        columns: ['itemId'],
       }),
       this.createIndex({
         schema: 'public',
@@ -1111,24 +1089,6 @@ export default class M extends Migration<never, End> {
           name: 'EvidenceLink_entrySubmissionId_fkey',
           columns: ['entrySubmissionId'],
           references: { schema: 'public', table: 'EntrySubmission', columns: ['id'] },
-        },
-      }),
-      this.addForeignKey({
-        schema: 'public',
-        table: 'EvidenceLink',
-        foreignKey: {
-          name: 'EvidenceLink_requirementId_fkey',
-          columns: ['requirementId'],
-          references: { schema: 'public', table: 'EvidenceRequirement', columns: ['id'] },
-        },
-      }),
-      this.addForeignKey({
-        schema: 'public',
-        table: 'EvidenceRequirement',
-        foreignKey: {
-          name: 'EvidenceRequirement_itemId_fkey',
-          columns: ['itemId'],
-          references: { schema: 'public', table: 'ScoringItem', columns: ['id'] },
         },
       }),
       this.addForeignKey({

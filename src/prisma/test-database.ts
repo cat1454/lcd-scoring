@@ -162,6 +162,7 @@ function itemInput(
     scoringParams: JSON.parse(JSON.stringify(scoringParams)), // interface không gán thẳng được cho kiểu JSON
     dataSource: "unit_declaration" as const,
     requiresDeclaration: true,
+    requiredEvidence: ["Báo cáo tổng kết"],
     reviewChecks: ["Có logo Đoàn"],
     countsActivityOnce: true,
   };
