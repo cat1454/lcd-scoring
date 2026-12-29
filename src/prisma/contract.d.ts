@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740'>;
+  StorageHashBase<'268a95592e0931a478eafd598f3f8739c60b2c1066bc1b695d0e0ffb10f62808'>;
 export type ExecutionHash =
   ExecutionHashBase<'d101a19e589822b68db75f7d9f9ee9e855a6b8bdf372fc3e32f92c0a659473a0'>;
 export type ProfileHash =
@@ -299,6 +299,13 @@ type FieldTypeOverrides = {
           readonly input: 'doan-truong' | 'lcd';
         };
       };
+      readonly AwardTitle: {
+        readonly quotaRounding: { readonly output: 'down'; readonly input: 'down' };
+        readonly tieBreakers: {
+          readonly output: 'criteria_score' | 'council';
+          readonly input: 'criteria_score' | 'council';
+        };
+      };
       readonly DossierEntry: {
         readonly status: {
           readonly output:
@@ -376,6 +383,13 @@ type ColumnTypeOverrides = {
       readonly role: {
         readonly output: 'doan-truong' | 'lcd';
         readonly input: 'doan-truong' | 'lcd';
+      };
+    };
+    readonly AwardTitle: {
+      readonly quotaRounding: { readonly output: 'down'; readonly input: 'down' };
+      readonly tieBreakers: {
+        readonly output: 'criteria_score' | 'council';
+        readonly input: 'criteria_score' | 'council';
       };
     };
     readonly DossierEntry: {
@@ -504,6 +518,8 @@ export namespace Models {
     name: FieldOutputTypes['public']['AwardTitle']['name'];
     position: FieldOutputTypes['public']['AwardTitle']['position'];
     quotaPercent: FieldOutputTypes['public']['AwardTitle']['quotaPercent'];
+    quotaRounding: FieldOutputTypes['public']['AwardTitle']['quotaRounding'];
+    tieBreakers: FieldOutputTypes['public']['AwardTitle']['tieBreakers'];
     criteriaSet: public_CriteriaSet;
     results: public_RankingResult[];
     readonly [RelationKeys]?: 'criteriaSet' | 'results';
@@ -519,19 +535,13 @@ export namespace Models {
     version: FieldOutputTypes['public']['CriteriaSet']['version'];
     awardTitles: public_AwardTitle[];
     criteria: public_Criterion[];
+    dossiers: public_Dossier[];
     finalizedBy: public_Account | null;
     items: public_ScoringItem[];
     period: public_EvaluationPeriod;
-    rankingResults: public_RankingResult[];
     sections: public_CriterionSection[];
     readonly [RelationKeys]?:
-      | 'awardTitles'
-      | 'criteria'
-      | 'finalizedBy'
-      | 'items'
-      | 'period'
-      | 'rankingResults'
-      | 'sections';
+      'awardTitles' | 'criteria' | 'dossiers' | 'finalizedBy' | 'items' | 'period' | 'sections';
   };
   export type public_Criterion = {
     code: FieldOutputTypes['public']['Criterion']['code'];
@@ -557,25 +567,33 @@ export namespace Models {
   };
   export type public_Dossier = {
     createdAt: FieldOutputTypes['public']['Dossier']['createdAt'];
+    criteriaSetId: FieldOutputTypes['public']['Dossier']['criteriaSetId'];
     id: FieldOutputTypes['public']['Dossier']['id'];
     memberCount: FieldOutputTypes['public']['Dossier']['memberCount'];
     periodId: FieldOutputTypes['public']['Dossier']['periodId'];
     unitId: FieldOutputTypes['public']['Dossier']['unitId'];
     activities: public_Activity[];
+    criteriaSet: public_CriteriaSet;
     entries: public_DossierEntry[];
     period: public_EvaluationPeriod;
     rankingResult: public_RankingResult | null;
     submissions: public_DossierSubmission[];
     unit: public_Unit;
     readonly [RelationKeys]?:
-      'activities' | 'entries' | 'period' | 'rankingResult' | 'submissions' | 'unit';
+      | 'activities'
+      | 'criteriaSet'
+      | 'entries'
+      | 'period'
+      | 'rankingResult'
+      | 'submissions'
+      | 'unit';
   };
   export type public_DossierEntry = {
+    criteriaSetId: FieldOutputTypes['public']['DossierEntry']['criteriaSetId'];
     dossierId: FieldOutputTypes['public']['DossierEntry']['dossierId'];
     id: FieldOutputTypes['public']['DossierEntry']['id'];
     itemId: FieldOutputTypes['public']['DossierEntry']['itemId'];
     officialScore: FieldOutputTypes['public']['DossierEntry']['officialScore'];
-    periodId: FieldOutputTypes['public']['DossierEntry']['periodId'];
     scoreInput: FieldOutputTypes['public']['DossierEntry']['scoreInput'];
     scoreReason: FieldOutputTypes['public']['DossierEntry']['scoreReason'];
     scoredAt: FieldOutputTypes['public']['DossierEntry']['scoredAt'];
@@ -675,13 +693,11 @@ export namespace Models {
     deductionScore: FieldOutputTypes['public']['RankingResult']['deductionScore'];
     dossierId: FieldOutputTypes['public']['RankingResult']['dossierId'];
     id: FieldOutputTypes['public']['RankingResult']['id'];
-    periodId: FieldOutputTypes['public']['RankingResult']['periodId'];
     rank: FieldOutputTypes['public']['RankingResult']['rank'];
     totalScore: FieldOutputTypes['public']['RankingResult']['totalScore'];
     awardTitle: public_AwardTitle;
-    criteriaSet: public_CriteriaSet;
     dossier: public_Dossier;
-    readonly [RelationKeys]?: 'awardTitle' | 'criteriaSet' | 'dossier';
+    readonly [RelationKeys]?: 'awardTitle' | 'dossier';
   };
   export type public_ScoringItem = {
     activityEndsOn: FieldOutputTypes['public']['ScoringItem']['activityEndsOn'];
@@ -696,7 +712,6 @@ export namespace Models {
     kind: FieldOutputTypes['public']['ScoringItem']['kind'];
     maxPoints: FieldOutputTypes['public']['ScoringItem']['maxPoints'];
     note: FieldOutputTypes['public']['ScoringItem']['note'];
-    periodId: FieldOutputTypes['public']['ScoringItem']['periodId'];
     position: FieldOutputTypes['public']['ScoringItem']['position'];
     requiredEvidence: FieldOutputTypes['public']['ScoringItem']['requiredEvidence'];
     requiresDeclaration: FieldOutputTypes['public']['ScoringItem']['requiresDeclaration'];
@@ -1026,7 +1041,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                   readonly many: false;
                 };
                 readonly name: {
@@ -1045,8 +1059,19 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
                   readonly many: false;
+                };
+                readonly quotaRounding: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tieBreakers: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: { readonly elementNullable: false };
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -1084,7 +1109,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                   readonly many: false;
                 };
                 readonly createdAt: {
@@ -1337,6 +1361,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly criteriaSetId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1364,10 +1394,16 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [
-                { readonly columns: readonly ['id', 'periodId'] },
+                { readonly columns: readonly ['id', 'criteriaSetId'] },
                 { readonly columns: readonly ['periodId', 'unitId'] },
               ];
               indexes: readonly [
+                {
+                  readonly name: 'Dossier_criteriaSetId_periodId_idx_caf3bd53';
+                  readonly prefix: 'Dossier_criteriaSetId_periodId_idx';
+                  readonly columns: readonly ['criteriaSetId', 'periodId'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'Dossier_periodId_idx_f0176b8a';
                   readonly prefix: 'Dossier_periodId_idx';
@@ -1382,6 +1418,18 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Dossier';
+                    readonly columns: readonly ['criteriaSetId', 'periodId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CriteriaSet';
+                    readonly columns: readonly ['id', 'periodId'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1410,6 +1458,12 @@ type ContractBase = Omit<
             };
             readonly DossierEntry: {
               columns: {
+                readonly criteriaSetId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly dossierId: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1432,13 +1486,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
-                  readonly many: false;
-                };
-                readonly periodId: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly scoreInput: {
@@ -1480,15 +1527,15 @@ type ContractBase = Omit<
               ];
               indexes: readonly [
                 {
-                  readonly name: 'DossierEntry_dossierId_periodId_idx_a42de2e0';
-                  readonly prefix: 'DossierEntry_dossierId_periodId_idx';
-                  readonly columns: readonly ['dossierId', 'periodId'];
+                  readonly name: 'DossierEntry_dossierId_criteriaSetId_idx_7ee942de';
+                  readonly prefix: 'DossierEntry_dossierId_criteriaSetId_idx';
+                  readonly columns: readonly ['dossierId', 'criteriaSetId'];
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'DossierEntry_itemId_periodId_idx_15402cc7';
-                  readonly prefix: 'DossierEntry_itemId_periodId_idx';
-                  readonly columns: readonly ['itemId', 'periodId'];
+                  readonly name: 'DossierEntry_itemId_criteriaSetId_idx_de86b4e9';
+                  readonly prefix: 'DossierEntry_itemId_criteriaSetId_idx';
+                  readonly columns: readonly ['itemId', 'criteriaSetId'];
                   readonly unique: false;
                 },
                 {
@@ -1503,24 +1550,24 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'DossierEntry';
-                    readonly columns: readonly ['dossierId', 'periodId'];
+                    readonly columns: readonly ['dossierId', 'criteriaSetId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Dossier';
-                    readonly columns: readonly ['id', 'periodId'];
+                    readonly columns: readonly ['id', 'criteriaSetId'];
                   };
                 },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'DossierEntry';
-                    readonly columns: readonly ['itemId', 'periodId'];
+                    readonly columns: readonly ['itemId', 'criteriaSetId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ScoringItem';
-                    readonly columns: readonly ['id', 'periodId'];
+                    readonly columns: readonly ['id', 'criteriaSetId'];
                   };
                 },
                 {
@@ -1686,7 +1733,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                   readonly many: false;
                 };
               };
@@ -2091,7 +2137,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                   readonly many: false;
                 };
                 readonly computedAt: {
@@ -2112,7 +2157,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                   readonly many: false;
                 };
                 readonly criteriaSetId: {
@@ -2125,7 +2169,6 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                   readonly many: false;
                 };
                 readonly dossierId: {
@@ -2135,12 +2178,6 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly id: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly periodId: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
@@ -2156,12 +2193,11 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: false;
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                   readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['dossierId', 'periodId'] }];
+              uniques: readonly [{ readonly columns: readonly ['dossierId', 'criteriaSetId'] }];
               indexes: readonly [
                 {
                   readonly name: 'RankingResult_awardTitleId_criteriaSetId_idx_0cad37bb';
@@ -2170,15 +2206,9 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'RankingResult_criteriaSetId_periodId_idx_caf3bd53';
-                  readonly prefix: 'RankingResult_criteriaSetId_periodId_idx';
-                  readonly columns: readonly ['criteriaSetId', 'periodId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'RankingResult_periodId_rank_idx_2c9264e4';
-                  readonly prefix: 'RankingResult_periodId_rank_idx';
-                  readonly columns: readonly ['periodId', 'rank'];
+                  readonly name: 'RankingResult_criteriaSetId_rank_idx_2e8bd407';
+                  readonly prefix: 'RankingResult_criteriaSetId_rank_idx';
+                  readonly columns: readonly ['criteriaSetId', 'rank'];
                   readonly unique: false;
                 },
               ];
@@ -2199,24 +2229,12 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'RankingResult';
-                    readonly columns: readonly ['criteriaSetId', 'periodId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'CriteriaSet';
-                    readonly columns: readonly ['id', 'periodId'];
-                  };
-                },
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'RankingResult';
-                    readonly columns: readonly ['dossierId', 'periodId'];
+                    readonly columns: readonly ['dossierId', 'criteriaSetId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Dossier';
-                    readonly columns: readonly ['id', 'periodId'];
+                    readonly columns: readonly ['id', 'criteriaSetId'];
                   };
                 },
               ];
@@ -2287,19 +2305,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric-bignumber@1';
                   readonly nullable: true;
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                   readonly many: false;
                 };
                 readonly note: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
-                  readonly many: false;
-                };
-                readonly periodId: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly position: {
@@ -2368,13 +2379,13 @@ type ContractBase = Omit<
               uniques: readonly [
                 { readonly columns: readonly ['criteriaSetId', 'code'] },
                 { readonly columns: readonly ['criteriaSetId', 'position'] },
-                { readonly columns: readonly ['id', 'periodId'] },
+                { readonly columns: readonly ['id', 'criteriaSetId'] },
               ];
               indexes: readonly [
                 {
-                  readonly name: 'ScoringItem_criteriaSetId_periodId_idx_caf3bd53';
-                  readonly prefix: 'ScoringItem_criteriaSetId_periodId_idx';
-                  readonly columns: readonly ['criteriaSetId', 'periodId'];
+                  readonly name: 'ScoringItem_criteriaSetId_idx_48dea7d1';
+                  readonly prefix: 'ScoringItem_criteriaSetId_idx';
+                  readonly columns: readonly ['criteriaSetId'];
                   readonly unique: false;
                 },
                 {
@@ -2389,12 +2400,12 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ScoringItem';
-                    readonly columns: readonly ['criteriaSetId', 'periodId'];
+                    readonly columns: readonly ['criteriaSetId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'CriteriaSet';
-                    readonly columns: readonly ['id', 'periodId'];
+                    readonly columns: readonly ['id'];
                   };
                 },
                 {
@@ -2480,9 +2491,17 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['full_year', 'semester_1', 'semester_2'];
             };
+            readonly QuotaRounding: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['down'];
+            };
             readonly ScoringItemKind: {
               readonly kind: 'valueSet';
               readonly values: readonly ['condition', 'bonus', 'deduction'];
+            };
+            readonly TieBreaker: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['criteria_score', 'council'];
             };
           };
         };
@@ -2842,7 +2861,6 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                 };
               };
               readonly name: {
@@ -2858,8 +2876,16 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 5; readonly scale: 2 };
                 };
+              };
+              readonly quotaRounding: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tieBreakers: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
               };
             };
             readonly relations: {
@@ -2898,6 +2924,8 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly position: { readonly column: 'position' };
                 readonly quotaPercent: { readonly column: 'quotaPercent' };
+                readonly quotaRounding: { readonly column: 'quotaRounding' };
+                readonly tieBreakers: { readonly column: 'tieBreakers' };
               };
             };
           };
@@ -2908,7 +2936,6 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                 };
               };
               readonly createdAt: {
@@ -2971,6 +2998,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['criteriaSetId'];
                 };
               };
+              readonly dossiers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Dossier';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id', 'periodId'];
+                  readonly targetFields: readonly ['criteriaSetId', 'periodId'];
+                };
+              };
               readonly finalizedBy: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -2990,8 +3028,8 @@ type ContractBase = Omit<
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
-                  readonly localFields: readonly ['id', 'periodId'];
-                  readonly targetFields: readonly ['criteriaSetId', 'periodId'];
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['criteriaSetId'];
                 };
               };
               readonly period: {
@@ -3004,17 +3042,6 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['periodId'];
                   readonly targetFields: readonly ['id'];
-                };
-              };
-              readonly rankingResults: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'RankingResult';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id', 'periodId'];
-                  readonly targetFields: readonly ['criteriaSetId', 'periodId'];
                 };
               };
               readonly sections: {
@@ -3191,6 +3218,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly criteriaSetId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3220,6 +3251,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['dossierId'];
                 };
               };
+              readonly criteriaSet: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CriteriaSet';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['criteriaSetId', 'periodId'];
+                  readonly targetFields: readonly ['id', 'periodId'];
+                };
+              };
               readonly entries: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -3227,8 +3270,8 @@ type ContractBase = Omit<
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
-                  readonly localFields: readonly ['id', 'periodId'];
-                  readonly targetFields: readonly ['dossierId', 'periodId'];
+                  readonly localFields: readonly ['id', 'criteriaSetId'];
+                  readonly targetFields: readonly ['dossierId', 'criteriaSetId'];
                 };
               };
               readonly period: {
@@ -3251,8 +3294,8 @@ type ContractBase = Omit<
                 readonly cardinality: '1:1';
                 readonly nullable: true;
                 readonly on: {
-                  readonly localFields: readonly ['id', 'periodId'];
-                  readonly targetFields: readonly ['dossierId', 'periodId'];
+                  readonly localFields: readonly ['id', 'criteriaSetId'];
+                  readonly targetFields: readonly ['dossierId', 'criteriaSetId'];
                 };
               };
               readonly submissions: {
@@ -3281,6 +3324,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly criteriaSetId: { readonly column: 'criteriaSetId' };
                 readonly id: { readonly column: 'id' };
                 readonly memberCount: { readonly column: 'memberCount' };
                 readonly periodId: { readonly column: 'periodId' };
@@ -3290,6 +3334,10 @@ type ContractBase = Omit<
           };
           readonly DossierEntry: {
             readonly fields: {
+              readonly criteriaSetId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly dossierId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3307,12 +3355,7 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                 };
-              };
-              readonly periodId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly scoreInput: {
                 readonly nullable: true;
@@ -3348,8 +3391,8 @@ type ContractBase = Omit<
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['dossierId', 'periodId'];
-                  readonly targetFields: readonly ['id', 'periodId'];
+                  readonly localFields: readonly ['dossierId', 'criteriaSetId'];
+                  readonly targetFields: readonly ['id', 'criteriaSetId'];
                 };
               };
               readonly feedbacks: {
@@ -3371,8 +3414,8 @@ type ContractBase = Omit<
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['itemId', 'periodId'];
-                  readonly targetFields: readonly ['id', 'periodId'];
+                  readonly localFields: readonly ['itemId', 'criteriaSetId'];
+                  readonly targetFields: readonly ['id', 'criteriaSetId'];
                 };
               };
               readonly scoredBy: {
@@ -3403,11 +3446,11 @@ type ContractBase = Omit<
               readonly table: 'DossierEntry';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly criteriaSetId: { readonly column: 'criteriaSetId' };
                 readonly dossierId: { readonly column: 'dossierId' };
                 readonly id: { readonly column: 'id' };
                 readonly itemId: { readonly column: 'itemId' };
                 readonly officialScore: { readonly column: 'officialScore' };
-                readonly periodId: { readonly column: 'periodId' };
                 readonly scoreInput: { readonly column: 'scoreInput' };
                 readonly scoreReason: { readonly column: 'scoreReason' };
                 readonly scoredAt: { readonly column: 'scoredAt' };
@@ -3544,7 +3587,6 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                 };
               };
             };
@@ -3943,7 +3985,6 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                 };
               };
               readonly computedAt: {
@@ -3963,7 +4004,6 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                 };
               };
               readonly criteriaSetId: {
@@ -3975,7 +4015,6 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                 };
               };
               readonly dossierId: {
@@ -3983,10 +4022,6 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly periodId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
@@ -3999,7 +4034,6 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 7; readonly scale: 2 };
                 };
               };
             };
@@ -4016,18 +4050,6 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id', 'criteriaSetId'];
                 };
               };
-              readonly criteriaSet: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'CriteriaSet';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['criteriaSetId', 'periodId'];
-                  readonly targetFields: readonly ['id', 'periodId'];
-                };
-              };
               readonly dossier: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4036,8 +4058,8 @@ type ContractBase = Omit<
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['dossierId', 'periodId'];
-                  readonly targetFields: readonly ['id', 'periodId'];
+                  readonly localFields: readonly ['dossierId', 'criteriaSetId'];
+                  readonly targetFields: readonly ['id', 'criteriaSetId'];
                 };
               };
             };
@@ -4054,7 +4076,6 @@ type ContractBase = Omit<
                 readonly deductionScore: { readonly column: 'deductionScore' };
                 readonly dossierId: { readonly column: 'dossierId' };
                 readonly id: { readonly column: 'id' };
-                readonly periodId: { readonly column: 'periodId' };
                 readonly rank: { readonly column: 'rank' };
                 readonly totalScore: { readonly column: 'totalScore' };
               };
@@ -4107,16 +4128,11 @@ type ContractBase = Omit<
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/numeric-bignumber@1';
-                  readonly typeParams: { readonly precision: 6; readonly scale: 2 };
                 };
               };
               readonly note: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly periodId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly position: {
                 readonly nullable: false;
@@ -4174,8 +4190,8 @@ type ContractBase = Omit<
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['criteriaSetId', 'periodId'];
-                  readonly targetFields: readonly ['id', 'periodId'];
+                  readonly localFields: readonly ['criteriaSetId'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
               readonly entries: {
@@ -4185,8 +4201,8 @@ type ContractBase = Omit<
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
-                  readonly localFields: readonly ['id', 'periodId'];
-                  readonly targetFields: readonly ['itemId', 'periodId'];
+                  readonly localFields: readonly ['id', 'criteriaSetId'];
+                  readonly targetFields: readonly ['itemId', 'criteriaSetId'];
                 };
               };
               readonly section: {
@@ -4218,7 +4234,6 @@ type ContractBase = Omit<
                 readonly kind: { readonly column: 'kind' };
                 readonly maxPoints: { readonly column: 'maxPoints' };
                 readonly note: { readonly column: 'note' };
-                readonly periodId: { readonly column: 'periodId' };
                 readonly position: { readonly column: 'position' };
                 readonly requiredEvidence: { readonly column: 'requiredEvidence' };
                 readonly requiresDeclaration: { readonly column: 'requiresDeclaration' };
@@ -4332,12 +4347,23 @@ type ContractBase = Omit<
               { readonly name: 'Semester2'; readonly value: 'semester_2' },
             ];
           };
+          readonly QuotaRounding: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [{ readonly name: 'Down'; readonly value: 'down' }];
+          };
           readonly ScoringItemKind: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
               { readonly name: 'Condition'; readonly value: 'condition' },
               { readonly name: 'Bonus'; readonly value: 'bonus' },
               { readonly name: 'Deduction'; readonly value: 'deduction' },
+            ];
+          };
+          readonly TieBreaker: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'CriteriaScore'; readonly value: 'criteria_score' },
+              { readonly name: 'Council'; readonly value: 'council' },
             ];
           };
         };
@@ -4375,10 +4401,15 @@ type ContractBase = Omit<
             { readonly name: 'Semester1'; readonly value: 'semester_1' },
             { readonly name: 'Semester2'; readonly value: 'semester_2' },
           ];
+          readonly QuotaRounding: readonly [{ readonly name: 'Down'; readonly value: 'down' }];
           readonly ScoringItemKind: readonly [
             { readonly name: 'Condition'; readonly value: 'condition' },
             { readonly name: 'Bonus'; readonly value: 'bonus' },
             { readonly name: 'Deduction'; readonly value: 'deduction' },
+          ];
+          readonly TieBreaker: readonly [
+            { readonly name: 'CriteriaScore'; readonly value: 'criteria_score' },
+            { readonly name: 'Council'; readonly value: 'council' },
           ];
         };
       };

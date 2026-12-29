@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { validateScoringParams } from "@/modules/scoring";
+import { validateScoringParams, type ScoringParams } from "@/modules/scoring";
 
 import {
   createAccounts,
@@ -48,12 +48,30 @@ describe.skipIf(!adminUrl)("lưu và đọc lại", () => {
     );
   });
 
+  it("giữ nguyên điểm lẻ mà module scoring chấp nhận", async () => {
+    const params: ScoringParams = { type: "PASS_FAIL", points: 1.125 };
+    const item = await db.orm.public.ScoringItem.create({ ...newItem(year2027, params), code: "LE", position: 99 });
+
+    expect(validateScoringParams(params).valid).toBe(true);
+    expect(item.maxPoints?.toNumber()).toBe(1.125);
+    expect(item.scoringParams).toEqual(params);
+  });
+
+  it("giữ cách làm tròn số suất và thứ tự phân xử đồng điểm", async () => {
+    const title = await db.orm.public.AwardTitle.where({ criteriaSetId: year2026.criteriaSet.id, code: "excellent" }).first();
+
+    expect(title?.quotaPercent?.toNumber()).toBe(20);
+    expect(title).toMatchObject({ quotaRounding: "down", tieBreakers: ["criteria_score", "council"] });
+  });
+});
+
+describe.skipIf(!adminUrl)("lịch sử theo năm học", () => {
   it("giữ riêng bộ tiêu chí, điểm và xếp loại của một LCĐ qua hai năm học", async () => {
     const orm = db.orm.public;
     for (const [year, score] of [[year2026, 3], [year2027, 2]] as const) {
       await orm.DossierEntry.create({
         dossierId: year.dossiers.cntt.id,
-        periodId: year.period.id,
+        criteriaSetId: year.criteriaSet.id,
         itemId: year.items[0].id,
         status: "scored",
         officialScore: points(score),
@@ -84,7 +102,7 @@ describe.skipIf(!adminUrl)("lưu và đọc lại", () => {
   });
 });
 
-describe.skipIf(!adminUrl)("lịch sử", () => {
+describe.skipIf(!adminUrl)("lịch sử nộp và chấm", () => {
   it("lưu lại link của mọi lần nộp khi LCĐ bổ sung", async () => {
     const orm = db.orm.public;
     const entry = await orm.DossierEntry.create(entryInput(year2026, "dien", 1));
@@ -141,6 +159,17 @@ async function createTwoDrafts() {
   return createDraft(4, 2);
 }
 
+async function mixCriteriaVersions() {
+  const orm = db.orm.public;
+  const version2 = await orm.CriteriaSet.create({ periodId: year2026.period.id, version: 2, bonusCap: points(168) });
+  const criterion = await orm.Criterion.create({ criteriaSetId: version2.id, code: "TC1", position: 1, title: "Công tác giáo dục" });
+  const section = await orm.CriterionSection.create({
+    criteriaSetId: version2.id, criterionId: criterion.id, code: "TC1.ND1", position: 1, title: "Học tập và làm theo Bác",
+  });
+  const item = await orm.ScoringItem.create({ ...newItem(year2026), criteriaSetId: version2.id, sectionId: section.id });
+  return orm.DossierEntry.create({ ...entryInput(year2026, "dien", 6), itemId: item.id });
+}
+
 async function attachForeignActivity() {
   const orm = db.orm.public;
   const draft = await createDraft(5);
@@ -168,8 +197,11 @@ const refusals: [string, RegExp, () => Promise<unknown>][] = [
     db.orm.public.ScoringItem.create({ ...newItem(year2026), sectionId: null })],
   ["điều kiện gắn vào nội dung của năm khác", /ScoringItem_sectionId_criteriaSetId_fkey/, () =>
     db.orm.public.ScoringItem.create({ ...newItem(year2026), sectionId: year2027.section.id })],
-  ["hồ sơ năm này dùng điều kiện năm khác", /DossierEntry_itemId_periodId_fkey/, () =>
+  ["hồ sơ năm này dùng điều kiện năm khác", /DossierEntry_itemId_criteriaSetId_fkey/, () =>
     db.orm.public.DossierEntry.create({ ...entryInput(year2026, "dien", 2), itemId: year2027.items[2].id })],
+  ["hồ sơ trộn hai phiên bản bộ tiêu chí trong cùng kỳ", /DossierEntry_itemId_criteriaSetId_fkey/, () => mixCriteriaVersions()],
+  ["mở hồ sơ bằng bộ tiêu chí của năm khác", /Dossier_criteriaSetId_periodId_fkey/, () =>
+    db.orm.public.Dossier.create({ periodId: year2026.period.id, criteriaSetId: year2027.criteriaSet.id, unitId: "lcd-xaydung" })],
   ["điểm chính thức âm", /dossier_entry_score/, () =>
     db.orm.public.DossierEntry.create({
       ...entryInput(year2026, "dien", 3), officialScore: points(-1), scoredById: schoolUnionId, scoredAt: new Date(),
@@ -178,6 +210,12 @@ const refusals: [string, RegExp, () => Promise<unknown>][] = [
     db.orm.public.DossierEntry.create({ ...entryInput(year2026, "dien", 3), officialScore: points(1) })],
   ["đã chấm mà chưa có điểm", /dossier_entry_scored_has_score/, () =>
     db.orm.public.DossierEntry.create({ ...entryInput(year2026, "dien", 3), status: "scored" })],
+  ["đã khóa mà chưa có điểm", /dossier_entry_scored_has_score/, () =>
+    db.orm.public.DossierEntry.create({ ...entryInput(year2026, "dien", 3), status: "locked" })],
+  ["có số suất mà không ghi cách làm tròn", /award_title_quota_rounding/, () =>
+    db.orm.public.AwardTitle.create({
+      criteriaSetId: year2026.criteriaSet.id, code: "x", name: "x", position: 9, quotaPercent: points(20), tieBreakers: [],
+    })],
   ["gửi hồ sơ khi BCH chưa họp xét", /dossier_submission_board_confirmed/, () =>
     db.orm.public.DossierSubmission.create({
       dossierId: year2026.dossiers.cntt.id, round: 1, boardConfirmed: false, submittedById: schoolUnionId,

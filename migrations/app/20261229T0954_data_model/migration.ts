@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740/contract';
-import endContract from '../../snapshots/789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/268a95592e0931a478eafd598f3f8739c60b2c1066bc1b695d0e0ffb10f62808/contract';
+import endContract from '../../snapshots/268a95592e0931a478eafd598f3f8739c60b2c1066bc1b695d0e0ffb10f62808/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -92,20 +92,37 @@ export default class M extends Migration<never, End> {
           col('code', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('criteriaSetId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('minTotalScore', 'numeric(6,2)', {
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 6, scale: 2 } },
-          }),
+          col('minTotalScore', 'numeric', { codecRef: { codecId: 'pg/numeric-bignumber@1' } }),
           col('name', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('position', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
-          col('quotaPercent', 'numeric(5,2)', {
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 5, scale: 2 } },
+          col('quotaPercent', 'numeric', { codecRef: { codecId: 'pg/numeric-bignumber@1' } }),
+          col('quotaRounding', 'text', { codecRef: { codecId: 'pg/text@1' } }),
+          col('tieBreakers', 'text[]', {
+            notNull: true,
+            codecRef: { codecId: 'pg/text@1', many: true },
           }),
         ],
         constraints: [
           primaryKey(['id']),
           checkExpression(
+            'AwardTitle_quotaRounding_check_926cc0d9',
+            sql`"quotaRounding" IN ('down')`,
+          ),
+          checkExpression(
+            'AwardTitle_tieBreakers_check_31dc6c69',
+            sql`array_remove("tieBreakers", NULL) <@ '{"criteria_score","council"}'`,
+          ),
+          checkExpression(
+            'AwardTitle_tieBreakers_elem_not_null_fa049200',
+            sql`array_position("tieBreakers", NULL) IS NULL`,
+          ),
+          checkExpression(
             'award_title_quota_feedb6da',
             sql`"quotaPercent" > 0 AND "quotaPercent" <= 100`,
+          ),
+          checkExpression(
+            'award_title_quota_rounding_3beedb6e',
+            sql`("quotaPercent" IS NULL) = ("quotaRounding" IS NULL)`,
           ),
         ],
       }),
@@ -113,9 +130,9 @@ export default class M extends Migration<never, End> {
         schema: 'public',
         table: 'CriteriaSet',
         columns: [
-          col('bonusCap', 'numeric(6,2)', {
+          col('bonusCap', 'numeric', {
             notNull: true,
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 6, scale: 2 } },
+            codecRef: { codecId: 'pg/numeric-bignumber@1' },
           }),
           col('createdAt', 'timestamptz(3)', {
             notNull: true,
@@ -175,6 +192,7 @@ export default class M extends Migration<never, End> {
             default: fn(sql`now()`),
             codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
           }),
+          col('criteriaSetId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('memberCount', 'int4', { codecRef: { codecId: 'pg/int4@1' } }),
           col('periodId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
@@ -189,13 +207,11 @@ export default class M extends Migration<never, End> {
         schema: 'public',
         table: 'DossierEntry',
         columns: [
+          col('criteriaSetId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('dossierId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('itemId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('officialScore', 'numeric(6,2)', {
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 6, scale: 2 } },
-          }),
-          col('periodId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
+          col('officialScore', 'numeric', { codecRef: { codecId: 'pg/numeric-bignumber@1' } }),
           col('scoreInput', 'jsonb', { codecRef: { codecId: 'pg/jsonb@1' } }),
           col('scoreReason', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('scoredAt', 'timestamptz(3)', {
@@ -216,8 +232,8 @@ export default class M extends Migration<never, End> {
           ),
           checkExpression('dossier_entry_score_fbf99713', sql`"officialScore" >= 0`),
           checkExpression(
-            'dossier_entry_scored_has_score_6e0e5759',
-            sql`"status" NOT IN ('scored', 'approved') OR "officialScore" IS NOT NULL`,
+            'dossier_entry_scored_has_score_638e4179',
+            sql`"status" NOT IN ('scored', 'approved', 'locked') OR "officialScore" IS NOT NULL`,
           ),
         ],
       }),
@@ -259,9 +275,7 @@ export default class M extends Migration<never, End> {
           col('note', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('participationMode', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('round', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
-          col('selfScore', 'numeric(6,2)', {
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 6, scale: 2 } },
-          }),
+          col('selfScore', 'numeric', { codecRef: { codecId: 'pg/numeric-bignumber@1' } }),
         ],
         constraints: [
           primaryKey(['id']),
@@ -374,9 +388,9 @@ export default class M extends Migration<never, End> {
         table: 'RankingResult',
         columns: [
           col('awardTitleId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('bonusScore', 'numeric(7,2)', {
+          col('bonusScore', 'numeric', {
             notNull: true,
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 7, scale: 2 } },
+            codecRef: { codecId: 'pg/numeric-bignumber@1' },
           }),
           col('computedAt', 'timestamptz(3)', {
             notNull: true,
@@ -384,22 +398,21 @@ export default class M extends Migration<never, End> {
             codecRef: { codecId: 'pg/timestamptz-date@1', typeParams: { precision: 3 } },
           }),
           col('councilDecision', 'text', { codecRef: { codecId: 'pg/text@1' } }),
-          col('criteriaScore', 'numeric(7,2)', {
+          col('criteriaScore', 'numeric', {
             notNull: true,
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 7, scale: 2 } },
+            codecRef: { codecId: 'pg/numeric-bignumber@1' },
           }),
           col('criteriaSetId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('deductionScore', 'numeric(7,2)', {
+          col('deductionScore', 'numeric', {
             notNull: true,
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 7, scale: 2 } },
+            codecRef: { codecId: 'pg/numeric-bignumber@1' },
           }),
           col('dossierId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
-          col('periodId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('rank', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
-          col('totalScore', 'numeric(7,2)', {
+          col('totalScore', 'numeric', {
             notNull: true,
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 7, scale: 2 } },
+            codecRef: { codecId: 'pg/numeric-bignumber@1' },
           }),
         ],
         constraints: [
@@ -429,11 +442,8 @@ export default class M extends Migration<never, End> {
           col('externalUrl', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('id', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('kind', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
-          col('maxPoints', 'numeric(6,2)', {
-            codecRef: { codecId: 'pg/numeric-bignumber@1', typeParams: { precision: 6, scale: 2 } },
-          }),
+          col('maxPoints', 'numeric', { codecRef: { codecId: 'pg/numeric-bignumber@1' } }),
           col('note', 'text', { codecRef: { codecId: 'pg/text@1' } }),
-          col('periodId', 'uuid', { notNull: true, codecRef: { codecId: 'pg/uuid@1' } }),
           col('position', 'int4', { notNull: true, codecRef: { codecId: 'pg/int4@1' } }),
           col('requiredEvidence', 'text[]', {
             notNull: true,
@@ -590,8 +600,8 @@ export default class M extends Migration<never, End> {
       this.addUnique({
         schema: 'public',
         table: 'Dossier',
-        constraint: 'Dossier_id_periodId_key',
-        columns: ['id', 'periodId'],
+        constraint: 'Dossier_id_criteriaSetId_key',
+        columns: ['id', 'criteriaSetId'],
       }),
       this.addUnique({
         schema: 'public',
@@ -656,8 +666,8 @@ export default class M extends Migration<never, End> {
       this.addUnique({
         schema: 'public',
         table: 'RankingResult',
-        constraint: 'RankingResult_dossierId_periodId_key',
-        columns: ['dossierId', 'periodId'],
+        constraint: 'RankingResult_dossierId_criteriaSetId_key',
+        columns: ['dossierId', 'criteriaSetId'],
       }),
       this.addUnique({
         schema: 'public',
@@ -674,8 +684,8 @@ export default class M extends Migration<never, End> {
       this.addUnique({
         schema: 'public',
         table: 'ScoringItem',
-        constraint: 'ScoringItem_id_periodId_key',
-        columns: ['id', 'periodId'],
+        constraint: 'ScoringItem_id_criteriaSetId_key',
+        columns: ['id', 'criteriaSetId'],
       }),
       this.addUnique({
         schema: 'public',
@@ -753,6 +763,12 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'Dossier',
+        index: 'Dossier_criteriaSetId_periodId_idx_caf3bd53',
+        columns: ['criteriaSetId', 'periodId'],
+      }),
+      this.createIndex({
+        schema: 'public',
+        table: 'Dossier',
         index: 'Dossier_periodId_idx_f0176b8a',
         columns: ['periodId'],
       }),
@@ -765,14 +781,14 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'DossierEntry',
-        index: 'DossierEntry_dossierId_periodId_idx_a42de2e0',
-        columns: ['dossierId', 'periodId'],
+        index: 'DossierEntry_dossierId_criteriaSetId_idx_7ee942de',
+        columns: ['dossierId', 'criteriaSetId'],
       }),
       this.createIndex({
         schema: 'public',
         table: 'DossierEntry',
-        index: 'DossierEntry_itemId_periodId_idx_15402cc7',
-        columns: ['itemId', 'periodId'],
+        index: 'DossierEntry_itemId_criteriaSetId_idx_de86b4e9',
+        columns: ['itemId', 'criteriaSetId'],
       }),
       this.createIndex({
         schema: 'public',
@@ -868,20 +884,14 @@ export default class M extends Migration<never, End> {
       this.createIndex({
         schema: 'public',
         table: 'RankingResult',
-        index: 'RankingResult_criteriaSetId_periodId_idx_caf3bd53',
-        columns: ['criteriaSetId', 'periodId'],
-      }),
-      this.createIndex({
-        schema: 'public',
-        table: 'RankingResult',
-        index: 'RankingResult_periodId_rank_idx_2c9264e4',
-        columns: ['periodId', 'rank'],
+        index: 'RankingResult_criteriaSetId_rank_idx_2e8bd407',
+        columns: ['criteriaSetId', 'rank'],
       }),
       this.createIndex({
         schema: 'public',
         table: 'ScoringItem',
-        index: 'ScoringItem_criteriaSetId_periodId_idx_caf3bd53',
-        columns: ['criteriaSetId', 'periodId'],
+        index: 'ScoringItem_criteriaSetId_idx_48dea7d1',
+        columns: ['criteriaSetId'],
       }),
       this.createIndex({
         schema: 'public',
@@ -974,6 +984,15 @@ export default class M extends Migration<never, End> {
         schema: 'public',
         table: 'Dossier',
         foreignKey: {
+          name: 'Dossier_criteriaSetId_periodId_fkey',
+          columns: ['criteriaSetId', 'periodId'],
+          references: { schema: 'public', table: 'CriteriaSet', columns: ['id', 'periodId'] },
+        },
+      }),
+      this.addForeignKey({
+        schema: 'public',
+        table: 'Dossier',
+        foreignKey: {
           name: 'Dossier_periodId_fkey',
           columns: ['periodId'],
           references: { schema: 'public', table: 'EvaluationPeriod', columns: ['id'] },
@@ -992,18 +1011,18 @@ export default class M extends Migration<never, End> {
         schema: 'public',
         table: 'DossierEntry',
         foreignKey: {
-          name: 'DossierEntry_dossierId_periodId_fkey',
-          columns: ['dossierId', 'periodId'],
-          references: { schema: 'public', table: 'Dossier', columns: ['id', 'periodId'] },
+          name: 'DossierEntry_dossierId_criteriaSetId_fkey',
+          columns: ['dossierId', 'criteriaSetId'],
+          references: { schema: 'public', table: 'Dossier', columns: ['id', 'criteriaSetId'] },
         },
       }),
       this.addForeignKey({
         schema: 'public',
         table: 'DossierEntry',
         foreignKey: {
-          name: 'DossierEntry_itemId_periodId_fkey',
-          columns: ['itemId', 'periodId'],
-          references: { schema: 'public', table: 'ScoringItem', columns: ['id', 'periodId'] },
+          name: 'DossierEntry_itemId_criteriaSetId_fkey',
+          columns: ['itemId', 'criteriaSetId'],
+          references: { schema: 'public', table: 'ScoringItem', columns: ['id', 'criteriaSetId'] },
         },
       }),
       this.addForeignKey({
@@ -1131,27 +1150,18 @@ export default class M extends Migration<never, End> {
         schema: 'public',
         table: 'RankingResult',
         foreignKey: {
-          name: 'RankingResult_criteriaSetId_periodId_fkey',
-          columns: ['criteriaSetId', 'periodId'],
-          references: { schema: 'public', table: 'CriteriaSet', columns: ['id', 'periodId'] },
-        },
-      }),
-      this.addForeignKey({
-        schema: 'public',
-        table: 'RankingResult',
-        foreignKey: {
-          name: 'RankingResult_dossierId_periodId_fkey',
-          columns: ['dossierId', 'periodId'],
-          references: { schema: 'public', table: 'Dossier', columns: ['id', 'periodId'] },
+          name: 'RankingResult_dossierId_criteriaSetId_fkey',
+          columns: ['dossierId', 'criteriaSetId'],
+          references: { schema: 'public', table: 'Dossier', columns: ['id', 'criteriaSetId'] },
         },
       }),
       this.addForeignKey({
         schema: 'public',
         table: 'ScoringItem',
         foreignKey: {
-          name: 'ScoringItem_criteriaSetId_periodId_fkey',
-          columns: ['criteriaSetId', 'periodId'],
-          references: { schema: 'public', table: 'CriteriaSet', columns: ['id', 'periodId'] },
+          name: 'ScoringItem_criteriaSetId_fkey',
+          columns: ['criteriaSetId'],
+          references: { schema: 'public', table: 'CriteriaSet', columns: ['id'] },
         },
       }),
       this.addForeignKey({

@@ -198,6 +198,15 @@
               }
             ]
           },
+          "QuotaRounding": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Down",
+                "value": "down"
+              }
+            ]
+          },
           "ScoringItemKind": {
             "codecId": "pg/text@1",
             "members": [
@@ -212,6 +221,19 @@
               {
                 "name": "Deduction",
                 "value": "deduction"
+              }
+            ]
+          },
+          "TieBreaker": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "CriteriaScore",
+                "value": "criteria_score"
+              },
+              {
+                "name": "Council",
+                "value": "council"
               }
             ]
           }
@@ -673,11 +695,7 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               },
               "name": {
@@ -698,11 +716,36 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 5,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
+                }
+              },
+              "quotaRounding": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "QuotaRounding",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "tieBreakers": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TieBreaker",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               }
             },
@@ -763,6 +806,12 @@
                 },
                 "quotaPercent": {
                   "column": "quotaPercent"
+                },
+                "quotaRounding": {
+                  "column": "quotaRounding"
+                },
+                "tieBreakers": {
+                  "column": "tieBreakers"
                 }
               },
               "namespaceId": "public",
@@ -775,11 +824,7 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               },
               "createdAt": {
@@ -869,6 +914,23 @@
                   "namespace": "public"
                 }
               },
+              "dossiers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id",
+                    "periodId"
+                  ],
+                  "targetFields": [
+                    "criteriaSetId",
+                    "periodId"
+                  ]
+                },
+                "to": {
+                  "model": "Dossier",
+                  "namespace": "public"
+                }
+              },
               "finalizedBy": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -889,12 +951,10 @@
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
-                    "id",
-                    "periodId"
+                    "id"
                   ],
                   "targetFields": [
-                    "criteriaSetId",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 "to": {
@@ -915,23 +975,6 @@
                 },
                 "to": {
                   "model": "EvaluationPeriod",
-                  "namespace": "public"
-                }
-              },
-              "rankingResults": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id",
-                    "periodId"
-                  ],
-                  "targetFields": [
-                    "criteriaSetId",
-                    "periodId"
-                  ]
-                },
-                "to": {
-                  "model": "RankingResult",
                   "namespace": "public"
                 }
               },
@@ -1212,6 +1255,13 @@
                   }
                 }
               },
+              "criteriaSetId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1257,16 +1307,34 @@
                   "namespace": "public"
                 }
               },
+              "criteriaSet": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "criteriaSetId",
+                    "periodId"
+                  ],
+                  "targetFields": [
+                    "id",
+                    "periodId"
+                  ]
+                },
+                "to": {
+                  "model": "CriteriaSet",
+                  "namespace": "public"
+                }
+              },
               "entries": {
                 "cardinality": "1:N",
                 "on": {
                   "localFields": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ],
                   "targetFields": [
                     "dossierId",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 "to": {
@@ -1296,11 +1364,11 @@
                 "on": {
                   "localFields": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ],
                   "targetFields": [
                     "dossierId",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 "to": {
@@ -1345,6 +1413,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "criteriaSetId": {
+                  "column": "criteriaSetId"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -1364,6 +1435,13 @@
           },
           "DossierEntry": {
             "fields": {
+              "criteriaSetId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "dossierId": {
                 "nullable": false,
                 "type": {
@@ -1389,17 +1467,6 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
-                }
-              },
-              "periodId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
               },
@@ -1455,11 +1522,11 @@
                 "on": {
                   "localFields": [
                     "dossierId",
-                    "periodId"
+                    "criteriaSetId"
                   ],
                   "targetFields": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 "to": {
@@ -1488,11 +1555,11 @@
                 "on": {
                   "localFields": [
                     "itemId",
-                    "periodId"
+                    "criteriaSetId"
                   ],
                   "targetFields": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 "to": {
@@ -1536,6 +1603,9 @@
             },
             "storage": {
               "fields": {
+                "criteriaSetId": {
+                  "column": "criteriaSetId"
+                },
                 "dossierId": {
                   "column": "dossierId"
                 },
@@ -1547,9 +1617,6 @@
                 },
                 "officialScore": {
                   "column": "officialScore"
-                },
-                "periodId": {
-                  "column": "periodId"
                 },
                 "scoreInput": {
                   "column": "scoreInput"
@@ -1767,11 +1834,7 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               }
             },
@@ -2398,11 +2461,7 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               },
               "computedAt": {
@@ -2426,11 +2485,7 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               },
               "criteriaSetId": {
@@ -2444,11 +2499,7 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               },
               "dossierId": {
@@ -2459,13 +2510,6 @@
                 }
               },
               "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "periodId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
@@ -2483,11 +2527,7 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               }
             },
@@ -2510,35 +2550,17 @@
                   "namespace": "public"
                 }
               },
-              "criteriaSet": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "criteriaSetId",
-                    "periodId"
-                  ],
-                  "targetFields": [
-                    "id",
-                    "periodId"
-                  ]
-                },
-                "to": {
-                  "model": "CriteriaSet",
-                  "namespace": "public"
-                }
-              },
               "dossier": {
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
                   "localFields": [
                     "dossierId",
-                    "periodId"
+                    "criteriaSetId"
                   ],
                   "targetFields": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 "to": {
@@ -2575,9 +2597,6 @@
                 },
                 "id": {
                   "column": "id"
-                },
-                "periodId": {
-                  "column": "periodId"
                 },
                 "rank": {
                   "column": "rank"
@@ -2678,24 +2697,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/numeric-bignumber@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "kind": "scalar"
                 }
               },
               "note": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "periodId": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
               },
@@ -2785,12 +2793,10 @@
                 "nullable": false,
                 "on": {
                   "localFields": [
-                    "criteriaSetId",
-                    "periodId"
+                    "criteriaSetId"
                   ],
                   "targetFields": [
-                    "id",
-                    "periodId"
+                    "id"
                   ]
                 },
                 "to": {
@@ -2803,11 +2809,11 @@
                 "on": {
                   "localFields": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ],
                   "targetFields": [
                     "itemId",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 "to": {
@@ -2871,9 +2877,6 @@
                 },
                 "note": {
                   "column": "note"
-                },
-                "periodId": {
-                  "column": "periodId"
                 },
                 "position": {
                   "column": "position"
@@ -3316,9 +3319,29 @@
             "AwardTitle": {
               "checks": [
                 {
+                  "expression": "\"quotaRounding\" IN ('down')",
+                  "name": "AwardTitle_quotaRounding_check_926cc0d9",
+                  "prefix": "AwardTitle_quotaRounding_check"
+                },
+                {
+                  "expression": "array_remove(\"tieBreakers\", NULL) <@ '{\"criteria_score\",\"council\"}'",
+                  "name": "AwardTitle_tieBreakers_check_31dc6c69",
+                  "prefix": "AwardTitle_tieBreakers_check"
+                },
+                {
+                  "expression": "array_position(\"tieBreakers\", NULL) IS NULL",
+                  "name": "AwardTitle_tieBreakers_elem_not_null_fa049200",
+                  "prefix": "AwardTitle_tieBreakers_elem_not_null"
+                },
+                {
                   "expression": "\"quotaPercent\" > 0 AND \"quotaPercent\" <= 100",
                   "name": "award_title_quota_feedb6da",
                   "prefix": "award_title_quota"
+                },
+                {
+                  "expression": "(\"quotaPercent\" IS NULL) = (\"quotaRounding\" IS NULL)",
+                  "name": "award_title_quota_rounding_3beedb6e",
+                  "prefix": "award_title_quota_rounding"
                 }
               ],
               "columns": {
@@ -3340,11 +3363,7 @@
                 "minTotalScore": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": true,
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "nullable": true
                 },
                 "name": {
                   "codecId": "pg/text@1",
@@ -3359,10 +3378,31 @@
                 "quotaPercent": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
+                  "nullable": true
+                },
+                "quotaRounding": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": true,
-                  "typeParams": {
-                    "precision": 5,
-                    "scale": 2
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "QuotaRounding",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "tieBreakers": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TieBreaker",
+                    "namespaceId": "public",
+                    "plane": "storage"
                   }
                 }
               },
@@ -3445,11 +3485,7 @@
                 "bonusCap": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "nullable": false
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -3801,6 +3837,11 @@
                     "precision": 3
                   }
                 },
+                "criteriaSetId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -3823,6 +3864,27 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Dossier_criteriaSetId_periodId_idx_caf3bd53"
+                  },
+                  "source": {
+                    "columns": [
+                      "criteriaSetId",
+                      "periodId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Dossier"
+                  },
+                  "target": {
+                    "columns": [
+                      "id",
+                      "periodId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CriteriaSet"
+                  }
+                },
                 {
                   "index": {
                     "name": "Dossier_periodId_idx_f0176b8a"
@@ -3865,6 +3927,15 @@
               "indexes": [
                 {
                   "columns": [
+                    "criteriaSetId",
+                    "periodId"
+                  ],
+                  "name": "Dossier_criteriaSetId_periodId_idx_caf3bd53",
+                  "prefix": "Dossier_criteriaSetId_periodId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "periodId"
                   ],
                   "name": "Dossier_periodId_idx_f0176b8a",
@@ -3889,7 +3960,7 @@
                 {
                   "columns": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 },
                 {
@@ -3918,12 +3989,17 @@
                   "prefix": "dossier_entry_score"
                 },
                 {
-                  "expression": "\"status\" NOT IN ('scored', 'approved') OR \"officialScore\" IS NOT NULL",
-                  "name": "dossier_entry_scored_has_score_6e0e5759",
+                  "expression": "\"status\" NOT IN ('scored', 'approved', 'locked') OR \"officialScore\" IS NOT NULL",
+                  "name": "dossier_entry_scored_has_score_638e4179",
                   "prefix": "dossier_entry_scored_has_score"
                 }
               ],
               "columns": {
+                "criteriaSetId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
                 "dossierId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -3942,16 +4018,7 @@
                 "officialScore": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": true,
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
-                },
-                "periodId": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
                 },
                 "scoreInput": {
                   "codecId": "pg/jsonb@1",
@@ -3991,12 +4058,12 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "DossierEntry_dossierId_periodId_idx_a42de2e0"
+                    "name": "DossierEntry_dossierId_criteriaSetId_idx_7ee942de"
                   },
                   "source": {
                     "columns": [
                       "dossierId",
-                      "periodId"
+                      "criteriaSetId"
                     ],
                     "namespaceId": "public",
                     "tableName": "DossierEntry"
@@ -4004,7 +4071,7 @@
                   "target": {
                     "columns": [
                       "id",
-                      "periodId"
+                      "criteriaSetId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Dossier"
@@ -4012,12 +4079,12 @@
                 },
                 {
                   "index": {
-                    "name": "DossierEntry_itemId_periodId_idx_15402cc7"
+                    "name": "DossierEntry_itemId_criteriaSetId_idx_de86b4e9"
                   },
                   "source": {
                     "columns": [
                       "itemId",
-                      "periodId"
+                      "criteriaSetId"
                     ],
                     "namespaceId": "public",
                     "tableName": "DossierEntry"
@@ -4025,7 +4092,7 @@
                   "target": {
                     "columns": [
                       "id",
-                      "periodId"
+                      "criteriaSetId"
                     ],
                     "namespaceId": "public",
                     "tableName": "ScoringItem"
@@ -4055,19 +4122,19 @@
                 {
                   "columns": [
                     "dossierId",
-                    "periodId"
+                    "criteriaSetId"
                   ],
-                  "name": "DossierEntry_dossierId_periodId_idx_a42de2e0",
-                  "prefix": "DossierEntry_dossierId_periodId_idx",
+                  "name": "DossierEntry_dossierId_criteriaSetId_idx_7ee942de",
+                  "prefix": "DossierEntry_dossierId_criteriaSetId_idx",
                   "unique": false
                 },
                 {
                   "columns": [
                     "itemId",
-                    "periodId"
+                    "criteriaSetId"
                   ],
-                  "name": "DossierEntry_itemId_periodId_idx_15402cc7",
-                  "prefix": "DossierEntry_itemId_periodId_idx",
+                  "name": "DossierEntry_itemId_criteriaSetId_idx_de86b4e9",
+                  "prefix": "DossierEntry_itemId_criteriaSetId_idx",
                   "unique": false
                 },
                 {
@@ -4298,11 +4365,7 @@
                 "selfScore": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": true,
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -4908,11 +4971,7 @@
                 "bonusScore": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "nullable": false
                 },
                 "computedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -4934,11 +4993,7 @@
                 "criteriaScore": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "nullable": false
                 },
                 "criteriaSetId": {
                   "codecId": "pg/uuid@1",
@@ -4948,11 +5003,7 @@
                 "deductionScore": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "nullable": false
                 },
                 "dossierId": {
                   "codecId": "pg/uuid@1",
@@ -4960,11 +5011,6 @@
                   "nullable": false
                 },
                 "id": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": false
-                },
-                "periodId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
@@ -4977,11 +5023,7 @@
                 "totalScore": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": false,
-                  "typeParams": {
-                    "precision": 7,
-                    "scale": 2
-                  }
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -5008,36 +5050,15 @@
                 },
                 {
                   "index": {
-                    "name": "RankingResult_criteriaSetId_periodId_idx_caf3bd53"
-                  },
-                  "source": {
-                    "columns": [
-                      "criteriaSetId",
-                      "periodId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "RankingResult"
-                  },
-                  "target": {
-                    "columns": [
-                      "id",
-                      "periodId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "CriteriaSet"
-                  }
-                },
-                {
-                  "index": {
                     "unique": [
                       "dossierId",
-                      "periodId"
+                      "criteriaSetId"
                     ]
                   },
                   "source": {
                     "columns": [
                       "dossierId",
-                      "periodId"
+                      "criteriaSetId"
                     ],
                     "namespaceId": "public",
                     "tableName": "RankingResult"
@@ -5045,7 +5066,7 @@
                   "target": {
                     "columns": [
                       "id",
-                      "periodId"
+                      "criteriaSetId"
                     ],
                     "namespaceId": "public",
                     "tableName": "Dossier"
@@ -5065,19 +5086,10 @@
                 {
                   "columns": [
                     "criteriaSetId",
-                    "periodId"
-                  ],
-                  "name": "RankingResult_criteriaSetId_periodId_idx_caf3bd53",
-                  "prefix": "RankingResult_criteriaSetId_periodId_idx",
-                  "unique": false
-                },
-                {
-                  "columns": [
-                    "periodId",
                     "rank"
                   ],
-                  "name": "RankingResult_periodId_rank_idx_2c9264e4",
-                  "prefix": "RankingResult_periodId_rank_idx",
+                  "name": "RankingResult_criteriaSetId_rank_idx_2e8bd407",
+                  "prefix": "RankingResult_criteriaSetId_rank_idx",
                   "unique": false
                 }
               ],
@@ -5090,7 +5102,7 @@
                 {
                   "columns": [
                     "dossierId",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 }
               ]
@@ -5209,21 +5221,12 @@
                 "maxPoints": {
                   "codecId": "pg/numeric-bignumber@1",
                   "dataType": "pg/numeric",
-                  "nullable": true,
-                  "typeParams": {
-                    "precision": 6,
-                    "scale": 2
-                  }
+                  "nullable": true
                 },
                 "note": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
-                },
-                "periodId": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": false
                 },
                 "position": {
                   "codecId": "pg/int4@1",
@@ -5288,20 +5291,18 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "ScoringItem_criteriaSetId_periodId_idx_caf3bd53"
+                    "name": "ScoringItem_criteriaSetId_idx_48dea7d1"
                   },
                   "source": {
                     "columns": [
-                      "criteriaSetId",
-                      "periodId"
+                      "criteriaSetId"
                     ],
                     "namespaceId": "public",
                     "tableName": "ScoringItem"
                   },
                   "target": {
                     "columns": [
-                      "id",
-                      "periodId"
+                      "id"
                     ],
                     "namespaceId": "public",
                     "tableName": "CriteriaSet"
@@ -5332,11 +5333,10 @@
               "indexes": [
                 {
                   "columns": [
-                    "criteriaSetId",
-                    "periodId"
+                    "criteriaSetId"
                   ],
-                  "name": "ScoringItem_criteriaSetId_periodId_idx_caf3bd53",
-                  "prefix": "ScoringItem_criteriaSetId_periodId_idx",
+                  "name": "ScoringItem_criteriaSetId_idx_48dea7d1",
+                  "prefix": "ScoringItem_criteriaSetId_idx",
                   "unique": false
                 },
                 {
@@ -5370,7 +5370,7 @@
                 {
                   "columns": [
                     "id",
-                    "periodId"
+                    "criteriaSetId"
                   ]
                 }
               ]
@@ -5458,12 +5458,25 @@
                 "semester_2"
               ]
             },
+            "QuotaRounding": {
+              "kind": "valueSet",
+              "values": [
+                "down"
+              ]
+            },
             "ScoringItemKind": {
               "kind": "valueSet",
               "values": [
                 "condition",
                 "bonus",
                 "deduction"
+              ]
+            },
+            "TieBreaker": {
+              "kind": "valueSet",
+              "values": [
+                "criteria_score",
+                "council"
               ]
             }
           }
@@ -5472,7 +5485,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "789aebf46228e8b1d357698a343f915e178aed5e6b25673551eedc424c47c740"
+    "storageHash": "268a95592e0931a478eafd598f3f8739c60b2c1066bc1b695d0e0ffb10f62808"
   },
   "execution": {
     "executionHash": "d101a19e589822b68db75f7d9f9ee9e855a6b8bdf372fc3e32f92c0a659473a0",

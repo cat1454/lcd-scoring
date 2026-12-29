@@ -192,7 +192,7 @@
     "execute": [
       {
         "description": "create table \"AwardTitle\"",
-        "sql": "CREATE TABLE \"public\".\"AwardTitle\" (\n  \"code\" text NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"minTotalScore\" numeric(6,2),\n  \"name\" text NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"quotaPercent\" numeric(5,2),\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"award_title_quota_feedb6da\" CHECK (\"quotaPercent\" > 0 AND \"quotaPercent\" <= 100)\n)",
+        "sql": "CREATE TABLE \"public\".\"AwardTitle\" (\n  \"code\" text NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"minTotalScore\" numeric,\n  \"name\" text NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"quotaPercent\" numeric,\n  \"quotaRounding\" text,\n  \"tieBreakers\" text[] NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"AwardTitle_quotaRounding_check_926cc0d9\" CHECK (\"quotaRounding\" IN ('down')),\n  CONSTRAINT \"AwardTitle_tieBreakers_check_31dc6c69\" CHECK (array_remove(\"tieBreakers\", NULL) <@ '{\"criteria_score\",\"council\"}'),\n  CONSTRAINT \"AwardTitle_tieBreakers_elem_not_null_fa049200\" CHECK (array_position(\"tieBreakers\", NULL) IS NULL),\n  CONSTRAINT \"award_title_quota_feedb6da\" CHECK (\"quotaPercent\" > 0 AND \"quotaPercent\" <= 100),\n  CONSTRAINT \"award_title_quota_rounding_3beedb6e\" CHECK ((\"quotaPercent\" IS NULL) = (\"quotaRounding\" IS NULL))\n)",
         "params": []
       }
     ],
@@ -241,7 +241,7 @@
     "execute": [
       {
         "description": "create table \"CriteriaSet\"",
-        "sql": "CREATE TABLE \"public\".\"CriteriaSet\" (\n  \"bonusCap\" numeric(6,2) NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"finalizedAt\" timestamptz(3),\n  \"finalizedById\" uuid,\n  \"id\" uuid NOT NULL,\n  \"periodId\" uuid NOT NULL,\n  \"sourceFileName\" text,\n  \"version\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"criteria_set_bonus_cap_9b03ca30\" CHECK (\"bonusCap\" >= 0),\n  CONSTRAINT \"criteria_set_finalized_pair_7239fc5f\" CHECK ((\"finalizedAt\" IS NULL) = (\"finalizedById\" IS NULL)),\n  CONSTRAINT \"criteria_set_version_positive_efca705d\" CHECK (\"version\" > 0)\n)",
+        "sql": "CREATE TABLE \"public\".\"CriteriaSet\" (\n  \"bonusCap\" numeric NOT NULL,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"finalizedAt\" timestamptz(3),\n  \"finalizedById\" uuid,\n  \"id\" uuid NOT NULL,\n  \"periodId\" uuid NOT NULL,\n  \"sourceFileName\" text,\n  \"version\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"criteria_set_bonus_cap_9b03ca30\" CHECK (\"bonusCap\" >= 0),\n  CONSTRAINT \"criteria_set_finalized_pair_7239fc5f\" CHECK ((\"finalizedAt\" IS NULL) = (\"finalizedById\" IS NULL)),\n  CONSTRAINT \"criteria_set_version_positive_efca705d\" CHECK (\"version\" > 0)\n)",
         "params": []
       }
     ],
@@ -388,7 +388,7 @@
     "execute": [
       {
         "description": "create table \"Dossier\"",
-        "sql": "CREATE TABLE \"public\".\"Dossier\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"memberCount\" int4,\n  \"periodId\" uuid NOT NULL,\n  \"unitId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"dossier_member_count_9e132d10\" CHECK (\"memberCount\" >= 0)\n)",
+        "sql": "CREATE TABLE \"public\".\"Dossier\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"memberCount\" int4,\n  \"periodId\" uuid NOT NULL,\n  \"unitId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"dossier_member_count_9e132d10\" CHECK (\"memberCount\" >= 0)\n)",
         "params": []
       }
     ],
@@ -437,7 +437,7 @@
     "execute": [
       {
         "description": "create table \"DossierEntry\"",
-        "sql": "CREATE TABLE \"public\".\"DossierEntry\" (\n  \"dossierId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"itemId\" uuid NOT NULL,\n  \"officialScore\" numeric(6,2),\n  \"periodId\" uuid NOT NULL,\n  \"scoreInput\" jsonb,\n  \"scoreReason\" text,\n  \"scoredAt\" timestamptz(3),\n  \"scoredById\" uuid,\n  \"status\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"DossierEntry_status_check_a022fdd7\" CHECK (\"status\" IN ('not_submitted', 'awaiting_score', 'submitted', 'needs_supplement', 'scored', 'approved', 'locked')),\n  CONSTRAINT \"dossier_entry_score_complete_21920815\" CHECK (num_nulls(\"officialScore\", \"scoredById\", \"scoredAt\") IN (0, 3)),\n  CONSTRAINT \"dossier_entry_score_fbf99713\" CHECK (\"officialScore\" >= 0),\n  CONSTRAINT \"dossier_entry_scored_has_score_6e0e5759\" CHECK (\"status\" NOT IN ('scored', 'approved') OR \"officialScore\" IS NOT NULL)\n)",
+        "sql": "CREATE TABLE \"public\".\"DossierEntry\" (\n  \"criteriaSetId\" uuid NOT NULL,\n  \"dossierId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"itemId\" uuid NOT NULL,\n  \"officialScore\" numeric,\n  \"scoreInput\" jsonb,\n  \"scoreReason\" text,\n  \"scoredAt\" timestamptz(3),\n  \"scoredById\" uuid,\n  \"status\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"DossierEntry_status_check_a022fdd7\" CHECK (\"status\" IN ('not_submitted', 'awaiting_score', 'submitted', 'needs_supplement', 'scored', 'approved', 'locked')),\n  CONSTRAINT \"dossier_entry_score_complete_21920815\" CHECK (num_nulls(\"officialScore\", \"scoredById\", \"scoredAt\") IN (0, 3)),\n  CONSTRAINT \"dossier_entry_score_fbf99713\" CHECK (\"officialScore\" >= 0),\n  CONSTRAINT \"dossier_entry_scored_has_score_638e4179\" CHECK (\"status\" NOT IN ('scored', 'approved', 'locked') OR \"officialScore\" IS NOT NULL)\n)",
         "params": []
       }
     ],
@@ -535,7 +535,7 @@
     "execute": [
       {
         "description": "create table \"EntrySubmission\"",
-        "sql": "CREATE TABLE \"public\".\"EntrySubmission\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"declaredInput\" jsonb,\n  \"dossierId\" uuid NOT NULL,\n  \"dossierSubmissionId\" uuid,\n  \"entryId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"note\" text,\n  \"participationMode\" text,\n  \"round\" int4 NOT NULL,\n  \"selfScore\" numeric(6,2),\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"entry_submission_round_9294e2cd\" CHECK (\"round\" > 0),\n  CONSTRAINT \"entry_submission_self_score_637dc27c\" CHECK (\"selfScore\" >= 0)\n)",
+        "sql": "CREATE TABLE \"public\".\"EntrySubmission\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"declaredInput\" jsonb,\n  \"dossierId\" uuid NOT NULL,\n  \"dossierSubmissionId\" uuid,\n  \"entryId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"note\" text,\n  \"participationMode\" text,\n  \"round\" int4 NOT NULL,\n  \"selfScore\" numeric,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"entry_submission_round_9294e2cd\" CHECK (\"round\" > 0),\n  CONSTRAINT \"entry_submission_self_score_637dc27c\" CHECK (\"selfScore\" >= 0)\n)",
         "params": []
       }
     ],
@@ -780,7 +780,7 @@
     "execute": [
       {
         "description": "create table \"RankingResult\"",
-        "sql": "CREATE TABLE \"public\".\"RankingResult\" (\n  \"awardTitleId\" uuid NOT NULL,\n  \"bonusScore\" numeric(7,2) NOT NULL,\n  \"computedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"councilDecision\" text,\n  \"criteriaScore\" numeric(7,2) NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"deductionScore\" numeric(7,2) NOT NULL,\n  \"dossierId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"periodId\" uuid NOT NULL,\n  \"rank\" int4 NOT NULL,\n  \"totalScore\" numeric(7,2) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ranking_result_parts_6a81c672\" CHECK (\"criteriaScore\" >= 0 AND \"bonusScore\" >= 0 AND \"deductionScore\" >= 0),\n  CONSTRAINT \"ranking_result_rank_511efcba\" CHECK (\"rank\" > 0),\n  CONSTRAINT \"ranking_result_total_a0e5e619\" CHECK (\"totalScore\" = \"criteriaScore\" + \"bonusScore\" - \"deductionScore\")\n)",
+        "sql": "CREATE TABLE \"public\".\"RankingResult\" (\n  \"awardTitleId\" uuid NOT NULL,\n  \"bonusScore\" numeric NOT NULL,\n  \"computedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"councilDecision\" text,\n  \"criteriaScore\" numeric NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"deductionScore\" numeric NOT NULL,\n  \"dossierId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"rank\" int4 NOT NULL,\n  \"totalScore\" numeric NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ranking_result_parts_6a81c672\" CHECK (\"criteriaScore\" >= 0 AND \"bonusScore\" >= 0 AND \"deductionScore\" >= 0),\n  CONSTRAINT \"ranking_result_rank_511efcba\" CHECK (\"rank\" > 0),\n  CONSTRAINT \"ranking_result_total_a0e5e619\" CHECK (\"totalScore\" = \"criteriaScore\" + \"bonusScore\" - \"deductionScore\")\n)",
         "params": []
       }
     ],
@@ -829,7 +829,7 @@
     "execute": [
       {
         "description": "create table \"ScoringItem\"",
-        "sql": "CREATE TABLE \"public\".\"ScoringItem\" (\n  \"activityEndsOn\" date,\n  \"activityStartsOn\" date,\n  \"code\" text NOT NULL,\n  \"countsActivityOnce\" bool NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"dataSource\" text NOT NULL,\n  \"evidenceRequirement\" text,\n  \"externalUrl\" text,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"maxPoints\" numeric(6,2),\n  \"note\" text,\n  \"periodId\" uuid NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"requiredEvidence\" text[] NOT NULL,\n  \"requiresDeclaration\" bool NOT NULL,\n  \"resultRequirement\" text,\n  \"reviewChecks\" text[] NOT NULL,\n  \"scoringParams\" jsonb NOT NULL,\n  \"scoringRuleText\" text,\n  \"sectionId\" uuid,\n  \"submissionDeadline\" timestamptz(3),\n  \"title\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ScoringItem_dataSource_check_385a4b66\" CHECK (\"dataSource\" IN ('unit_declaration', 'external_sheet', 'mobilization_log', 'contest_organizer', 'external_system')),\n  CONSTRAINT \"ScoringItem_kind_check_42067fdd\" CHECK (\"kind\" IN ('condition', 'bonus', 'deduction')),\n  CONSTRAINT \"ScoringItem_requiredEvidence_elem_not_null_59bc40cb\" CHECK (array_position(\"requiredEvidence\", NULL) IS NULL),\n  CONSTRAINT \"ScoringItem_reviewChecks_elem_not_null_76cf87ac\" CHECK (array_position(\"reviewChecks\", NULL) IS NULL),\n  CONSTRAINT \"scoring_item_activity_window_6b3f9702\" CHECK (\"activityStartsOn\" <= \"activityEndsOn\"),\n  CONSTRAINT \"scoring_item_deduction_type_6f378b05\" CHECK ((\"kind\" = 'deduction') = ((\"scoringParams\"->>'type') IS NOT DISTINCT FROM 'VIOLATION_DEDUCTION')),\n  CONSTRAINT \"scoring_item_max_points_5cacfcbe\" CHECK (\"maxPoints\" IS NOT DISTINCT FROM CASE \"scoringParams\"->>'type' WHEN 'PASS_FAIL' THEN (\"scoringParams\"->>'points')::numeric ELSE (\"scoringParams\"->>'maxPoints')::numeric END),\n  CONSTRAINT \"scoring_item_max_points_present_8908fdcd\" CHECK ((\"kind\" = 'deduction') = (\"maxPoints\" IS NULL)),\n  CONSTRAINT \"scoring_item_section_c4d9b0c4\" CHECK ((\"kind\" = 'condition') = (\"sectionId\" IS NOT NULL))\n)",
+        "sql": "CREATE TABLE \"public\".\"ScoringItem\" (\n  \"activityEndsOn\" date,\n  \"activityStartsOn\" date,\n  \"code\" text NOT NULL,\n  \"countsActivityOnce\" bool NOT NULL,\n  \"criteriaSetId\" uuid NOT NULL,\n  \"dataSource\" text NOT NULL,\n  \"evidenceRequirement\" text,\n  \"externalUrl\" text,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"maxPoints\" numeric,\n  \"note\" text,\n  \"position\" int4 NOT NULL,\n  \"requiredEvidence\" text[] NOT NULL,\n  \"requiresDeclaration\" bool NOT NULL,\n  \"resultRequirement\" text,\n  \"reviewChecks\" text[] NOT NULL,\n  \"scoringParams\" jsonb NOT NULL,\n  \"scoringRuleText\" text,\n  \"sectionId\" uuid,\n  \"submissionDeadline\" timestamptz(3),\n  \"title\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ScoringItem_dataSource_check_385a4b66\" CHECK (\"dataSource\" IN ('unit_declaration', 'external_sheet', 'mobilization_log', 'contest_organizer', 'external_system')),\n  CONSTRAINT \"ScoringItem_kind_check_42067fdd\" CHECK (\"kind\" IN ('condition', 'bonus', 'deduction')),\n  CONSTRAINT \"ScoringItem_requiredEvidence_elem_not_null_59bc40cb\" CHECK (array_position(\"requiredEvidence\", NULL) IS NULL),\n  CONSTRAINT \"ScoringItem_reviewChecks_elem_not_null_76cf87ac\" CHECK (array_position(\"reviewChecks\", NULL) IS NULL),\n  CONSTRAINT \"scoring_item_activity_window_6b3f9702\" CHECK (\"activityStartsOn\" <= \"activityEndsOn\"),\n  CONSTRAINT \"scoring_item_deduction_type_6f378b05\" CHECK ((\"kind\" = 'deduction') = ((\"scoringParams\"->>'type') IS NOT DISTINCT FROM 'VIOLATION_DEDUCTION')),\n  CONSTRAINT \"scoring_item_max_points_5cacfcbe\" CHECK (\"maxPoints\" IS NOT DISTINCT FROM CASE \"scoringParams\"->>'type' WHEN 'PASS_FAIL' THEN (\"scoringParams\"->>'points')::numeric ELSE (\"scoringParams\"->>'maxPoints')::numeric END),\n  CONSTRAINT \"scoring_item_max_points_present_8908fdcd\" CHECK ((\"kind\" = 'deduction') = (\"maxPoints\" IS NULL)),\n  CONSTRAINT \"scoring_item_section_c4d9b0c4\" CHECK ((\"kind\" = 'condition') = (\"sectionId\" IS NOT NULL))\n)",
         "params": []
       }
     ],
@@ -1571,49 +1571,49 @@
     ]
   },
   {
-    "id": "unique.Dossier.Dossier_id_periodId_key",
-    "label": "Add unique constraint on \"Dossier\" (id, periodId)",
+    "id": "unique.Dossier.Dossier_id_criteriaSetId_key",
+    "label": "Add unique constraint on \"Dossier\" (id, criteriaSetId)",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "unique",
-        "name": "Dossier_id_periodId_key",
+        "name": "Dossier_id_criteriaSetId_key",
         "table": "Dossier"
       }
     },
     "precheck": [
       {
-        "description": "ensure constraint \"Dossier_id_periodId_key\" does not exist",
+        "description": "ensure constraint \"Dossier_id_criteriaSetId_key\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "Dossier_id_periodId_key",
+          "Dossier_id_criteriaSetId_key",
           "public",
           "\"public\".\"Dossier\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "constraint \"Dossier_id_periodId_key\" on \"Dossier\""
+          "object": "constraint \"Dossier_id_criteriaSetId_key\" on \"Dossier\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add unique constraint \"Dossier_id_periodId_key\"",
-        "sql": "ALTER TABLE \"public\".\"Dossier\" ADD CONSTRAINT \"Dossier_id_periodId_key\" UNIQUE (\"id\", \"periodId\")"
+        "description": "add unique constraint \"Dossier_id_criteriaSetId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Dossier\" ADD CONSTRAINT \"Dossier_id_criteriaSetId_key\" UNIQUE (\"id\", \"criteriaSetId\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify unique constraint \"Dossier_id_periodId_key\" exists on (id, periodId)",
+        "description": "verify unique constraint \"Dossier_id_criteriaSetId_key\" exists on (id, criteriaSetId)",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
         "params": [
-          "Dossier_id_periodId_key",
+          "Dossier_id_criteriaSetId_key",
           "public",
           "\"public\".\"Dossier\"",
           "u",
-          "[\"id\",\"periodId\"]"
+          "[\"id\",\"criteriaSetId\"]"
         ]
       }
     ]
@@ -2099,49 +2099,49 @@
     ]
   },
   {
-    "id": "unique.RankingResult.RankingResult_dossierId_periodId_key",
-    "label": "Add unique constraint on \"RankingResult\" (dossierId, periodId)",
+    "id": "unique.RankingResult.RankingResult_dossierId_criteriaSetId_key",
+    "label": "Add unique constraint on \"RankingResult\" (dossierId, criteriaSetId)",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "unique",
-        "name": "RankingResult_dossierId_periodId_key",
+        "name": "RankingResult_dossierId_criteriaSetId_key",
         "table": "RankingResult"
       }
     },
     "precheck": [
       {
-        "description": "ensure constraint \"RankingResult_dossierId_periodId_key\" does not exist",
+        "description": "ensure constraint \"RankingResult_dossierId_criteriaSetId_key\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "RankingResult_dossierId_periodId_key",
+          "RankingResult_dossierId_criteriaSetId_key",
           "public",
           "\"public\".\"RankingResult\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "constraint \"RankingResult_dossierId_periodId_key\" on \"RankingResult\""
+          "object": "constraint \"RankingResult_dossierId_criteriaSetId_key\" on \"RankingResult\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add unique constraint \"RankingResult_dossierId_periodId_key\"",
-        "sql": "ALTER TABLE \"public\".\"RankingResult\" ADD CONSTRAINT \"RankingResult_dossierId_periodId_key\" UNIQUE (\"dossierId\", \"periodId\")"
+        "description": "add unique constraint \"RankingResult_dossierId_criteriaSetId_key\"",
+        "sql": "ALTER TABLE \"public\".\"RankingResult\" ADD CONSTRAINT \"RankingResult_dossierId_criteriaSetId_key\" UNIQUE (\"dossierId\", \"criteriaSetId\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify unique constraint \"RankingResult_dossierId_periodId_key\" exists on (dossierId, periodId)",
+        "description": "verify unique constraint \"RankingResult_dossierId_criteriaSetId_key\" exists on (dossierId, criteriaSetId)",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
         "params": [
-          "RankingResult_dossierId_periodId_key",
+          "RankingResult_dossierId_criteriaSetId_key",
           "public",
           "\"public\".\"RankingResult\"",
           "u",
-          "[\"dossierId\",\"periodId\"]"
+          "[\"dossierId\",\"criteriaSetId\"]"
         ]
       }
     ]
@@ -2243,49 +2243,49 @@
     ]
   },
   {
-    "id": "unique.ScoringItem.ScoringItem_id_periodId_key",
-    "label": "Add unique constraint on \"ScoringItem\" (id, periodId)",
+    "id": "unique.ScoringItem.ScoringItem_id_criteriaSetId_key",
+    "label": "Add unique constraint on \"ScoringItem\" (id, criteriaSetId)",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "unique",
-        "name": "ScoringItem_id_periodId_key",
+        "name": "ScoringItem_id_criteriaSetId_key",
         "table": "ScoringItem"
       }
     },
     "precheck": [
       {
-        "description": "ensure constraint \"ScoringItem_id_periodId_key\" does not exist",
+        "description": "ensure constraint \"ScoringItem_id_criteriaSetId_key\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "ScoringItem_id_periodId_key",
+          "ScoringItem_id_criteriaSetId_key",
           "public",
           "\"public\".\"ScoringItem\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "constraint \"ScoringItem_id_periodId_key\" on \"ScoringItem\""
+          "object": "constraint \"ScoringItem_id_criteriaSetId_key\" on \"ScoringItem\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add unique constraint \"ScoringItem_id_periodId_key\"",
-        "sql": "ALTER TABLE \"public\".\"ScoringItem\" ADD CONSTRAINT \"ScoringItem_id_periodId_key\" UNIQUE (\"id\", \"periodId\")"
+        "description": "add unique constraint \"ScoringItem_id_criteriaSetId_key\"",
+        "sql": "ALTER TABLE \"public\".\"ScoringItem\" ADD CONSTRAINT \"ScoringItem_id_criteriaSetId_key\" UNIQUE (\"id\", \"criteriaSetId\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify unique constraint \"ScoringItem_id_periodId_key\" exists on (id, periodId)",
+        "description": "verify unique constraint \"ScoringItem_id_criteriaSetId_key\" exists on (id, criteriaSetId)",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
         "params": [
-          "ScoringItem_id_periodId_key",
+          "ScoringItem_id_criteriaSetId_key",
           "public",
           "\"public\".\"ScoringItem\"",
           "u",
-          "[\"id\",\"periodId\"]"
+          "[\"id\",\"criteriaSetId\"]"
         ]
       }
     ]
@@ -2878,6 +2878,55 @@
     ]
   },
   {
+    "id": "index.Dossier.Dossier_criteriaSetId_periodId_idx_caf3bd53",
+    "label": "Create index \"Dossier_criteriaSetId_periodId_idx_caf3bd53\" on \"Dossier\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Dossier_criteriaSetId_periodId_idx_caf3bd53",
+        "table": "Dossier"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Dossier_criteriaSetId_periodId_idx_caf3bd53\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Dossier_criteriaSetId_periodId_idx_caf3bd53\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Dossier_criteriaSetId_periodId_idx_caf3bd53\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Dossier_criteriaSetId_periodId_idx_caf3bd53\"",
+        "sql": "CREATE INDEX \"Dossier_criteriaSetId_periodId_idx_caf3bd53\" ON \"public\".\"Dossier\" (\"criteriaSetId\", \"periodId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Dossier_criteriaSetId_periodId_idx_caf3bd53\" exists on \"Dossier\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Dossier_criteriaSetId_periodId_idx_caf3bd53\"",
+          "i",
+          "I",
+          "\"public\".\"Dossier\"",
+          "btree",
+          "[\"criteriaSetId\",\"periodId\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
     "id": "index.Dossier.Dossier_periodId_idx_f0176b8a",
     "label": "Create index \"Dossier_periodId_idx_f0176b8a\" on \"Dossier\"",
     "operationClass": "additive",
@@ -2976,98 +3025,98 @@
     ]
   },
   {
-    "id": "index.DossierEntry.DossierEntry_dossierId_periodId_idx_a42de2e0",
-    "label": "Create index \"DossierEntry_dossierId_periodId_idx_a42de2e0\" on \"DossierEntry\"",
+    "id": "index.DossierEntry.DossierEntry_dossierId_criteriaSetId_idx_7ee942de",
+    "label": "Create index \"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\" on \"DossierEntry\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "index",
-        "name": "DossierEntry_dossierId_periodId_idx_a42de2e0",
+        "name": "DossierEntry_dossierId_criteriaSetId_idx_7ee942de",
         "table": "DossierEntry"
       }
     },
     "precheck": [
       {
-        "description": "ensure index \"DossierEntry_dossierId_periodId_idx_a42de2e0\" does not exist",
+        "description": "ensure index \"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
         "params": [
-          "\"public\".\"DossierEntry_dossierId_periodId_idx_a42de2e0\""
+          "\"public\".\"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "index \"DossierEntry_dossierId_periodId_idx_a42de2e0\""
+          "object": "index \"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create index \"DossierEntry_dossierId_periodId_idx_a42de2e0\"",
-        "sql": "CREATE INDEX \"DossierEntry_dossierId_periodId_idx_a42de2e0\" ON \"public\".\"DossierEntry\" (\"dossierId\", \"periodId\")",
+        "description": "create index \"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\"",
+        "sql": "CREATE INDEX \"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\" ON \"public\".\"DossierEntry\" (\"dossierId\", \"criteriaSetId\")",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify index \"DossierEntry_dossierId_periodId_idx_a42de2e0\" exists on \"DossierEntry\" with the planned definition",
+        "description": "verify index \"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\" exists on \"DossierEntry\" with the planned definition",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
         "params": [
-          "\"public\".\"DossierEntry_dossierId_periodId_idx_a42de2e0\"",
+          "\"public\".\"DossierEntry_dossierId_criteriaSetId_idx_7ee942de\"",
           "i",
           "I",
           "\"public\".\"DossierEntry\"",
           "btree",
-          "[\"dossierId\",\"periodId\"]",
+          "[\"dossierId\",\"criteriaSetId\"]",
           "[0,0]"
         ]
       }
     ]
   },
   {
-    "id": "index.DossierEntry.DossierEntry_itemId_periodId_idx_15402cc7",
-    "label": "Create index \"DossierEntry_itemId_periodId_idx_15402cc7\" on \"DossierEntry\"",
+    "id": "index.DossierEntry.DossierEntry_itemId_criteriaSetId_idx_de86b4e9",
+    "label": "Create index \"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\" on \"DossierEntry\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "index",
-        "name": "DossierEntry_itemId_periodId_idx_15402cc7",
+        "name": "DossierEntry_itemId_criteriaSetId_idx_de86b4e9",
         "table": "DossierEntry"
       }
     },
     "precheck": [
       {
-        "description": "ensure index \"DossierEntry_itemId_periodId_idx_15402cc7\" does not exist",
+        "description": "ensure index \"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
         "params": [
-          "\"public\".\"DossierEntry_itemId_periodId_idx_15402cc7\""
+          "\"public\".\"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "index \"DossierEntry_itemId_periodId_idx_15402cc7\""
+          "object": "index \"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create index \"DossierEntry_itemId_periodId_idx_15402cc7\"",
-        "sql": "CREATE INDEX \"DossierEntry_itemId_periodId_idx_15402cc7\" ON \"public\".\"DossierEntry\" (\"itemId\", \"periodId\")",
+        "description": "create index \"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\"",
+        "sql": "CREATE INDEX \"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\" ON \"public\".\"DossierEntry\" (\"itemId\", \"criteriaSetId\")",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify index \"DossierEntry_itemId_periodId_idx_15402cc7\" exists on \"DossierEntry\" with the planned definition",
+        "description": "verify index \"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\" exists on \"DossierEntry\" with the planned definition",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
         "params": [
-          "\"public\".\"DossierEntry_itemId_periodId_idx_15402cc7\"",
+          "\"public\".\"DossierEntry_itemId_criteriaSetId_idx_de86b4e9\"",
           "i",
           "I",
           "\"public\".\"DossierEntry\"",
           "btree",
-          "[\"itemId\",\"periodId\"]",
+          "[\"itemId\",\"criteriaSetId\"]",
           "[0,0]"
         ]
       }
@@ -3809,148 +3858,99 @@
     ]
   },
   {
-    "id": "index.RankingResult.RankingResult_criteriaSetId_periodId_idx_caf3bd53",
-    "label": "Create index \"RankingResult_criteriaSetId_periodId_idx_caf3bd53\" on \"RankingResult\"",
+    "id": "index.RankingResult.RankingResult_criteriaSetId_rank_idx_2e8bd407",
+    "label": "Create index \"RankingResult_criteriaSetId_rank_idx_2e8bd407\" on \"RankingResult\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "index",
-        "name": "RankingResult_criteriaSetId_periodId_idx_caf3bd53",
+        "name": "RankingResult_criteriaSetId_rank_idx_2e8bd407",
         "table": "RankingResult"
       }
     },
     "precheck": [
       {
-        "description": "ensure index \"RankingResult_criteriaSetId_periodId_idx_caf3bd53\" does not exist",
+        "description": "ensure index \"RankingResult_criteriaSetId_rank_idx_2e8bd407\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
         "params": [
-          "\"public\".\"RankingResult_criteriaSetId_periodId_idx_caf3bd53\""
+          "\"public\".\"RankingResult_criteriaSetId_rank_idx_2e8bd407\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "index \"RankingResult_criteriaSetId_periodId_idx_caf3bd53\""
+          "object": "index \"RankingResult_criteriaSetId_rank_idx_2e8bd407\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create index \"RankingResult_criteriaSetId_periodId_idx_caf3bd53\"",
-        "sql": "CREATE INDEX \"RankingResult_criteriaSetId_periodId_idx_caf3bd53\" ON \"public\".\"RankingResult\" (\"criteriaSetId\", \"periodId\")",
+        "description": "create index \"RankingResult_criteriaSetId_rank_idx_2e8bd407\"",
+        "sql": "CREATE INDEX \"RankingResult_criteriaSetId_rank_idx_2e8bd407\" ON \"public\".\"RankingResult\" (\"criteriaSetId\", \"rank\")",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify index \"RankingResult_criteriaSetId_periodId_idx_caf3bd53\" exists on \"RankingResult\" with the planned definition",
+        "description": "verify index \"RankingResult_criteriaSetId_rank_idx_2e8bd407\" exists on \"RankingResult\" with the planned definition",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
         "params": [
-          "\"public\".\"RankingResult_criteriaSetId_periodId_idx_caf3bd53\"",
+          "\"public\".\"RankingResult_criteriaSetId_rank_idx_2e8bd407\"",
           "i",
           "I",
           "\"public\".\"RankingResult\"",
           "btree",
-          "[\"criteriaSetId\",\"periodId\"]",
+          "[\"criteriaSetId\",\"rank\"]",
           "[0,0]"
         ]
       }
     ]
   },
   {
-    "id": "index.RankingResult.RankingResult_periodId_rank_idx_2c9264e4",
-    "label": "Create index \"RankingResult_periodId_rank_idx_2c9264e4\" on \"RankingResult\"",
+    "id": "index.ScoringItem.ScoringItem_criteriaSetId_idx_48dea7d1",
+    "label": "Create index \"ScoringItem_criteriaSetId_idx_48dea7d1\" on \"ScoringItem\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "index",
-        "name": "RankingResult_periodId_rank_idx_2c9264e4",
-        "table": "RankingResult"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure index \"RankingResult_periodId_rank_idx_2c9264e4\" does not exist",
-        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"RankingResult_periodId_rank_idx_2c9264e4\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "index \"RankingResult_periodId_rank_idx_2c9264e4\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "create index \"RankingResult_periodId_rank_idx_2c9264e4\"",
-        "sql": "CREATE INDEX \"RankingResult_periodId_rank_idx_2c9264e4\" ON \"public\".\"RankingResult\" (\"periodId\", \"rank\")",
-        "params": []
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify index \"RankingResult_periodId_rank_idx_2c9264e4\" exists on \"RankingResult\" with the planned definition",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
-        "params": [
-          "\"public\".\"RankingResult_periodId_rank_idx_2c9264e4\"",
-          "i",
-          "I",
-          "\"public\".\"RankingResult\"",
-          "btree",
-          "[\"periodId\",\"rank\"]",
-          "[0,0]"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "index.ScoringItem.ScoringItem_criteriaSetId_periodId_idx_caf3bd53",
-    "label": "Create index \"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\" on \"ScoringItem\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "index",
-        "name": "ScoringItem_criteriaSetId_periodId_idx_caf3bd53",
+        "name": "ScoringItem_criteriaSetId_idx_48dea7d1",
         "table": "ScoringItem"
       }
     },
     "precheck": [
       {
-        "description": "ensure index \"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\" does not exist",
+        "description": "ensure index \"ScoringItem_criteriaSetId_idx_48dea7d1\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
         "params": [
-          "\"public\".\"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\""
+          "\"public\".\"ScoringItem_criteriaSetId_idx_48dea7d1\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "index \"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\""
+          "object": "index \"ScoringItem_criteriaSetId_idx_48dea7d1\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create index \"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\"",
-        "sql": "CREATE INDEX \"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\" ON \"public\".\"ScoringItem\" (\"criteriaSetId\", \"periodId\")",
+        "description": "create index \"ScoringItem_criteriaSetId_idx_48dea7d1\"",
+        "sql": "CREATE INDEX \"ScoringItem_criteriaSetId_idx_48dea7d1\" ON \"public\".\"ScoringItem\" (\"criteriaSetId\")",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify index \"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\" exists on \"ScoringItem\" with the planned definition",
+        "description": "verify index \"ScoringItem_criteriaSetId_idx_48dea7d1\" exists on \"ScoringItem\" with the planned definition",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
         "params": [
-          "\"public\".\"ScoringItem_criteriaSetId_periodId_idx_caf3bd53\"",
+          "\"public\".\"ScoringItem_criteriaSetId_idx_48dea7d1\"",
           "i",
           "I",
           "\"public\".\"ScoringItem\"",
           "btree",
-          "[\"criteriaSetId\",\"periodId\"]",
-          "[0,0]"
+          "[\"criteriaSetId\"]",
+          "[0]"
         ]
       }
     ]
@@ -4473,6 +4473,58 @@
     ]
   },
   {
+    "id": "foreignKey.Dossier.Dossier_criteriaSetId_periodId_fkey",
+    "label": "Add foreign key \"Dossier_criteriaSetId_periodId_fkey\" on \"Dossier\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Dossier_criteriaSetId_periodId_fkey",
+        "table": "Dossier"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Dossier_criteriaSetId_periodId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Dossier_criteriaSetId_periodId_fkey",
+          "public",
+          "\"public\".\"Dossier\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Dossier_criteriaSetId_periodId_fkey\" on \"Dossier\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Dossier_criteriaSetId_periodId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Dossier\"\nADD CONSTRAINT \"Dossier_criteriaSetId_periodId_fkey\"\nFOREIGN KEY (\"criteriaSetId\", \"periodId\")\nREFERENCES \"public\".\"CriteriaSet\" (\"id\", \"periodId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Dossier_criteriaSetId_periodId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Dossier_criteriaSetId_periodId_fkey",
+          "public",
+          "\"public\".\"Dossier\"",
+          "f",
+          "[\"criteriaSetId\",\"periodId\"]",
+          "\"public\".\"CriteriaSet\"",
+          "[\"id\",\"periodId\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
     "id": "foreignKey.Dossier.Dossier_periodId_fkey",
     "label": "Add foreign key \"Dossier_periodId_fkey\" on \"Dossier\"",
     "operationClass": "additive",
@@ -4577,51 +4629,51 @@
     ]
   },
   {
-    "id": "foreignKey.DossierEntry.DossierEntry_dossierId_periodId_fkey",
-    "label": "Add foreign key \"DossierEntry_dossierId_periodId_fkey\" on \"DossierEntry\"",
+    "id": "foreignKey.DossierEntry.DossierEntry_dossierId_criteriaSetId_fkey",
+    "label": "Add foreign key \"DossierEntry_dossierId_criteriaSetId_fkey\" on \"DossierEntry\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "foreignKey",
-        "name": "DossierEntry_dossierId_periodId_fkey",
+        "name": "DossierEntry_dossierId_criteriaSetId_fkey",
         "table": "DossierEntry"
       }
     },
     "precheck": [
       {
-        "description": "ensure FK \"DossierEntry_dossierId_periodId_fkey\" does not exist",
+        "description": "ensure FK \"DossierEntry_dossierId_criteriaSetId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "DossierEntry_dossierId_periodId_fkey",
+          "DossierEntry_dossierId_criteriaSetId_fkey",
           "public",
           "\"public\".\"DossierEntry\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "FK \"DossierEntry_dossierId_periodId_fkey\" on \"DossierEntry\""
+          "object": "FK \"DossierEntry_dossierId_criteriaSetId_fkey\" on \"DossierEntry\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add FK \"DossierEntry_dossierId_periodId_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"DossierEntry\"\nADD CONSTRAINT \"DossierEntry_dossierId_periodId_fkey\"\nFOREIGN KEY (\"dossierId\", \"periodId\")\nREFERENCES \"public\".\"Dossier\" (\"id\", \"periodId\")"
+        "description": "add FK \"DossierEntry_dossierId_criteriaSetId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"DossierEntry\"\nADD CONSTRAINT \"DossierEntry_dossierId_criteriaSetId_fkey\"\nFOREIGN KEY (\"dossierId\", \"criteriaSetId\")\nREFERENCES \"public\".\"Dossier\" (\"id\", \"criteriaSetId\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify FK \"DossierEntry_dossierId_periodId_fkey\" exists with the planned columns, referenced table and actions",
+        "description": "verify FK \"DossierEntry_dossierId_criteriaSetId_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
         "params": [
-          "DossierEntry_dossierId_periodId_fkey",
+          "DossierEntry_dossierId_criteriaSetId_fkey",
           "public",
           "\"public\".\"DossierEntry\"",
           "f",
-          "[\"dossierId\",\"periodId\"]",
+          "[\"dossierId\",\"criteriaSetId\"]",
           "\"public\".\"Dossier\"",
-          "[\"id\",\"periodId\"]",
+          "[\"id\",\"criteriaSetId\"]",
           "a",
           "a"
         ]
@@ -4629,51 +4681,51 @@
     ]
   },
   {
-    "id": "foreignKey.DossierEntry.DossierEntry_itemId_periodId_fkey",
-    "label": "Add foreign key \"DossierEntry_itemId_periodId_fkey\" on \"DossierEntry\"",
+    "id": "foreignKey.DossierEntry.DossierEntry_itemId_criteriaSetId_fkey",
+    "label": "Add foreign key \"DossierEntry_itemId_criteriaSetId_fkey\" on \"DossierEntry\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "foreignKey",
-        "name": "DossierEntry_itemId_periodId_fkey",
+        "name": "DossierEntry_itemId_criteriaSetId_fkey",
         "table": "DossierEntry"
       }
     },
     "precheck": [
       {
-        "description": "ensure FK \"DossierEntry_itemId_periodId_fkey\" does not exist",
+        "description": "ensure FK \"DossierEntry_itemId_criteriaSetId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "DossierEntry_itemId_periodId_fkey",
+          "DossierEntry_itemId_criteriaSetId_fkey",
           "public",
           "\"public\".\"DossierEntry\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "FK \"DossierEntry_itemId_periodId_fkey\" on \"DossierEntry\""
+          "object": "FK \"DossierEntry_itemId_criteriaSetId_fkey\" on \"DossierEntry\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add FK \"DossierEntry_itemId_periodId_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"DossierEntry\"\nADD CONSTRAINT \"DossierEntry_itemId_periodId_fkey\"\nFOREIGN KEY (\"itemId\", \"periodId\")\nREFERENCES \"public\".\"ScoringItem\" (\"id\", \"periodId\")"
+        "description": "add FK \"DossierEntry_itemId_criteriaSetId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"DossierEntry\"\nADD CONSTRAINT \"DossierEntry_itemId_criteriaSetId_fkey\"\nFOREIGN KEY (\"itemId\", \"criteriaSetId\")\nREFERENCES \"public\".\"ScoringItem\" (\"id\", \"criteriaSetId\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify FK \"DossierEntry_itemId_periodId_fkey\" exists with the planned columns, referenced table and actions",
+        "description": "verify FK \"DossierEntry_itemId_criteriaSetId_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
         "params": [
-          "DossierEntry_itemId_periodId_fkey",
+          "DossierEntry_itemId_criteriaSetId_fkey",
           "public",
           "\"public\".\"DossierEntry\"",
           "f",
-          "[\"itemId\",\"periodId\"]",
+          "[\"itemId\",\"criteriaSetId\"]",
           "\"public\".\"ScoringItem\"",
-          "[\"id\",\"periodId\"]",
+          "[\"id\",\"criteriaSetId\"]",
           "a",
           "a"
         ]
@@ -5357,103 +5409,51 @@
     ]
   },
   {
-    "id": "foreignKey.RankingResult.RankingResult_criteriaSetId_periodId_fkey",
-    "label": "Add foreign key \"RankingResult_criteriaSetId_periodId_fkey\" on \"RankingResult\"",
+    "id": "foreignKey.RankingResult.RankingResult_dossierId_criteriaSetId_fkey",
+    "label": "Add foreign key \"RankingResult_dossierId_criteriaSetId_fkey\" on \"RankingResult\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "foreignKey",
-        "name": "RankingResult_criteriaSetId_periodId_fkey",
+        "name": "RankingResult_dossierId_criteriaSetId_fkey",
         "table": "RankingResult"
       }
     },
     "precheck": [
       {
-        "description": "ensure FK \"RankingResult_criteriaSetId_periodId_fkey\" does not exist",
+        "description": "ensure FK \"RankingResult_dossierId_criteriaSetId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "RankingResult_criteriaSetId_periodId_fkey",
+          "RankingResult_dossierId_criteriaSetId_fkey",
           "public",
           "\"public\".\"RankingResult\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "FK \"RankingResult_criteriaSetId_periodId_fkey\" on \"RankingResult\""
+          "object": "FK \"RankingResult_dossierId_criteriaSetId_fkey\" on \"RankingResult\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add FK \"RankingResult_criteriaSetId_periodId_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"RankingResult\"\nADD CONSTRAINT \"RankingResult_criteriaSetId_periodId_fkey\"\nFOREIGN KEY (\"criteriaSetId\", \"periodId\")\nREFERENCES \"public\".\"CriteriaSet\" (\"id\", \"periodId\")"
+        "description": "add FK \"RankingResult_dossierId_criteriaSetId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"RankingResult\"\nADD CONSTRAINT \"RankingResult_dossierId_criteriaSetId_fkey\"\nFOREIGN KEY (\"dossierId\", \"criteriaSetId\")\nREFERENCES \"public\".\"Dossier\" (\"id\", \"criteriaSetId\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify FK \"RankingResult_criteriaSetId_periodId_fkey\" exists with the planned columns, referenced table and actions",
+        "description": "verify FK \"RankingResult_dossierId_criteriaSetId_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
         "params": [
-          "RankingResult_criteriaSetId_periodId_fkey",
+          "RankingResult_dossierId_criteriaSetId_fkey",
           "public",
           "\"public\".\"RankingResult\"",
           "f",
-          "[\"criteriaSetId\",\"periodId\"]",
-          "\"public\".\"CriteriaSet\"",
-          "[\"id\",\"periodId\"]",
-          "a",
-          "a"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "foreignKey.RankingResult.RankingResult_dossierId_periodId_fkey",
-    "label": "Add foreign key \"RankingResult_dossierId_periodId_fkey\" on \"RankingResult\"",
-    "operationClass": "additive",
-    "target": {
-      "id": "postgres",
-      "details": {
-        "schema": "public",
-        "objectType": "foreignKey",
-        "name": "RankingResult_dossierId_periodId_fkey",
-        "table": "RankingResult"
-      }
-    },
-    "precheck": [
-      {
-        "description": "ensure FK \"RankingResult_dossierId_periodId_fkey\" does not exist",
-        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "RankingResult_dossierId_periodId_fkey",
-          "public",
-          "\"public\".\"RankingResult\""
-        ],
-        "expectation": {
-          "expects": "absent",
-          "object": "FK \"RankingResult_dossierId_periodId_fkey\" on \"RankingResult\""
-        }
-      }
-    ],
-    "execute": [
-      {
-        "description": "add FK \"RankingResult_dossierId_periodId_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"RankingResult\"\nADD CONSTRAINT \"RankingResult_dossierId_periodId_fkey\"\nFOREIGN KEY (\"dossierId\", \"periodId\")\nREFERENCES \"public\".\"Dossier\" (\"id\", \"periodId\")"
-      }
-    ],
-    "postcheck": [
-      {
-        "description": "verify FK \"RankingResult_dossierId_periodId_fkey\" exists with the planned columns, referenced table and actions",
-        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
-        "params": [
-          "RankingResult_dossierId_periodId_fkey",
-          "public",
-          "\"public\".\"RankingResult\"",
-          "f",
-          "[\"dossierId\",\"periodId\"]",
+          "[\"dossierId\",\"criteriaSetId\"]",
           "\"public\".\"Dossier\"",
-          "[\"id\",\"periodId\"]",
+          "[\"id\",\"criteriaSetId\"]",
           "a",
           "a"
         ]
@@ -5461,51 +5461,51 @@
     ]
   },
   {
-    "id": "foreignKey.ScoringItem.ScoringItem_criteriaSetId_periodId_fkey",
-    "label": "Add foreign key \"ScoringItem_criteriaSetId_periodId_fkey\" on \"ScoringItem\"",
+    "id": "foreignKey.ScoringItem.ScoringItem_criteriaSetId_fkey",
+    "label": "Add foreign key \"ScoringItem_criteriaSetId_fkey\" on \"ScoringItem\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "foreignKey",
-        "name": "ScoringItem_criteriaSetId_periodId_fkey",
+        "name": "ScoringItem_criteriaSetId_fkey",
         "table": "ScoringItem"
       }
     },
     "precheck": [
       {
-        "description": "ensure FK \"ScoringItem_criteriaSetId_periodId_fkey\" does not exist",
+        "description": "ensure FK \"ScoringItem_criteriaSetId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
         "params": [
-          "ScoringItem_criteriaSetId_periodId_fkey",
+          "ScoringItem_criteriaSetId_fkey",
           "public",
           "\"public\".\"ScoringItem\""
         ],
         "expectation": {
           "expects": "absent",
-          "object": "FK \"ScoringItem_criteriaSetId_periodId_fkey\" on \"ScoringItem\""
+          "object": "FK \"ScoringItem_criteriaSetId_fkey\" on \"ScoringItem\""
         }
       }
     ],
     "execute": [
       {
-        "description": "add FK \"ScoringItem_criteriaSetId_periodId_fkey\"",
-        "sql": "ALTER TABLE \"public\".\"ScoringItem\"\nADD CONSTRAINT \"ScoringItem_criteriaSetId_periodId_fkey\"\nFOREIGN KEY (\"criteriaSetId\", \"periodId\")\nREFERENCES \"public\".\"CriteriaSet\" (\"id\", \"periodId\")"
+        "description": "add FK \"ScoringItem_criteriaSetId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ScoringItem\"\nADD CONSTRAINT \"ScoringItem_criteriaSetId_fkey\"\nFOREIGN KEY (\"criteriaSetId\")\nREFERENCES \"public\".\"CriteriaSet\" (\"id\")"
       }
     ],
     "postcheck": [
       {
-        "description": "verify FK \"ScoringItem_criteriaSetId_periodId_fkey\" exists with the planned columns, referenced table and actions",
+        "description": "verify FK \"ScoringItem_criteriaSetId_fkey\" exists with the planned columns, referenced table and actions",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
         "params": [
-          "ScoringItem_criteriaSetId_periodId_fkey",
+          "ScoringItem_criteriaSetId_fkey",
           "public",
           "\"public\".\"ScoringItem\"",
           "f",
-          "[\"criteriaSetId\",\"periodId\"]",
+          "[\"criteriaSetId\"]",
           "\"public\".\"CriteriaSet\"",
-          "[\"id\",\"periodId\"]",
+          "[\"id\"]",
           "a",
           "a"
         ]

@@ -104,7 +104,7 @@ function maxPointsOf(params: ScoringParams) {
 export async function createAccounts(db: Database) {
   const { Account, Unit } = db.orm.public;
   const schoolUnion = await Account.create({ username: "doantruong", passwordHash: "x", role: "doan-truong" });
-  for (const id of ["lcd-cntt", "lcd-dien"]) {
+  for (const id of ["lcd-cntt", "lcd-dien", "lcd-xaydung"]) {
     await Unit.create({ id, name: id });
     await Account.create({ username: id, passwordHash: "x", role: "lcd", unitId: id });
   }
@@ -130,29 +130,33 @@ export async function createYear(db: Database, startYear: number) {
     criteriaSetId: criteriaSet.id, criterionId: criterion.id, code: "TC1.ND1", position: 1, title: "Học tập và làm theo Bác",
   });
   const title = await orm.AwardTitle.create({
-    criteriaSetId: criteriaSet.id, code: "advanced", name: "Tiên tiến", position: 2, minTotalScore: points(80),
+    criteriaSetId: criteriaSet.id, code: "advanced", name: "Tiên tiến", position: 2, minTotalScore: points(80), tieBreakers: [],
   });
-  const base = { periodId: period.id, criteriaSetId: criteriaSet.id };
+  await orm.AwardTitle.create({
+    criteriaSetId: criteriaSet.id, code: "excellent", name: "Xuất sắc", position: 1, minTotalScore: points(80),
+    quotaPercent: points(20), quotaRounding: "down", tieBreakers: ["criteria_score", "council"],
+  });
   const items = [];
   for (const [index, scoringParams] of PARAMS.entries()) {
-    items.push(await orm.ScoringItem.create(itemInput(base, section.id, index + 1, scoringParams)));
+    items.push(await orm.ScoringItem.create(itemInput(criteriaSet.id, section.id, index + 1, scoringParams)));
   }
+  const base = { periodId: period.id, criteriaSetId: criteriaSet.id };
   const dossiers = {
-    cntt: await orm.Dossier.create({ periodId: period.id, unitId: "lcd-cntt", memberCount: 1200 }),
-    dien: await orm.Dossier.create({ periodId: period.id, unitId: "lcd-dien" }),
+    cntt: await orm.Dossier.create({ ...base, unitId: "lcd-cntt", memberCount: 1200 }),
+    dien: await orm.Dossier.create({ ...base, unitId: "lcd-dien" }),
   };
   return { period, criteriaSet, section, title, items, dossiers };
 }
 
 function itemInput(
-  base: { periodId: string; criteriaSetId: string },
+  criteriaSetId: string,
   sectionId: string,
   position: number,
   scoringParams: ScoringParams,
 ) {
   const isDeduction = scoringParams.type === "VIOLATION_DEDUCTION";
   return {
-    ...base,
+    criteriaSetId,
     sectionId: isDeduction ? null : sectionId,
     kind: isDeduction ? ("deduction" as const) : ("condition" as const),
     code: `TC1.ND1.${position}`,
@@ -170,15 +174,14 @@ function itemInput(
 
 export type Year = Awaited<ReturnType<typeof createYear>>;
 
-export function newItem(year: Year) {
-  const base = { periodId: year.period.id, criteriaSetId: year.criteriaSet.id };
-  return itemInput(base, year.section.id, PARAMS.length + 1, PARAMS[0]);
+export function newItem(year: Year, params = PARAMS[0]) {
+  return itemInput(year.criteriaSet.id, year.section.id, PARAMS.length + 1, params);
 }
 
 export function entryInput(year: Year, unit: keyof Year["dossiers"], itemIndex: number) {
   return {
     dossierId: year.dossiers[unit].id,
-    periodId: year.period.id,
+    criteriaSetId: year.criteriaSet.id,
     itemId: year.items[itemIndex].id,
     status: "submitted" as const,
   };
@@ -187,7 +190,6 @@ export function entryInput(year: Year, unit: keyof Year["dossiers"], itemIndex: 
 export function rankingInput(year: Year, scores: { criteriaScore?: BigNumber; totalScore: BigNumber }) {
   return {
     dossierId: year.dossiers.cntt.id,
-    periodId: year.period.id,
     criteriaSetId: year.criteriaSet.id,
     awardTitleId: year.title.id,
     criteriaScore: points(80),
