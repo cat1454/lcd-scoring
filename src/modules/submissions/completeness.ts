@@ -15,7 +15,7 @@ export interface Progress {
 
 function hasEvidence(entry: ConditionEntry, code: EvidenceCode): boolean {
   if (code === "fanpage_post") return entry.activities.some((activity) => activity.postUrl);
-  return entry.links.some((link) => link.evidenceName === code);
+  return entry.links.some((link) => link.evidenceNames.includes(code));
 }
 
 function checkEvidence(entry: ConditionEntry, required: EvidenceCode[]): DeclarationState {

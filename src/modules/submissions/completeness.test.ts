@@ -9,8 +9,12 @@ import {
 } from "./completeness";
 import type { Activity, Condition, ConditionEntry, Criterion, EvidenceLink } from "./types";
 
-const PLAN: EvidenceLink = { evidenceName: "approved_plan", url: "https://drive.google.com/plan" };
-const REPORT: EvidenceLink = { evidenceName: "summary_report", url: "https://drive.google.com/report" };
+const PLAN: EvidenceLink = { evidenceNames: ["approved_plan"], url: "https://drive.google.com/plan" };
+const REPORT: EvidenceLink = { evidenceNames: ["summary_report"], url: "https://drive.google.com/report" };
+const FOLDER: EvidenceLink = {
+  evidenceNames: ["approved_plan", "summary_report"],
+  url: "https://drive.google.com/folder",
+};
 const ACTIVITY: Activity = { id: "a1", name: "Ngày hội đọc sách", heldOn: "2026-10-01" };
 const POSTED: Activity = { ...ACTIVITY, id: "a2", postUrl: "https://www.facebook.com/post" };
 
@@ -79,6 +83,21 @@ describe("getDeclarationState", () => {
       basis: "activities",
       count: 1,
     });
+  });
+});
+
+describe("getDeclarationState với link có nhiều loại minh chứng", () => {
+  it("một link thư mục được tính cho mọi loại LCĐ đánh dấu, nhưng chỉ đếm là một link", () => {
+    expect(getDeclarationState(condition({}, { links: [FOLDER] }))).toEqual({
+      status: "complete",
+      basis: "links",
+      count: 1,
+    });
+  });
+
+  it("link chưa đánh dấu loại nào thì chưa tính là minh chứng", () => {
+    const unmarked: EvidenceLink = { ...FOLDER, evidenceNames: [] };
+    expect(getDeclarationState(condition({}, { links: [unmarked] }))).toEqual({ status: "missing" });
   });
 });
 

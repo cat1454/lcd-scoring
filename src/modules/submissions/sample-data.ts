@@ -1,4 +1,12 @@
-import type { Activity, Condition, ConditionEntry, Criterion, EvidenceCode, ParticipationMode } from "./types";
+import type {
+  Activity,
+  Condition,
+  ConditionEntry,
+  Criterion,
+  EvidenceCode,
+  EvidenceLink,
+  ParticipationMode,
+} from "./types";
 
 /**
  * Dữ liệu giả cho màn LCĐ, chỉ gồm một phần bộ tiêu chí 2026–2027.
@@ -12,9 +20,14 @@ const PARTICIPATION_MODES: Record<string, ParticipationMode> = {
   self_organized: { evidence: EVENT_EVIDENCE },
 };
 
-const driveLink = (evidenceName: EvidenceCode, id: string) => ({
-  evidenceName,
+const driveLink = (evidenceName: EvidenceCode, id: string): EvidenceLink => ({
+  evidenceNames: [evidenceName],
   url: `https://drive.google.com/file/d/mau-${id}/view`,
+});
+
+const driveFolder = (evidenceNames: EvidenceCode[], id: string): EvidenceLink => ({
+  evidenceNames,
+  url: `https://drive.google.com/drive/folders/mau-${id}`,
 });
 
 const activity = (id: string, name: string, heldOn: string, hasPost = false): Activity => ({
@@ -172,7 +185,7 @@ export const SAMPLE_CRITERIA: Criterion[] = [
             maxPoints: 4,
             requiredEvidence: EVENT_EVIDENCE,
             entry: {
-              links: [driveLink("approved_plan", "ke-hoach-112"), driveLink("summary_report", "bao-cao-112")],
+              links: [driveFolder(["approved_plan", "summary_report"], "giai-bong-da")],
               activities: [activity("giai-bong-da", "Giải bóng đá sinh viên", "2026-12-06", true)],
             },
           }),

@@ -22,9 +22,10 @@ export interface ParticipationMode {
   evidence: EvidenceCode[];
 }
 
-/** Link Google Drive, mỗi link ứng với một loại minh chứng. */
+/** Link Google Drive tới file hoặc thư mục. */
 export interface EvidenceLink {
-  evidenceName: EvidenceCode;
+  /** Các loại minh chứng LCĐ đánh dấu là có trong link này. */
+  evidenceNames: EvidenceCode[];
   url: string;
 }
 
