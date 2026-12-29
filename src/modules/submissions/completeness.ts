@@ -1,3 +1,4 @@
+import { FANPAGE_LINK } from "./evidence-labels";
 import type { Condition, ConditionEntry, Criterion, EvidenceCode } from "./types";
 
 /** Tình trạng kê khai của một điều kiện; khác với trạng thái xử lý (Chưa nộp, Đã nộp...). */
@@ -14,7 +15,7 @@ export interface Progress {
 }
 
 function hasEvidence(entry: ConditionEntry, code: EvidenceCode): boolean {
-  if (code === "fanpage_post") return entry.activities.some((activity) => activity.postUrl);
+  if (code === FANPAGE_LINK) return entry.activities.some((activity) => activity.postUrl);
   return entry.links.some((link) => link.evidenceNames.includes(code));
 }
 
