@@ -1,418 +1,494 @@
 import { expect, test } from "vitest";
-import { kiemTraThamSoChamDiem } from "./index";
-import type { ThamSoK4, ThamSoK5 } from "./index";
+import { validateScoringParams } from "./index";
+import type { K4Params, K5Params } from "./index";
 
 function expectInvalidPaths(input: unknown, expectedPaths: string[]): void {
-  const result = kiemTraThamSoChamDiem(input);
-  expect(result.hopLe).toBe(false);
-  if (result.hopLe) return;
-  const actualPaths = result.loi.map((e) => e.duongDan);
+  const result = validateScoringParams(input);
+  expect(result.valid).toBe(false);
+  if (result.valid) return;
+  const actualPaths = result.errors.map((error) => error.path);
   for (const path of expectedPaths) {
     expect(actualPaths).toContain(path);
   }
 }
 
-test("từ chối đầu vào không phải đối tượng hoặc sai kieu", () => {
+test("từ chối đầu vào không phải đối tượng hoặc sai type", () => {
   expectInvalidPaths(null, [""]);
   expectInvalidPaths([], [""]);
-  expectInvalidPaths("DAT_KHONG_DAT", [""]);
-  expectInvalidPaths({}, ["kieu"]);
-  expectInvalidPaths({ kieu: "KHONG_TON_TAI" }, ["kieu"]);
+  expectInvalidPaths("PASS_FAIL", [""]);
+  expectInvalidPaths({}, ["type"]);
+  expectInvalidPaths({ type: "UNKNOWN_TYPE" }, ["type"]);
+  const nullProto = Object.assign(Object.create(null), { type: "PASS_FAIL", points: 5 });
+  expect(validateScoringParams(nullProto).valid).toBe(true);
 });
 
-test("K1 DAT_KHONG_DAT hợp lệ và các ca lỗi tiêu biểu", () => {
-  const ok = kiemTraThamSoChamDiem({ kieu: "DAT_KHONG_DAT", diem: 5 });
-  expect(ok.hopLe).toBe(true);
-  if (ok.hopLe && ok.duLieu.kieu === "DAT_KHONG_DAT") {
-    expect(ok.duLieu.diem).toBe(5);
+test("K1 PASS_FAIL hợp lệ và các ca lỗi tiêu biểu", () => {
+  const ok = validateScoringParams({ type: "PASS_FAIL", points: 5 });
+  expect(ok.valid).toBe(true);
+  if (ok.valid && ok.data.type === "PASS_FAIL") {
+    expect(ok.data.points).toBe(5);
   }
-  expect(kiemTraThamSoChamDiem({ kieu: "DAT_KHONG_DAT", diem: 0 }).hopLe).toBe(true);
-  expectInvalidPaths({ kieu: "DAT_KHONG_DAT" }, ["diem"]);
-  expectInvalidPaths({ kieu: "DAT_KHONG_DAT", diem: "5" }, ["diem"]);
-  expectInvalidPaths({ kieu: "DAT_KHONG_DAT", diem: Number.NaN }, ["diem"]);
-  expectInvalidPaths({ kieu: "DAT_KHONG_DAT", diem: Number.POSITIVE_INFINITY }, ["diem"]);
-  expectInvalidPaths({ kieu: "DAT_KHONG_DAT", diem: -1 }, ["diem"]);
-  expectInvalidPaths({ kieu: "DAT_KHONG_DAT", diem: 5, ghiChu: 123 }, ["ghiChu"]);
+  expect(validateScoringParams({ type: "PASS_FAIL", points: 0 }).valid).toBe(true);
+  expectInvalidPaths({ type: "PASS_FAIL" }, ["points"]);
+  expectInvalidPaths({ type: "PASS_FAIL", points: "5" }, ["points"]);
+  expectInvalidPaths({ type: "PASS_FAIL", points: Number.NaN }, ["points"]);
+  expectInvalidPaths({ type: "PASS_FAIL", points: Number.POSITIVE_INFINITY }, ["points"]);
+  expectInvalidPaths({ type: "PASS_FAIL", points: -1 }, ["points"]);
+  expectInvalidPaths({ type: "PASS_FAIL", points: 5, note: 123 }, ["note"]);
 });
 
-test("K2 BAC_THEO_SO_LUONG biểu diễn được 1.1, 14.6 (C1) và thưởng SV5T (L10)", () => {
-  const nd1_1 = {
-    kieu: "BAC_THEO_SO_LUONG",
-    tran: 5,
-    luatDem: { toiDaMoiTuan: 1 },
-    bac: [
-      { tu: 5, diem: 5 },
-      { tu: 2, den: 5, diem: 2 },
-      { tu: 0, den: 2, diem: 0 },
+test("K2 COUNT_TIERS biểu diễn được 1.1, 14.6 (C1), thưởng SV5T 4 bậc và includeTo: true", () => {
+  const rule1_1 = {
+    type: "COUNT_TIERS",
+    maxPoints: 5,
+    countingRule: { maxPerWeek: 1 },
+    tiers: [
+      { from: 5, points: 5 },
+      { from: 2, to: 5, points: 2 },
+      { from: 0, to: 2, points: 0 },
     ],
   };
-  const nd14_6 = {
-    kieu: "BAC_THEO_SO_LUONG",
-    tran: 15,
-    bac: [
-      { tu: 6, diem: 15 },
-      { bang: 5, diem: 10 },
-      { tu: 0, den: 5, diem: 0 },
+  const rule14_6 = {
+    type: "COUNT_TIERS",
+    maxPoints: 15,
+    tiers: [
+      { from: 6, points: 15 },
+      { equals: 5, points: 10 },
+      { from: 0, to: 5, points: 0 },
     ],
   };
-  const sv5t = {
-    kieu: "BAC_THEO_SO_LUONG",
-    tran: 7,
-    bac: [
-      { tu: 1, den: 4, baoGomDen: true, diem: 7 },
-      { bang: 0, diem: 0 },
+  const sv5tBonus = {
+    type: "COUNT_TIERS",
+    maxPoints: 15,
+    tiers: [
+      { from: 10, points: 15 },
+      { from: 5, to: 10, points: 10 },
+      { from: 1, to: 5, points: 7 },
+      { equals: 0, points: 0 },
     ],
   };
-  expect(kiemTraThamSoChamDiem(nd1_1).hopLe).toBe(true);
-  expect(kiemTraThamSoChamDiem(nd14_6).hopLe).toBe(true);
-  expect(kiemTraThamSoChamDiem(sv5t).hopLe).toBe(true);
+  const inclusiveUpperBound = {
+    type: "COUNT_TIERS",
+    maxPoints: 7,
+    tiers: [
+      { from: 1, to: 4, includeTo: true, points: 7 },
+      { equals: 0, points: 0 },
+    ],
+  };
+  expect(validateScoringParams(rule1_1).valid).toBe(true);
+  expect(validateScoringParams(rule14_6).valid).toBe(true);
+  expect(validateScoringParams(sv5tBonus).valid).toBe(true);
+  expect(validateScoringParams(inclusiveUpperBound).valid).toBe(true);
 });
 
-test("K2 từ chối bảng bậc rỗng, điểm vượt trần và toiDaMoiTuan không nguyên dương", () => {
-  expectInvalidPaths({ kieu: "BAC_THEO_SO_LUONG", tran: 5, bac: [] }, ["bac"]);
+test("K2 từ chối bảng bậc rỗng, điểm vượt trần và maxPerWeek không nguyên dương", () => {
+  expectInvalidPaths({ type: "COUNT_TIERS", maxPoints: 5, tiers: [] }, ["tiers"]);
   expectInvalidPaths(
-    { kieu: "BAC_THEO_SO_LUONG", tran: 5, bac: [{ tu: 1, diem: 6 }] },
-    ["bac[0].diem"],
+    { type: "COUNT_TIERS", maxPoints: 5, tiers: [{ from: 1, points: 6 }] },
+    ["tiers[0].points"],
   );
   expectInvalidPaths(
-    { kieu: "BAC_THEO_SO_LUONG", tran: 5, bac: [{ tu: 1, diem: 2 }], luatDem: "sai" },
-    ["luatDem"],
+    { type: "COUNT_TIERS", maxPoints: 5, tiers: [{ from: 1, points: 2 }], countingRule: "invalid" },
+    ["countingRule"],
   );
-  for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+  for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "1"]) {
     expectInvalidPaths(
       {
-        kieu: "BAC_THEO_SO_LUONG",
-        tran: 5,
-        bac: [{ tu: 1, diem: 2 }],
-        luatDem: { toiDaMoiTuan: bad },
+        type: "COUNT_TIERS",
+        maxPoints: 5,
+        tiers: [{ from: 1, points: 2 }],
+        countingRule: { maxPerWeek: bad },
       },
-      ["luatDem.toiDaMoiTuan"],
+      ["countingRule.maxPerWeek"],
     );
   }
 });
 
-test("BacDiem từ chối bậc rỗng, tu >= den, xung đột bang và cờ biên không có biên", () => {
-  const wrap = (bac: unknown[]) => ({ kieu: "BAC_THEO_SO_LUONG", tran: 10, bac });
-  expectInvalidPaths(wrap([{ diem: 5 }]), ["bac[0]"]);
-  expectInvalidPaths(wrap([{ tu: 10, den: 10, diem: 5 }]), ["bac[0].tu"]);
-  expectInvalidPaths(wrap([{ tu: 12, den: 10, diem: 5 }]), ["bac[0].tu"]);
-  expectInvalidPaths(wrap([{ bang: 5, tu: 5, diem: 5 }]), ["bac[0].tu"]);
-  expectInvalidPaths(wrap([{ bang: 5, den: 6, diem: 5 }]), ["bac[0].den"]);
-  expectInvalidPaths(wrap([{ bang: 5, baoGomTu: true, diem: 5 }]), ["bac[0].baoGomTu"]);
-  expectInvalidPaths(wrap([{ bang: 5, baoGomDen: false, diem: 5 }]), ["bac[0].baoGomDen"]);
-  expectInvalidPaths(wrap([{ den: 5, baoGomTu: true, diem: 5 }]), ["bac[0].baoGomTu"]);
-  expectInvalidPaths(wrap([{ tu: 5, baoGomDen: true, diem: 5 }]), ["bac[0].baoGomDen"]);
-  expectInvalidPaths(wrap([{ tu: -1, diem: 5 }]), ["bac[0].tu"]);
-  expectInvalidPaths(wrap([{ tu: Number.NaN, diem: 5 }]), ["bac[0].tu"]);
+test("ScoreTier từ chối bậc rỗng, from >= to, xung đột equals và cờ biên không có biên", () => {
+  const wrap = (tiers: unknown[]) => ({ type: "COUNT_TIERS", maxPoints: 10, tiers });
+  expectInvalidPaths(wrap([{ points: 5 }]), ["tiers[0]"]);
+  expectInvalidPaths(wrap([{ from: 10, to: 10, points: 5 }]), ["tiers[0].from"]);
+  expectInvalidPaths(wrap([{ from: 12, to: 10, points: 5 }]), ["tiers[0].from"]);
+  expectInvalidPaths(wrap([{ equals: 5, from: 5, points: 5 }]), ["tiers[0].from"]);
+  expectInvalidPaths(wrap([{ equals: 5, to: 6, points: 5 }]), ["tiers[0].to"]);
+  expectInvalidPaths(wrap([{ equals: 5, includeFrom: true, points: 5 }]), ["tiers[0].includeFrom"]);
+  expectInvalidPaths(wrap([{ equals: 5, includeTo: false, points: 5 }]), ["tiers[0].includeTo"]);
+  expectInvalidPaths(wrap([{ to: 5, includeFrom: true, points: 5 }]), ["tiers[0].includeFrom"]);
+  expectInvalidPaths(wrap([{ from: 5, includeTo: true, points: 5 }]), ["tiers[0].includeTo"]);
+  expectInvalidPaths(wrap([{ from: -1, points: 5 }]), ["tiers[0].from"]);
+  expectInvalidPaths(wrap([{ from: Number.NaN, points: 5 }]), ["tiers[0].from"]);
+  expectInvalidPaths(wrap([{ to: -1, points: 5 }]), ["tiers[0].to"]);
+  expectInvalidPaths(wrap([{ to: Number.NaN, points: 5 }]), ["tiers[0].to"]);
+  expectInvalidPaths(wrap([{ from: 1, points: -1 }]), ["tiers[0].points"]);
 });
 
-test("K3 BAC_THEO_TY_LE hỗ trợ nhiều đợt và biên tỷ lệ vượt 100%", () => {
-  const ok = kiemTraThamSoChamDiem({
-    kieu: "BAC_THEO_TY_LE",
-    tuSo: "so_tham_gia",
-    mauSo: "tong_doan_vien",
-    cachGopNhieuDot: "trung_binh",
-    tran: 10,
-    bac: [
-      { tu: 120, diem: 10 },
-      { tu: 100, den: 120, diem: 8 },
-      { tu: 80, den: 100, diem: 5 },
+test("ScoreTier từ chối equals không hợp lệ và includeFrom/includeTo sai kiểu", () => {
+  const wrap = (tiers: unknown[]) => ({ type: "COUNT_TIERS", maxPoints: 10, tiers });
+  for (const badEquals of ["100", -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    expectInvalidPaths(wrap([{ equals: badEquals, points: 5 }]), ["tiers[0].equals"]);
+  }
+  expectInvalidPaths(wrap([{ from: 1, includeFrom: "true", points: 5 }]), ["tiers[0].includeFrom"]);
+  expectInvalidPaths(wrap([{ to: 5, includeTo: 1, points: 5 }]), ["tiers[0].includeTo"]);
+  expectInvalidPaths(wrap([{ from: 1, to: 5, includeFrom: 0, includeTo: "false", points: 5 }]), [
+    "tiers[0].includeFrom",
+    "tiers[0].includeTo",
+  ]);
+});
+
+test("K3 RATIO_TIERS hỗ trợ nhiều đợt average và biên tỷ lệ vượt 100%", () => {
+  const ok = validateScoringParams({
+    type: "RATIO_TIERS",
+    numerator: "participant_count",
+    denominator: "member_count",
+    roundAggregation: "average",
+    maxPoints: 10,
+    tiers: [
+      { from: 120, points: 10 },
+      { from: 100, to: 120, points: 8 },
+      { from: 80, to: 100, points: 5 },
     ],
   });
-  expect(ok.hopLe).toBe(true);
+  expect(ok.valid).toBe(true);
 });
 
-test("K3 từ chối chuỗi rỗng, cách gộp sai và điểm vượt trần", () => {
+test("K3 từ chối chuỗi rỗng, roundAggregation khác average và điểm vượt trần", () => {
+  for (const badAggregation of ["sum", "min", "max", "invalid", 123]) {
+    expectInvalidPaths(
+      {
+        type: "RATIO_TIERS",
+        numerator: "participant_count",
+        denominator: "member_count",
+        roundAggregation: badAggregation,
+        maxPoints: 5,
+        tiers: [{ from: 50, points: 5 }],
+      },
+      ["roundAggregation"],
+    );
+  }
   expectInvalidPaths(
     {
-      kieu: "BAC_THEO_TY_LE",
-      tuSo: "   ",
-      mauSo: "",
-      cachGopNhieuDot: "sai",
-      tran: 5,
-      bac: [{ tu: 50, diem: 6 }],
+      type: "RATIO_TIERS",
+      numerator: "   ",
+      denominator: "",
+      roundAggregation: "invalid",
+      maxPoints: 5,
+      tiers: [{ from: 50, points: 6 }],
     },
-    ["tuSo", "mauSo", "cachGopNhieuDot", "bac[0].diem"],
+    ["numerator", "denominator", "roundAggregation", "tiers[0].points"],
   );
 });
 
-test("K4 THEO_HINH_THUC chấp nhận minhChung rỗng và trần con <= trần cha", () => {
-  const ok = kiemTraThamSoChamDiem({
-    kieu: "THEO_HINH_THUC",
-    tran: 12,
-    hinhThuc: {
-      tu_to_chuc: { kieu: "DAT_KHONG_DAT", diem: 12, minhChung: ["ke_hoach_da_duyet"] },
-      tham_gia: {
-        kieu: "BAC_THEO_TY_LE",
-        tuSo: "so_tham_gia",
-        mauSo: "so_dieu_dong",
-        tran: 10,
-        minhChung: [],
-        bac: [{ tu: 80, diem: 10 }],
+test("K4 PARTICIPATION_MODE chấp nhận evidence rỗng và trần con <= trần cha", () => {
+  const ok = validateScoringParams({
+    type: "PARTICIPATION_MODE",
+    maxPoints: 12,
+    modes: {
+      self_organized: { type: "PASS_FAIL", points: 12, evidence: ["approved_plan"] },
+      participation: {
+        type: "RATIO_TIERS",
+        numerator: "participant_count",
+        denominator: "assigned_count",
+        maxPoints: 10,
+        evidence: [],
+        tiers: [{ from: 80, points: 10 }],
       },
     },
   });
-  expect(ok.hopLe).toBe(true);
+  expect(ok.valid).toBe(true);
 });
 
-test("K4 từ chối lồng K4 trong K4, hinhThuc rỗng, minhChung chứa chuỗi rỗng và vượt trần", () => {
-  expectInvalidPaths({ kieu: "THEO_HINH_THUC", tran: 10, hinhThuc: {} }, ["hinhThuc"]);
+test("K4 từ chối lồng K4 trong K4, modes rỗng, evidence chứa chuỗi rỗng và vượt trần", () => {
+  expectInvalidPaths({ type: "PARTICIPATION_MODE", maxPoints: 10, modes: {} }, ["modes"]);
   expectInvalidPaths(
     {
-      kieu: "THEO_HINH_THUC",
-      tran: 10,
-      hinhThuc: {
-        long_nhau: {
-          kieu: "THEO_HINH_THUC",
-          tran: 10,
-          minhChung: [],
-          hinhThuc: {},
+      type: "PARTICIPATION_MODE",
+      maxPoints: 10,
+      modes: {
+        nested: {
+          type: "PARTICIPATION_MODE",
+          maxPoints: 10,
+          modes: {},
         },
       },
     },
-    ["hinhThuc.long_nhau.kieu"],
+    ["modes.nested.type"],
   );
   expectInvalidPaths(
     {
-      kieu: "THEO_HINH_THUC",
-      tran: 10,
-      hinhThuc: {
-        tu_to_chuc: { kieu: "DAT_KHONG_DAT", diem: 12, minhChung: ["  "] },
-        tham_gia: {
-          kieu: "BAC_THEO_TY_LE",
-          tuSo: "a",
-          mauSo: "b",
-          tran: 11,
-          minhChung: [],
-          bac: [{ tu: 50, diem: 11 }],
+      type: "PARTICIPATION_MODE",
+      maxPoints: 10,
+      modes: {
+        self_organized: { type: "PASS_FAIL", points: 12, evidence: ["  "] },
+        participation: {
+          type: "RATIO_TIERS",
+          numerator: "participant_count",
+          denominator: "assigned_count",
+          maxPoints: 11,
+          evidence: [],
+          tiers: [{ from: 50, points: 11 }],
         },
       },
     },
     [
-      "hinhThuc.tu_to_chuc.diem",
-      "hinhThuc.tu_to_chuc.minhChung[0]",
-      "hinhThuc.tham_gia.tran",
-      "hinhThuc.tham_gia.bac[0].diem",
+      "modes.self_organized.points",
+      "modes.self_organized.evidence[0]",
+      "modes.participation.maxPoints",
+      "modes.participation.tiers[0].points",
     ],
   );
 });
 
-test("K5 BAC_THEO_QUY_MO kiểm tra phân nhóm, ngưỡng > 0, toán tử và bảng bậc", () => {
+test("K5 UNIT_SIZE_TIERS kiểm tra phân nhóm, numerator/denominator bắt buộc, ngưỡng > 0 và bảng bậc", () => {
   expectInvalidPaths(
     {
-      kieu: "BAC_THEO_QUY_MO",
-      tran: 5,
-      phanNhom: { thuocTinh: "", ngayChot: "  " },
-      tuSo: " ",
-      nhom: [],
+      type: "UNIT_SIZE_TIERS",
+      maxPoints: 5,
+      grouping: { attribute: "", cutoffDate: "  " },
+      numerator: " ",
+      denominator: "",
+      groups: [],
     },
-    ["phanNhom.thuocTinh", "phanNhom.ngayChot", "tuSo", "nhom"],
+    ["grouping.attribute", "grouping.cutoffDate", "numerator", "denominator", "groups"],
   );
   expectInvalidPaths(
     {
-      kieu: "BAC_THEO_QUY_MO",
-      tran: 5,
-      phanNhom: { thuocTinh: "so_doan_vien", ngayChot: "ngay_mo_ky" },
-      nhom: [
+      type: "UNIT_SIZE_TIERS",
+      maxPoints: 5,
+      grouping: { attribute: "member_count", cutoffDate: "period_open_date" },
+      groups: [
         {
-          dieuKien: { toanTu: "==", nguong: 0 },
-          bac: [{ tu: 10, diem: 6 }],
+          condition: { operator: "==", threshold: 0 },
+          tiers: [{ from: 10, points: 6 }],
         },
       ],
     },
-    ["nhom[0].dieuKien.toanTu", "nhom[0].dieuKien.nguong", "nhom[0].bac[0].diem"],
+    [
+      "numerator",
+      "denominator",
+      "groups[0].condition.operator",
+      "groups[0].condition.threshold",
+      "groups[0].tiers[0].points",
+    ],
   );
 });
 
-test("K6 DIEM_THEO_LAN hợp lệ cho 6.1 và từ chối mảng rỗng hoặc số âm", () => {
+test("K6 POINTS_BY_OCCURRENCE hợp lệ cho 6.1 và từ chối mảng rỗng hoặc số âm", () => {
   expect(
-    kiemTraThamSoChamDiem({
-      kieu: "DIEM_THEO_LAN",
-      diemTheoLan: [1, 1, 2, 2],
-      tran: 6,
-    }).hopLe,
+    validateScoringParams({
+      type: "POINTS_BY_OCCURRENCE",
+      pointsByOccurrence: [1, 1, 2, 2],
+      maxPoints: 6,
+    }).valid,
   ).toBe(true);
-  expectInvalidPaths({ kieu: "DIEM_THEO_LAN", diemTheoLan: [], tran: 6 }, ["diemTheoLan"]);
+  expectInvalidPaths({ type: "POINTS_BY_OCCURRENCE", pointsByOccurrence: [], maxPoints: 6 }, [
+    "pointsByOccurrence",
+  ]);
   expectInvalidPaths(
-    { kieu: "DIEM_THEO_LAN", diemTheoLan: [1, -2, Number.NaN], tran: -1 },
-    ["tran", "diemTheoLan[1]", "diemTheoLan[2]"],
+    { type: "POINTS_BY_OCCURRENCE", pointsByOccurrence: [1, -2, Number.NaN], maxPoints: -1 },
+    ["maxPoints", "pointsByOccurrence[1]", "pointsByOccurrence[2]"],
   );
 });
 
-test("K7 MOI_MUC_CO_TRAN hợp lệ với đúng 1 chế độ đơn giá và từ chối thiếu/trùng", () => {
+test("K7 CAPPED_PER_ITEM hợp lệ với đúng 1 chế độ đơn giá và từ chối thiếu/trùng", () => {
   expect(
-    kiemTraThamSoChamDiem({ kieu: "MOI_MUC_CO_TRAN", diemMoiMuc: 5, tran: 10 }).hopLe,
+    validateScoringParams({ type: "CAPPED_PER_ITEM", pointsPerItem: 5, maxPoints: 10 }).valid,
   ).toBe(true);
   expect(
-    kiemTraThamSoChamDiem({
-      kieu: "MOI_MUC_CO_TRAN",
-      diemTheoLoai: { ca_nhan: 2, doi: 4 },
-      tran: 8,
-    }).hopLe,
+    validateScoringParams({
+      type: "CAPPED_PER_ITEM",
+      pointsByCategory: { individual: 2, team: 4 },
+      maxPoints: 8,
+    }).valid,
   ).toBe(true);
-  expectInvalidPaths({ kieu: "MOI_MUC_CO_TRAN", tran: 10 }, ["diemMoiMuc"]);
+  expectInvalidPaths({ type: "CAPPED_PER_ITEM", maxPoints: 10 }, ["pointsPerItem"]);
   expectInvalidPaths(
-    { kieu: "MOI_MUC_CO_TRAN", diemMoiMuc: 2, diemTheoLoai: { ca_nhan: 2 }, tran: 10 },
-    ["diemTheoLoai"],
+    {
+      type: "CAPPED_PER_ITEM",
+      pointsPerItem: 2,
+      pointsByCategory: { individual: 2 },
+      maxPoints: 10,
+    },
+    ["pointsByCategory"],
   );
-  expectInvalidPaths(
-    { kieu: "MOI_MUC_CO_TRAN", diemMoiMuc: 0, tran: 10 },
-    ["diemMoiMuc"],
-  );
-  expectInvalidPaths(
-    { kieu: "MOI_MUC_CO_TRAN", diemTheoLoai: {}, tran: 10 },
-    ["diemTheoLoai"],
-  );
-  expectInvalidPaths(
-    { kieu: "MOI_MUC_CO_TRAN", diemTheoLoai: { " ": 0 }, tran: 10 },
-    ["diemTheoLoai", "diemTheoLoai. "],
-  );
+  expectInvalidPaths({ type: "CAPPED_PER_ITEM", pointsPerItem: 0, maxPoints: 10 }, [
+    "pointsPerItem",
+  ]);
+  expectInvalidPaths({ type: "CAPPED_PER_ITEM", pointsByCategory: {}, maxPoints: 10 }, [
+    "pointsByCategory",
+  ]);
+  expectInvalidPaths({ type: "CAPPED_PER_ITEM", pointsByCategory: { " ": 0 }, maxPoints: 10 }, [
+    "pointsByCategory",
+    "pointsByCategory. ",
+  ]);
 });
 
-test("K8 THEO_HANG_GIAI hợp lệ cho max/sum và kiểm tra vượt trần ở chế độ max", () => {
+test("K8 AWARD_RANK hợp lệ cho max/sum và kiểm tra thiếu hạng, vượt trần ở chế độ max", () => {
   expect(
-    kiemTraThamSoChamDiem({
-      kieu: "THEO_HANG_GIAI",
-      diemHang: { nhat: 10, nhi: 7, ba: 5, kk: 3 },
-      cachGop: "max",
-      tran: 10,
-    }).hopLe,
+    validateScoringParams({
+      type: "AWARD_RANK",
+      pointsByRank: { first: 10, second: 7, third: 5, consolation: 3 },
+      aggregation: "max",
+      maxPoints: 10,
+    }).valid,
   ).toBe(true);
   expect(
-    kiemTraThamSoChamDiem({
-      kieu: "THEO_HANG_GIAI",
-      diemHang: { nhat: 5, nhi: 4, ba: 3, kk: 2 },
-      cachGop: "sum",
-      tran: 15,
-    }).hopLe,
+    validateScoringParams({
+      type: "AWARD_RANK",
+      pointsByRank: { first: 5, second: 4, third: 3, consolation: 2 },
+      aggregation: "sum",
+      maxPoints: 15,
+    }).valid,
   ).toBe(true);
   expectInvalidPaths(
     {
-      kieu: "THEO_HANG_GIAI",
-      diemHang: { nhat: 12, nhi: 7, ba: -1, kk: 3 },
-      cachGop: "max",
-      tran: 10,
+      type: "AWARD_RANK",
+      pointsByRank: { first: 12, second: 7, third: -1, consolation: 3 },
+      aggregation: "max",
+      maxPoints: 10,
     },
-    ["diemHang.nhat", "diemHang.ba"],
+    ["pointsByRank.first", "pointsByRank.third"],
   );
   expectInvalidPaths(
     {
-      kieu: "THEO_HANG_GIAI",
-      diemHang: { nhat: 5, nhi: 4, ba: 3, kk: 2 },
-      cachGop: "avg",
-      tran: 10,
+      type: "AWARD_RANK",
+      pointsByRank: { first: 5, second: 4, third: 3 },
+      aggregation: "max",
+      maxPoints: 10,
     },
-    ["cachGop"],
+    ["pointsByRank.consolation"],
+  );
+  expectInvalidPaths(
+    {
+      type: "AWARD_RANK",
+      pointsByRank: { first: 5, second: 4, third: 3, consolation: 2 },
+      aggregation: "avg",
+      maxPoints: 10,
+    },
+    ["aggregation"],
   );
 });
 
-test("K9 MUC_DINH_TINH hợp lệ cho 9.1 (C4) và từ chối trùng mã, rỗng, vượt trần", () => {
+test("K9 QUALITATIVE_LEVEL hợp lệ cho 9.1 (C4) và từ chối trùng mã, rỗng, vượt trần", () => {
   expect(
-    kiemTraThamSoChamDiem({
-      kieu: "MUC_DINH_TINH",
-      tran: 3,
-      muc: [
-        { ma: "co_ket_qua", moTa: "Có hoạt động thực tế và kết quả kiểm chứng", diem: 3 },
-        { ma: "tren_giay_to", moTa: "Chỉ có kế hoạch, thư ngỏ hoặc bài chia sẻ", diem: 2 },
+    validateScoringParams({
+      type: "QUALITATIVE_LEVEL",
+      maxPoints: 3,
+      levels: [
+        {
+          code: "verified_result",
+          description: "Có hoạt động thực tế và kết quả kiểm chứng",
+          points: 3,
+        },
+        {
+          code: "paper_only",
+          description: "Chỉ có kế hoạch, thư ngỏ hoặc bài chia sẻ",
+          points: 2,
+        },
       ],
-    }).hopLe,
+    }).valid,
   ).toBe(true);
-  expectInvalidPaths({ kieu: "MUC_DINH_TINH", tran: 3, muc: [] }, ["muc"]);
+  expectInvalidPaths({ type: "QUALITATIVE_LEVEL", maxPoints: 3, levels: [] }, ["levels"]);
   expectInvalidPaths(
     {
-      kieu: "MUC_DINH_TINH",
-      tran: 3,
-      muc: [
-        { ma: "muc_1", moTa: "Mức 1", diem: 4 },
-        { ma: " muc_1 ", moTa: "  ", diem: 2 },
+      type: "QUALITATIVE_LEVEL",
+      maxPoints: 3,
+      levels: [
+        { code: "level_1", description: "Mức 1", points: 4 },
+        { code: " level_1 ", description: "  ", points: -1 },
+        { code: "   ", description: "Mức 3", points: 1 },
       ],
     },
-    ["muc[0].diem", "muc[1].ma", "muc[1].moTa"],
+    ["levels[0].points", "levels[1].code", "levels[1].description", "levels[1].points", "levels[2].code"],
   );
 });
 
-test("K10 TRU_DIEM_VI_PHAM hợp lệ theo Q6 và từ chối điểm trừ <= 0", () => {
+test("K10 VIOLATION_DEDUCTION hợp lệ theo Q6 và từ chối điểm trừ <= 0", () => {
   expect(
-    kiemTraThamSoChamDiem({
-      kieu: "TRU_DIEM_VI_PHAM",
-      diemTruMoiLan: 2,
-      ghiChu: "Trừ 2 điểm/lần khi không triệu tập theo yêu cầu",
-    }).hopLe,
+    validateScoringParams({
+      type: "VIOLATION_DEDUCTION",
+      pointsPerViolation: 2,
+      note: "Trừ 2 điểm/lần khi không triệu tập theo yêu cầu",
+    }).valid,
   ).toBe(true);
-  expectInvalidPaths({ kieu: "TRU_DIEM_VI_PHAM", diemTruMoiLan: 0 }, ["diemTruMoiLan"]);
-  expectInvalidPaths({ kieu: "TRU_DIEM_VI_PHAM", diemTruMoiLan: -2 }, ["diemTruMoiLan"]);
+  expectInvalidPaths({ type: "VIOLATION_DEDUCTION", pointsPerViolation: 0 }, [
+    "pointsPerViolation",
+  ]);
+  expectInvalidPaths({ type: "VIOLATION_DEDUCTION", pointsPerViolation: -2 }, [
+    "pointsPerViolation",
+  ]);
   expectInvalidPaths(
-    { kieu: "TRU_DIEM_VI_PHAM", diemTruMoiLan: Number.POSITIVE_INFINITY },
-    ["diemTruMoiLan"],
+    { type: "VIOLATION_DEDUCTION", pointsPerViolation: Number.POSITIVE_INFINITY },
+    ["pointsPerViolation"],
   );
 });
 
-test("NHAP_TRUC_TIEP hợp lệ và từ chối tran âm hoặc sai kiểu", () => {
-  expect(kiemTraThamSoChamDiem({ kieu: "NHAP_TRUC_TIEP", tran: 10 }).hopLe).toBe(true);
+test("MANUAL_ENTRY hợp lệ và từ chối maxPoints âm hoặc sai kiểu", () => {
+  expect(validateScoringParams({ type: "MANUAL_ENTRY", maxPoints: 10 }).valid).toBe(true);
   expect(
-    kiemTraThamSoChamDiem({ kieu: "NHAP_TRUC_TIEP", tran: 0, ghiChu: "Tùy chỉnh" }).hopLe,
+    validateScoringParams({ type: "MANUAL_ENTRY", maxPoints: 0, note: "Tùy chỉnh" }).valid,
   ).toBe(true);
-  expectInvalidPaths({ kieu: "NHAP_TRUC_TIEP", tran: -1 }, ["tran"]);
-  expectInvalidPaths({ kieu: "NHAP_TRUC_TIEP", tran: Number.NaN, ghiChu: 1 }, ["tran", "ghiChu"]);
+  expectInvalidPaths({ type: "MANUAL_ENTRY", maxPoints: -1 }, ["maxPoints"]);
+  expectInvalidPaths({ type: "MANUAL_ENTRY", maxPoints: Number.NaN, note: 1 }, [
+    "maxPoints",
+    "note",
+  ]);
 });
 
 test("mẫu chuẩn điều kiện 18.1 (L4) theo tài liệu phân tích yêu cầu đạt kiểm tra", () => {
-  const mau18_1: ThamSoK5 = {
-    kieu: "BAC_THEO_QUY_MO",
-    tran: 5,
-    phanNhom: { thuocTinh: "so_doan_vien", ngayChot: "ngay_mo_ky" },
-    tuSo: "so_doan_vien_tham_gia",
-    mauSo: "so_doan_vien",
-    nhom: [
+  const sample18_1: K5Params = {
+    type: "UNIT_SIZE_TIERS",
+    maxPoints: 5,
+    grouping: { attribute: "member_count", cutoffDate: "period_open_date" },
+    numerator: "participant_count",
+    denominator: "member_count",
+    groups: [
       {
-        dieuKien: { toanTu: ">=", nguong: 1000 },
-        bac: [
-          { tu: 10, diem: 5 },
-          { tu: 5, den: 10, diem: 3 },
-          { tu: 1, den: 5, diem: 2 },
-          { tu: 0, den: 1, diem: 0 },
+        condition: { operator: ">=", threshold: 1000 },
+        tiers: [
+          { from: 10, points: 5 },
+          { from: 5, to: 10, points: 3 },
+          { from: 1, to: 5, points: 2 },
+          { from: 0, to: 1, points: 0 },
         ],
       },
       {
-        dieuKien: { toanTu: "<", nguong: 1000 },
-        bac: [
-          { tu: 20, diem: 5 },
-          { tu: 10, den: 20, diem: 3 },
-          { tu: 5, den: 10, diem: 2 },
-          { tu: 0, den: 5, diem: 0 },
+        condition: { operator: "<", threshold: 1000 },
+        tiers: [
+          { from: 20, points: 5 },
+          { from: 10, to: 20, points: 3 },
+          { from: 5, to: 10, points: 2 },
+          { from: 0, to: 5, points: 0 },
         ],
       },
     ],
-    ghiChu: "tu bao gồm, den không bao gồm (mục 8)",
+    note: "from bao gồm, to không bao gồm (mục 8)",
   };
-  const result = kiemTraThamSoChamDiem(mau18_1);
-  expect(result.hopLe).toBe(true);
+  expect(validateScoringParams(sample18_1).valid).toBe(true);
 });
 
-test("mẫu chuẩn điều kiện 6.3 (L3) theo tài liệu phân tích yêu cầu đạt kiểm tra", () => {
-  const mau6_3: ThamSoK4 = {
-    kieu: "THEO_HINH_THUC",
-    tran: 12,
-    hinhThuc: {
-      tu_to_chuc: {
-        kieu: "DAT_KHONG_DAT",
-        diem: 12,
-        minhChung: ["ke_hoach_da_duyet", "bao_cao_tong_ket", "link_fanpage"],
+test("mẫu chuẩn điều kiện 6.3 (L3) dùng includeFrom: false đạt kiểm tra", () => {
+  const sample6_3: K4Params = {
+    type: "PARTICIPATION_MODE",
+    maxPoints: 12,
+    modes: {
+      self_organized: {
+        type: "PASS_FAIL",
+        points: 12,
+        evidence: ["approved_plan", "summary_report", "fanpage_link"],
       },
-      tham_gia: {
-        kieu: "BAC_THEO_TY_LE",
-        tuSo: "so_tham_gia",
-        mauSo: "so_dieu_dong",
-        minhChung: [],
-        bac: [
-          { tu: 100, baoGomTu: false, diem: 10 },
-          { bang: 100, diem: 12 },
-          { tu: 70, den: 100, diem: 5 },
-          { tu: 50, den: 70, diem: 3 },
+      participation: {
+        type: "RATIO_TIERS",
+        numerator: "participant_count",
+        denominator: "assigned_count",
+        evidence: [],
+        tiers: [
+          { from: 100, includeFrom: false, points: 10 },
+          { equals: 100, points: 12 },
+          { from: 70, to: 100, points: 5 },
+          { from: 50, to: 70, points: 3 },
         ],
       },
     },
   };
-  const result = kiemTraThamSoChamDiem(mau6_3);
-  expect(result.hopLe).toBe(true);
+  expect(validateScoringParams(sample6_3).valid).toBe(true);
 });
