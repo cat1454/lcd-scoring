@@ -52,6 +52,7 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 | Chia việc | Bảng M01–M12 | Theo module trong [AGENTS.md](../AGENTS.md), mỗi module một người |
 | Đăng ký kế hoạch (M06, Q5) | Có trong lộ trình, duyệt trên hệ thống | Lùi, không làm trong bản đầu; nộp link kế hoạch đã duyệt |
 | Phúc khảo (M11, Q12) | Có trong lộ trình | Lùi, không làm trong bản đầu |
+| Tham số quy tắc K1–K10 | Ví dụ `snake_case` tiếng Việt và `dieu_kien` dạng chuỗi (phân tích mục 2, 8.2, 8.3) | Dùng `camelCase` tiếng Anh (`type`, `tiers`, `condition: { operator, threshold }`, bắt buộc `numerator`/`denominator` ở K5...) theo `src/modules/scoring/types.ts` |
 
 ## Câu còn mở
 
