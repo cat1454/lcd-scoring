@@ -20,6 +20,7 @@ services:
   #     restart: unless-stopped
   #     environment:
   #       DATABASE_URL: postgresql://lcd:${DB_PASSWORD}@db:5432/lcd
+  #       AUTH_SECRET: ${AUTH_SECRET:?Chưa điền AUTH_SECRET trong .env}
   #     depends_on: [db]
   #     ports:
   #       - "127.0.0.1:3100:3000"

@@ -80,7 +80,7 @@ Lược đồ ở [`src/prisma/contract.prisma`](src/prisma/contract.prisma), c�
 
 Làm theo 5 bước trong mục "Kế hoạch chạy thử trên máy Ubuntu" của [đặc tả](docs/dac-ta-cong-nghe.md): kiểm tra máy, tạo `/opt/lcd-scoring` với file `.env` riêng, chạy [`docker-compose.yml`](docker-compose.yml), mở ra ngoài qua Nginx + certbot trên tên miền phụ của trường, rồi thử sao lưu và khôi phục bằng `pg_dump`.
 
-Bộ Compose hiện chạy PostgreSQL 16 và một trang thử (`traefik/whoami`) ở cổng 127.0.0.1:3100. Khi ứng dụng có chức năng, thay dịch vụ `web` bằng image build từ [`Dockerfile`](Dockerfile) theo phần ghi chú trong `docker-compose.yml`.
+Bộ Compose hiện chạy PostgreSQL 16 và một trang thử (`traefik/whoami`) ở cổng 127.0.0.1:3100. Khi ứng dụng có chức năng, thay dịch vụ `web` bằng image build từ [`Dockerfile`](Dockerfile) theo phần ghi chú trong `docker-compose.yml`. Trước đó điền `AUTH_SECRET` trong `.env`, chạy `npx prisma db migrate` rồi `npm run account:doan-truong -- <tên đăng nhập>` từ thư mục mã nguồn trên máy chủ.
 
 ## Cấu trúc thư mục
 
