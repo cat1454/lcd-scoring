@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/268a95592e0931a478eafd598f3f8739c60b2c1066bc1b695d0e0ffb10f62808/contract';
-import endContract from '../../snapshots/268a95592e0931a478eafd598f3f8739c60b2c1066bc1b695d0e0ffb10f62808/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/bec08cf5c309f4b02c9612616035446af88da82a0f1387295cfcb82083eb0c35/contract';
+import endContract from '../../snapshots/bec08cf5c309f4b02c9612616035446af88da82a0f1387295cfcb82083eb0c35/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -632,6 +632,12 @@ export default class M extends Migration<never, End> {
         table: 'DossierSubmission',
         constraint: 'DossierSubmission_id_dossierId_key',
         columns: ['id', 'dossierId'],
+      }),
+      this.addUnique({
+        schema: 'public',
+        table: 'EntrySubmission',
+        constraint: 'EntrySubmission_dossierSubmissionId_entryId_key',
+        columns: ['dossierSubmissionId', 'entryId'],
       }),
       this.addUnique({
         schema: 'public',

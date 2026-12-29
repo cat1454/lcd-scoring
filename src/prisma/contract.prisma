@@ -335,6 +335,7 @@ model EntrySubmission {
   feedbacks           Feedback[]
 
   @@unique([entryId, round])
+  @@unique([dossierSubmissionId, entryId])
   @@unique([id, dossierId])
   @@unique([id, entryId])
   @@index([entryId], where: sql`"dossierSubmissionId" IS NULL`, unique: true, name: "entry_submission_single_draft")

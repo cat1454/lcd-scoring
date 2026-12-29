@@ -170,6 +170,16 @@ async function mixCriteriaVersions() {
   return orm.DossierEntry.create({ ...entryInput(year2026, "dien", 6), itemId: item.id });
 }
 
+async function sendEntryTwice() {
+  const orm = db.orm.public;
+  const { id, entryId, dossierId } = await createDraft(7);
+  const sent = await orm.DossierSubmission.create({
+    dossierId, round: 9, boardConfirmed: true, submittedById: schoolUnionId,
+  });
+  await orm.EntrySubmission.where({ id }).updateFirst({ dossierSubmissionId: sent.id });
+  return orm.EntrySubmission.create({ entryId, dossierId, round: 2, dossierSubmissionId: sent.id });
+}
+
 async function attachForeignActivity() {
   const orm = db.orm.public;
   const draft = await createDraft(5);
@@ -222,6 +232,7 @@ const refusals: [string, RegExp, () => Promise<unknown>][] = [
     })],
   ["hoạt động của LCĐ này gắn vào hồ sơ LCĐ khác", /EntrySubmissionActivity_activityId_dossierId_fkey/, () => attachForeignActivity()],
   ["hai bản đang soạn cho một điều kiện", /entry_submission_single_draft/, () => createTwoDrafts()],
+  ["một lần gửi chứa hai bản của cùng điều kiện", /EntrySubmission_dossierSubmissionId_entryId_key/, () => sendEntryTwice()],
   ["tổng điểm không khớp các phần", /ranking_result_total/, () =>
     db.orm.public.RankingResult.create({ ...rankingInput(year2026, { totalScore: points(1) }), dossierId: year2026.dossiers.dien.id })],
   ["nhật ký không có lý do", /audit_log_reason/, () =>
