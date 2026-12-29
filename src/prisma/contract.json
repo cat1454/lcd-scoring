@@ -409,6 +409,21 @@
                   "model": "Unit",
                   "namespace": "public"
                 }
+              },
+              "withdrawnSubmissions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "withdrawnById"
+                  ]
+                },
+                "to": {
+                  "model": "DossierSubmission",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1684,6 +1699,30 @@
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
+              },
+              "withdrawalReason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "withdrawnAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "withdrawnById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -1735,6 +1774,22 @@
                   "model": "Account",
                   "namespace": "public"
                 }
+              },
+              "withdrawnBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "withdrawnById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Account",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1756,6 +1811,15 @@
                 },
                 "submittedById": {
                   "column": "submittedById"
+                },
+                "withdrawalReason": {
+                  "column": "withdrawalReason"
+                },
+                "withdrawnAt": {
+                  "column": "withdrawnAt"
+                },
+                "withdrawnById": {
+                  "column": "withdrawnById"
                 }
               },
               "namespaceId": "public",
@@ -2219,8 +2283,11 @@
                   "kind": "scalar"
                 }
               },
-              "evidenceName": {
-                "nullable": true,
+              "evidenceNames": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -2293,8 +2360,8 @@
                 "entrySubmissionId": {
                   "column": "entrySubmissionId"
                 },
-                "evidenceName": {
-                  "column": "evidenceName"
+                "evidenceNames": {
+                  "column": "evidenceNames"
                 },
                 "id": {
                   "column": "id"
@@ -4177,6 +4244,16 @@
                   "expression": "\"round\" > 0",
                   "name": "dossier_submission_round_9294e2cd",
                   "prefix": "dossier_submission_round"
+                },
+                {
+                  "expression": "num_nulls(\"withdrawnAt\", \"withdrawnById\", \"withdrawalReason\") IN (0, 3)",
+                  "name": "dossier_submission_withdrawal_complete_2bf64d8d",
+                  "prefix": "dossier_submission_withdrawal_complete"
+                },
+                {
+                  "expression": "\"withdrawalReason\" ~ '[^[:space:]]'",
+                  "name": "dossier_submission_withdrawal_reason_eb226ef1",
+                  "prefix": "dossier_submission_withdrawal_reason"
                 }
               ],
               "columns": {
@@ -4216,6 +4293,24 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "withdrawalReason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "withdrawnAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "withdrawnById": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -4256,6 +4351,25 @@
                     "namespaceId": "public",
                     "tableName": "Account"
                   }
+                },
+                {
+                  "index": {
+                    "name": "DossierSubmission_withdrawnById_idx_d6a95bf8"
+                  },
+                  "source": {
+                    "columns": [
+                      "withdrawnById"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "DossierSubmission"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Account"
+                  }
                 }
               ],
               "indexes": [
@@ -4273,6 +4387,14 @@
                   ],
                   "name": "DossierSubmission_submittedById_idx_89341c73",
                   "prefix": "DossierSubmission_submittedById_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "withdrawnById"
+                  ],
+                  "name": "DossierSubmission_withdrawnById_idx_d6a95bf8",
+                  "prefix": "DossierSubmission_withdrawnById_idx",
                   "unique": false
                 }
               ],
@@ -4675,6 +4797,13 @@
               ]
             },
             "EvidenceLink": {
+              "checks": [
+                {
+                  "expression": "array_position(\"evidenceNames\", NULL) IS NULL",
+                  "name": "EvidenceLink_evidenceNames_elem_not_null_7bf6e097",
+                  "prefix": "EvidenceLink_evidenceNames_elem_not_null"
+                }
+              ],
               "columns": {
                 "addedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -4698,10 +4827,13 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
-                "evidenceName": {
+                "evidenceNames": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": true
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false
                 },
                 "id": {
                   "codecId": "pg/uuid@1",
@@ -5491,7 +5623,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "bec08cf5c309f4b02c9612616035446af88da82a0f1387295cfcb82083eb0c35"
+    "storageHash": "5edd994e9835495ace205b03973aee759dec1e3558141f74453323db80a015fe"
   },
   "execution": {
     "executionHash": "d101a19e589822b68db75f7d9f9ee9e855a6b8bdf372fc3e32f92c0a659473a0",

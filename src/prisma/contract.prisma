@@ -7,7 +7,7 @@
 // - Bảng con giữ thêm khóa của bảng cha (criteriaSetId, dossierId) trong khóa ngoại ghép,
 //   để CSDL tự chặn việc nối nhầm giữa hai năm học, hai phiên bản bộ tiêu chí hoặc hai LCĐ.
 // - Khóa ngoại để mặc định Restrict: dữ liệu đã được dùng thì không xóa dây chuyền.
-// - Trạng thái chung của cả hồ sơ không lưu cột riêng, chờ chốt ở issue 41.
+// - Trạng thái chung của cả hồ sơ không lưu cột riêng, hệ thống tự suy ra (docs/quyet-dinh-da-chot.md).
 capabilities {
   +postgres16
   +postgresDriver
@@ -92,20 +92,21 @@ model Unit {
 
 /// Đúng một tài khoản Đoàn trường dùng chung và mỗi LCĐ một tài khoản.
 model Account {
-  id                 Uuid                @id @onCreate(uuid(7))
-  username           String              @unique
-  passwordHash       String
-  role               AccountRole
-  unitId             String?             @unique
-  lastLoginAt        DateTime?
-  createdAt          DateTime            @default(now())
-  unit               Unit?               @relation(fields: [unitId], references: [id])
-  finalizedSets      CriteriaSet[]
-  dossierSubmissions DossierSubmission[]
-  evidenceLinks      EvidenceLink[]
-  scoredEntries      DossierEntry[]
-  feedbacks          Feedback[]
-  auditLogs          AuditLog[]
+  id                   Uuid                @id @onCreate(uuid(7))
+  username             String              @unique
+  passwordHash         String
+  role                 AccountRole
+  unitId               String?             @unique
+  lastLoginAt          DateTime?
+  createdAt            DateTime            @default(now())
+  unit                 Unit?               @relation(fields: [unitId], references: [id])
+  finalizedSets        CriteriaSet[]
+  dossierSubmissions   DossierSubmission[] @relation(name: "SubmittedBy")
+  withdrawnSubmissions DossierSubmission[] @relation(name: "WithdrawnBy")
+  evidenceLinks        EvidenceLink[]
+  scoredEntries        DossierEntry[]
+  feedbacks            Feedback[]
+  auditLogs            AuditLog[]
 
   @@index([role], where: sql`"role" = 'doan-truong'`, unique: true, name: "account_single_school_union")
   @@check(expression: sql`("role" = 'lcd') = ("unitId" IS NOT NULL)`, name: "account_role_unit")
@@ -298,6 +299,7 @@ model DossierEntry {
 }
 
 /// Một lần LCĐ bấm "Gửi lên Đoàn trường"; có thể chỉ gồm vài điều kiện (nộp cuốn chiếu, bổ sung).
+/// Có withdrawnAt là lần gửi đã rút; vẫn giữ lại nội dung đã gửi, và việc rút vẫn ghi nhật ký.
 model DossierSubmission {
   id               Uuid              @id @onCreate(uuid(7))
   dossierId        Uuid
@@ -305,14 +307,20 @@ model DossierSubmission {
   boardConfirmed   Boolean // BCH LCĐ đã họp xét điểm tự chấm
   submittedById    Uuid
   submittedAt      DateTime          @default(now())
+  withdrawnAt      DateTime?
+  withdrawnById    Uuid?
+  withdrawalReason String?
   dossier          Dossier           @relation(fields: [dossierId], references: [id])
-  submittedBy      Account           @relation(fields: [submittedById], references: [id])
+  submittedBy      Account           @relation(name: "SubmittedBy", fields: [submittedById], references: [id])
+  withdrawnBy      Account?          @relation(name: "WithdrawnBy", fields: [withdrawnById], references: [id])
   entrySubmissions EntrySubmission[]
 
   @@unique([dossierId, round])
   @@unique([id, dossierId])
   @@check(expression: sql`"round" > 0`, name: "dossier_submission_round")
   @@check(expression: sql`"boardConfirmed"`, name: "dossier_submission_board_confirmed")
+  @@check(expression: sql`num_nulls("withdrawnAt", "withdrawnById", "withdrawalReason") IN (0, 3)`, name: "dossier_submission_withdrawal_complete")
+  @@check(expression: sql`"withdrawalReason" ~ '[^[:space:]]'`, name: "dossier_submission_withdrawal_reason")
 }
 
 /// Một lần nộp của một điều kiện: hình thức, điểm tự chấm, link và hoạt động.
@@ -347,7 +355,7 @@ model EntrySubmission {
 model EvidenceLink {
   id                Uuid            @id @onCreate(uuid(7))
   entrySubmissionId Uuid
-  evidenceName      String? // loại minh chứng link này đáp ứng
+  evidenceNames     String[] // các loại minh chứng LCĐ đánh dấu có trong link; rỗng là chưa đánh dấu
   url               String
   label             String?
   addedById         Uuid

@@ -116,7 +116,9 @@ describe.skipIf(!adminUrl)("lịch sử nộp và chấm", () => {
         entryId: entry.id, dossierId: entry.dossierId, round, dossierSubmissionId: sent.id, selfScore: points(5),
       });
       for (const url of urls) {
-        await orm.EvidenceLink.create({ entrySubmissionId: submission.id, url, addedById: schoolUnionId });
+        await orm.EvidenceLink.create({
+          entrySubmissionId: submission.id, evidenceNames: ["summary_report"], url, addedById: schoolUnionId,
+        });
       }
     }
 
@@ -144,6 +146,69 @@ describe.skipIf(!adminUrl)("lịch sử nộp và chấm", () => {
     expect(await db.orm.public.AuditLog.where({ id: log.id }).first()).toMatchObject({ reason: "Thiếu báo cáo tổng kết" });
   });
 });
+
+describe.skipIf(!adminUrl)("link minh chứng và rút hồ sơ", () => {
+  it("một link giữ đủ các loại minh chứng LCĐ đánh dấu, kể cả khi chưa đánh dấu loại nào", async () => {
+    const orm = db.orm.public;
+    const { id: entrySubmissionId } = await createDraft(8);
+    for (const evidenceNames of [["approved_plan", "summary_report"], []]) {
+      const url = `https://drive.google.com/drive/folders/${evidenceNames.length}`;
+      await orm.EvidenceLink.create({ entrySubmissionId, evidenceNames, url, addedById: schoolUnionId });
+
+      expect(await orm.EvidenceLink.where({ entrySubmissionId, url }).first()).toMatchObject({ evidenceNames });
+    }
+  });
+
+  it("rút hồ sơ thì giữ nguyên lần gửi cũ, ghi rõ ai rút, lúc nào, lý do, và vẫn gửi lại được", async () => {
+    const orm = db.orm.public;
+    const withdrawal = {
+      withdrawnAt: new Date("2027-08-01T02:00:00Z"), withdrawnById: schoolUnionId, withdrawalReason: "Dán nhầm link",
+    };
+    const oldUrl = "https://drive.google.com/file/d/cu";
+    const newUrl = "https://drive.google.com/file/d/moi";
+
+    const first = await sendWithLink(1, 20, oldUrl);
+    await orm.DossierSubmission.where({ id: first.dossierSubmissionId }).updateFirst(withdrawal);
+    await sendWithLink(2, 21, newUrl);
+
+    const submissions = await orm.EntrySubmission.where({ entryId: first.entryId })
+      .orderBy((submission) => submission.round.asc())
+      .include("links")
+      .include("dossierSubmission", (sent) => sent.include("submittedBy").include("withdrawnBy"))
+      .all();
+    expect(submissions).toMatchObject([
+      {
+        round: 1,
+        links: [{ url: oldUrl }],
+        dossierSubmission: { ...withdrawal, submittedBy: { username: "doantruong" }, withdrawnBy: { username: "doantruong" } },
+      },
+      { round: 2, links: [{ url: newUrl }], dossierSubmission: { withdrawnAt: null, withdrawnBy: null, withdrawalReason: null } },
+    ]);
+  });
+});
+
+function createSubmission(round: number, unit: "cntt" | "dien" = "cntt") {
+  return db.orm.public.DossierSubmission.create({
+    dossierId: year2026.dossiers[unit].id, round, boardConfirmed: true, submittedById: schoolUnionId,
+  });
+}
+
+/** Soạn một điều kiện có link rồi gửi lên Đoàn trường. */
+async function sendWithLink(entryRound: number, submissionRound: number, url: string) {
+  const orm = db.orm.public;
+  const { id, entryId } = await createDraft(9, entryRound);
+  await orm.EvidenceLink.create({ entrySubmissionId: id, evidenceNames: ["summary_report"], url, addedById: schoolUnionId });
+  const { id: dossierSubmissionId } = await createSubmission(submissionRound, "dien");
+  await orm.EntrySubmission.where({ id }).updateFirst({ dossierSubmissionId });
+  return { entryId, dossierSubmissionId };
+}
+
+async function withdrawWith(round: number, withdrawalReason?: string) {
+  const { id } = await createSubmission(round);
+  return db.orm.public.DossierSubmission.where({ id }).updateFirst({
+    withdrawnAt: new Date(), withdrawnById: schoolUnionId, withdrawalReason,
+  });
+}
 
 async function createDraft(itemIndex: number, round = 1) {
   const orm = db.orm.public;
@@ -230,6 +295,8 @@ const refusals: [string, RegExp, () => Promise<unknown>][] = [
     db.orm.public.DossierSubmission.create({
       dossierId: year2026.dossiers.cntt.id, round: 1, boardConfirmed: false, submittedById: schoolUnionId,
     })],
+  ["rút hồ sơ mà không ghi lý do", /dossier_submission_withdrawal_complete/, () => withdrawWith(21)],
+  ["rút hồ sơ với lý do để trống", /dossier_submission_withdrawal_reason/, () => withdrawWith(22, " \t\n")],
   ["hoạt động của LCĐ này gắn vào hồ sơ LCĐ khác", /EntrySubmissionActivity_activityId_dossierId_fkey/, () => attachForeignActivity()],
   ["hai bản đang soạn cho một điều kiện", /entry_submission_single_draft/, () => createTwoDrafts()],
   ["một lần gửi chứa hai bản của cùng điều kiện", /EntrySubmission_dossierSubmissionId_entryId_key/, () => sendEntryTwice()],
