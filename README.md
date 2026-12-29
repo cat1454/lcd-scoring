@@ -44,9 +44,10 @@ Cần Node.js 22 trở lên và Docker (để chạy PostgreSQL).
 git clone https://github.com/cat1454/lcd-scoring.git
 cd lcd-scoring
 npm install
-cp .env.example .env        # rồi sửa mật khẩu trong .env
+cp .env.example .env        # rồi sửa mật khẩu và điền AUTH_SECRET trong .env
 docker compose up -d db     # PostgreSQL ở 127.0.0.1:5433
 npx prisma db migrate       # tạo bảng trên CSDL trống
+npm run account:doan-truong -- doantruong   # tạo tài khoản Đoàn trường, in mật khẩu một lần
 npm run dev                 # mở http://localhost:3000
 ```
 
@@ -59,6 +60,7 @@ Các lệnh khác:
 | `npm run typecheck` | Kiểm tra kiểu TypeScript |
 | `npm test` | Test mã; test cần CSDL tự bỏ qua khi chưa có `TEST_DATABASE_URL` |
 | `npm run test:pr-rules` | Test bộ luật kiểm tra PR |
+| `npm run account:doan-truong -- <tên đăng nhập>` | Tạo tài khoản Đoàn trường duy nhất với mật khẩu ngẫu nhiên, chỉ in một lần |
 | `npm run contract:emit` | Sinh lại kiểu dữ liệu Prisma sau khi sửa `src/prisma/contract.prisma` |
 | `npx shadcn@latest add <tên>` | Thêm thành phần shadcn/ui (cấu hình ở `components.json`) |
 

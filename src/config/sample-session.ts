@@ -1,11 +1,6 @@
 import type { Role } from "./navigation";
 
-/** Dữ liệu mẫu cho khung giao diện. Thay bằng phiên đăng nhập (#10) và kỳ đánh giá khi có. */
-export const SAMPLE_ACCOUNT_NAMES: Record<Role, string> = {
-  "doan-truong": "Hội đồng thi đua",
-  lcd: "LCĐ khoa B",
-};
-
+/** Dữ liệu mẫu cho khung giao diện. Thay bằng kỳ đánh giá khi có. */
 export const SAMPLE_YEARS = ["2026–2027"];
 
 /** Bước đang làm trong 5 bước, đếm từ 1. */
