@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'bec08cf5c309f4b02c9612616035446af88da82a0f1387295cfcb82083eb0c35'>;
+  StorageHashBase<'5edd994e9835495ace205b03973aee759dec1e3558141f74453323db80a015fe'>;
 export type ExecutionHash =
   ExecutionHashBase<'d101a19e589822b68db75f7d9f9ee9e855a6b8bdf372fc3e32f92c0a659473a0'>;
 export type ProfileHash =
@@ -477,6 +477,7 @@ export namespace Models {
     finalizedSets: public_CriteriaSet[];
     scoredEntries: public_DossierEntry[];
     unit: public_Unit | null;
+    withdrawnSubmissions: public_DossierSubmission[];
     readonly [RelationKeys]?:
       | 'auditLogs'
       | 'dossierSubmissions'
@@ -484,7 +485,8 @@ export namespace Models {
       | 'feedbacks'
       | 'finalizedSets'
       | 'scoredEntries'
-      | 'unit';
+      | 'unit'
+      | 'withdrawnSubmissions';
   };
   export type public_Activity = {
     createdAt: FieldOutputTypes['public']['Activity']['createdAt'];
@@ -613,10 +615,14 @@ export namespace Models {
     round: FieldOutputTypes['public']['DossierSubmission']['round'];
     submittedAt: FieldOutputTypes['public']['DossierSubmission']['submittedAt'];
     submittedById: FieldOutputTypes['public']['DossierSubmission']['submittedById'];
+    withdrawalReason: FieldOutputTypes['public']['DossierSubmission']['withdrawalReason'];
+    withdrawnAt: FieldOutputTypes['public']['DossierSubmission']['withdrawnAt'];
+    withdrawnById: FieldOutputTypes['public']['DossierSubmission']['withdrawnById'];
     dossier: public_Dossier;
     entrySubmissions: public_EntrySubmission[];
     submittedBy: public_Account;
-    readonly [RelationKeys]?: 'dossier' | 'entrySubmissions' | 'submittedBy';
+    withdrawnBy: public_Account | null;
+    readonly [RelationKeys]?: 'dossier' | 'entrySubmissions' | 'submittedBy' | 'withdrawnBy';
   };
   export type public_EntrySubmission = {
     createdAt: FieldOutputTypes['public']['EntrySubmission']['createdAt'];
@@ -662,7 +668,7 @@ export namespace Models {
     addedAt: FieldOutputTypes['public']['EvidenceLink']['addedAt'];
     addedById: FieldOutputTypes['public']['EvidenceLink']['addedById'];
     entrySubmissionId: FieldOutputTypes['public']['EvidenceLink']['entrySubmissionId'];
-    evidenceName: FieldOutputTypes['public']['EvidenceLink']['evidenceName'];
+    evidenceNames: FieldOutputTypes['public']['EvidenceLink']['evidenceNames'];
     id: FieldOutputTypes['public']['EvidenceLink']['id'];
     label: FieldOutputTypes['public']['EvidenceLink']['label'];
     url: FieldOutputTypes['public']['EvidenceLink']['url'];
@@ -1624,6 +1630,25 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly withdrawalReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly withdrawnAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly withdrawnById: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [
@@ -1641,6 +1666,12 @@ type ContractBase = Omit<
                   readonly name: 'DossierSubmission_submittedById_idx_89341c73';
                   readonly prefix: 'DossierSubmission_submittedById_idx';
                   readonly columns: readonly ['submittedById'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'DossierSubmission_withdrawnById_idx_d6a95bf8';
+                  readonly prefix: 'DossierSubmission_withdrawnById_idx';
+                  readonly columns: readonly ['withdrawnById'];
                   readonly unique: false;
                 },
               ];
@@ -1662,6 +1693,18 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'DossierSubmission';
                     readonly columns: readonly ['submittedById'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Account';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'DossierSubmission';
+                    readonly columns: readonly ['withdrawnById'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1943,11 +1986,11 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly evidenceName: {
+                readonly evidenceNames: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
-                  readonly many: false;
+                  readonly nullable: false;
+                  readonly many: { readonly elementNullable: false };
                 };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
@@ -2684,6 +2727,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['unitId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly withdrawnSubmissions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'DossierSubmission';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['withdrawnById'];
                 };
               };
             };
@@ -3490,6 +3544,22 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly withdrawalReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly withdrawnAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly withdrawnById: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
             };
             readonly relations: {
               readonly dossier: {
@@ -3527,6 +3597,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly withdrawnBy: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Account';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['withdrawnById'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'DossierSubmission';
@@ -3538,6 +3620,9 @@ type ContractBase = Omit<
                 readonly round: { readonly column: 'round' };
                 readonly submittedAt: { readonly column: 'submittedAt' };
                 readonly submittedById: { readonly column: 'submittedById' };
+                readonly withdrawalReason: { readonly column: 'withdrawalReason' };
+                readonly withdrawnAt: { readonly column: 'withdrawnAt' };
+                readonly withdrawnById: { readonly column: 'withdrawnById' };
               };
             };
           };
@@ -3827,9 +3912,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
-              readonly evidenceName: {
-                readonly nullable: true;
+              readonly evidenceNames: {
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly many: { readonly elementNullable: false };
               };
               readonly id: {
                 readonly nullable: false;
@@ -3877,7 +3963,7 @@ type ContractBase = Omit<
                 readonly addedAt: { readonly column: 'addedAt' };
                 readonly addedById: { readonly column: 'addedById' };
                 readonly entrySubmissionId: { readonly column: 'entrySubmissionId' };
-                readonly evidenceName: { readonly column: 'evidenceName' };
+                readonly evidenceNames: { readonly column: 'evidenceNames' };
                 readonly id: { readonly column: 'id' };
                 readonly label: { readonly column: 'label' };
                 readonly url: { readonly column: 'url' };

@@ -1,0 +1,616 @@
+[
+  {
+    "id": "renameColumn.EvidenceLink.evidenceName",
+    "label": "Rename column \"EvidenceLink\".\"evidenceName\" to \"evidenceNames\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "evidenceNames",
+        "table": "EvidenceLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"evidenceName\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceName"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"evidenceName\" on \"EvidenceLink\""
+        }
+      },
+      {
+        "description": "ensure column \"evidenceNames\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceNames"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"evidenceNames\" on \"EvidenceLink\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename column \"evidenceName\" to \"evidenceNames\"",
+        "sql": "ALTER TABLE \"public\".\"EvidenceLink\" RENAME COLUMN \"evidenceName\" TO \"evidenceNames\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"evidenceNames\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceNames"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"evidenceNames\" on \"EvidenceLink\""
+        }
+      },
+      {
+        "description": "verify column \"evidenceName\" no longer exists",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceName"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"evidenceName\" on \"EvidenceLink\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.DossierSubmission.withdrawalReason",
+    "label": "Add column \"withdrawalReason\" to \"DossierSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "withdrawalReason",
+        "table": "DossierSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"withdrawalReason\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawalReason"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"withdrawalReason\" on \"DossierSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"withdrawalReason\"",
+        "sql": "ALTER TABLE \"public\".\"DossierSubmission\" ADD COLUMN \"withdrawalReason\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"withdrawalReason\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawalReason"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"withdrawalReason\" on \"DossierSubmission\""
+        }
+      },
+      {
+        "description": "verify column \"withdrawalReason\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawalReason",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.DossierSubmission.withdrawnAt",
+    "label": "Add column \"withdrawnAt\" to \"DossierSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "withdrawnAt",
+        "table": "DossierSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"withdrawnAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawnAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"withdrawnAt\" on \"DossierSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"withdrawnAt\"",
+        "sql": "ALTER TABLE \"public\".\"DossierSubmission\" ADD COLUMN \"withdrawnAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"withdrawnAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawnAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"withdrawnAt\" on \"DossierSubmission\""
+        }
+      },
+      {
+        "description": "verify column \"withdrawnAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawnAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.DossierSubmission.withdrawnById",
+    "label": "Add column \"withdrawnById\" to \"DossierSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "withdrawnById",
+        "table": "DossierSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"withdrawnById\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawnById"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"withdrawnById\" on \"DossierSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"withdrawnById\"",
+        "sql": "ALTER TABLE \"public\".\"DossierSubmission\" ADD COLUMN \"withdrawnById\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"withdrawnById\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawnById"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"withdrawnById\" on \"DossierSubmission\""
+        }
+      },
+      {
+        "description": "verify column \"withdrawnById\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "DossierSubmission",
+          "withdrawnById",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterType.EvidenceLink.evidenceNames",
+    "label": "Alter type of \"EvidenceLink\".\"evidenceNames\" to text[]",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "evidenceNames",
+        "table": "EvidenceLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"evidenceNames\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceNames"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"evidenceNames\" on \"EvidenceLink\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"evidenceNames\" to text[]",
+        "sql": "ALTER TABLE \"public\".\"EvidenceLink\" ALTER COLUMN \"evidenceNames\" TYPE text[] USING array_remove(ARRAY[\"evidenceNames\"], NULL)",
+        "meta": {
+          "convertedColumn": {
+            "table": "EvidenceLink",
+            "column": "evidenceNames",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"evidenceNames\" has type \"text[]\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceNames",
+          "text[]"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterNullability.setNotNull.EvidenceLink.evidenceNames",
+    "label": "Set NOT NULL on \"EvidenceLink\".\"evidenceNames\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "evidenceNames",
+        "table": "EvidenceLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"evidenceNames\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceNames"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"evidenceNames\" on \"EvidenceLink\""
+        }
+      },
+      {
+        "description": "ensure no NULL values in \"evidenceNames\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"EvidenceLink\" WHERE \"evidenceNames\" IS NULL) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "EvidenceLink",
+            "column": "evidenceNames",
+            "reason": "nullValues"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"evidenceNames\"",
+        "sql": "ALTER TABLE \"public\".\"EvidenceLink\" ALTER COLUMN \"evidenceNames\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"evidenceNames\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "EvidenceLink",
+          "evidenceNames",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DossierSubmission.dossier_submission_withdrawal_complete_2bf64d8d",
+    "label": "Add check constraint \"dossier_submission_withdrawal_complete_2bf64d8d\" on \"DossierSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "dossier_submission_withdrawal_complete_2bf64d8d",
+        "table": "DossierSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"dossier_submission_withdrawal_complete_2bf64d8d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dossier_submission_withdrawal_complete_2bf64d8d",
+          "public",
+          "\"public\".\"DossierSubmission\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"dossier_submission_withdrawal_complete_2bf64d8d\" on \"DossierSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"dossier_submission_withdrawal_complete_2bf64d8d\"",
+        "sql": "ALTER TABLE \"public\".\"DossierSubmission\" ADD CONSTRAINT \"dossier_submission_withdrawal_complete_2bf64d8d\" CHECK (num_nulls(\"withdrawnAt\", \"withdrawnById\", \"withdrawalReason\") IN (0, 3))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"dossier_submission_withdrawal_complete_2bf64d8d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "dossier_submission_withdrawal_complete_2bf64d8d",
+          "public",
+          "\"public\".\"DossierSubmission\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.DossierSubmission.dossier_submission_withdrawal_reason_eb226ef1",
+    "label": "Add check constraint \"dossier_submission_withdrawal_reason_eb226ef1\" on \"DossierSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "dossier_submission_withdrawal_reason_eb226ef1",
+        "table": "DossierSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"dossier_submission_withdrawal_reason_eb226ef1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dossier_submission_withdrawal_reason_eb226ef1",
+          "public",
+          "\"public\".\"DossierSubmission\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"dossier_submission_withdrawal_reason_eb226ef1\" on \"DossierSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"dossier_submission_withdrawal_reason_eb226ef1\"",
+        "sql": "ALTER TABLE \"public\".\"DossierSubmission\" ADD CONSTRAINT \"dossier_submission_withdrawal_reason_eb226ef1\" CHECK (\"withdrawalReason\" ~ '[^[:space:]]')"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"dossier_submission_withdrawal_reason_eb226ef1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "dossier_submission_withdrawal_reason_eb226ef1",
+          "public",
+          "\"public\".\"DossierSubmission\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.EvidenceLink.EvidenceLink_evidenceNames_elem_not_null_7bf6e097",
+    "label": "Add check constraint \"EvidenceLink_evidenceNames_elem_not_null_7bf6e097\" on \"EvidenceLink\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "EvidenceLink_evidenceNames_elem_not_null_7bf6e097",
+        "table": "EvidenceLink"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"EvidenceLink_evidenceNames_elem_not_null_7bf6e097\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "EvidenceLink_evidenceNames_elem_not_null_7bf6e097",
+          "public",
+          "\"public\".\"EvidenceLink\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"EvidenceLink_evidenceNames_elem_not_null_7bf6e097\" on \"EvidenceLink\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"EvidenceLink_evidenceNames_elem_not_null_7bf6e097\"",
+        "sql": "ALTER TABLE \"public\".\"EvidenceLink\" ADD CONSTRAINT \"EvidenceLink_evidenceNames_elem_not_null_7bf6e097\" CHECK (array_position(\"evidenceNames\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"EvidenceLink_evidenceNames_elem_not_null_7bf6e097\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "EvidenceLink_evidenceNames_elem_not_null_7bf6e097",
+          "public",
+          "\"public\".\"EvidenceLink\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.DossierSubmission.DossierSubmission_withdrawnById_idx_d6a95bf8",
+    "label": "Create index \"DossierSubmission_withdrawnById_idx_d6a95bf8\" on \"DossierSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "DossierSubmission_withdrawnById_idx_d6a95bf8",
+        "table": "DossierSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"DossierSubmission_withdrawnById_idx_d6a95bf8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"DossierSubmission_withdrawnById_idx_d6a95bf8\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"DossierSubmission_withdrawnById_idx_d6a95bf8\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"DossierSubmission_withdrawnById_idx_d6a95bf8\"",
+        "sql": "CREATE INDEX \"DossierSubmission_withdrawnById_idx_d6a95bf8\" ON \"public\".\"DossierSubmission\" (\"withdrawnById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"DossierSubmission_withdrawnById_idx_d6a95bf8\" exists on \"DossierSubmission\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"DossierSubmission_withdrawnById_idx_d6a95bf8\"",
+          "i",
+          "I",
+          "\"public\".\"DossierSubmission\"",
+          "btree",
+          "[\"withdrawnById\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.DossierSubmission.DossierSubmission_withdrawnById_fkey",
+    "label": "Add foreign key \"DossierSubmission_withdrawnById_fkey\" on \"DossierSubmission\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "DossierSubmission_withdrawnById_fkey",
+        "table": "DossierSubmission"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"DossierSubmission_withdrawnById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "DossierSubmission_withdrawnById_fkey",
+          "public",
+          "\"public\".\"DossierSubmission\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"DossierSubmission_withdrawnById_fkey\" on \"DossierSubmission\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"DossierSubmission_withdrawnById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"DossierSubmission\"\nADD CONSTRAINT \"DossierSubmission_withdrawnById_fkey\"\nFOREIGN KEY (\"withdrawnById\")\nREFERENCES \"public\".\"Account\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"DossierSubmission_withdrawnById_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "DossierSubmission_withdrawnById_fkey",
+          "public",
+          "\"public\".\"DossierSubmission\"",
+          "f",
+          "[\"withdrawnById\"]",
+          "\"public\".\"Account\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]
