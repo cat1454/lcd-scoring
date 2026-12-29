@@ -6,6 +6,7 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | --- | --- |
 | Khung ứng dụng | Next.js (TypeScript), giao diện và API chung một dự án |
 | Giao diện | Tailwind CSS + shadcn/ui, biểu tượng lucide |
+| Thiết bị | Ưu tiên màn hình máy tính; không làm và không kiểm tra riêng cho điện thoại (chốt 29/12/2026) |
 | Cơ sở dữ liệu | PostgreSQL, truy cập qua Prisma |
 | Minh chứng | Nộp bằng link Google Drive: Đoàn trường tạo thư mục Drive và chia sẻ quyền cho từng LCĐ tải lên; LCĐ dán link file hoặc thư mục theo từng điều kiện. File nằm trên Drive của Đoàn trường ngay từ đầu, Đoàn trường giữ quyền thư mục và chia sẻ; máy chủ không chứa file |
 | Giữ minh chứng cố định | Sau hạn nộp, Đoàn trường thu quyền sửa của LCĐ trên thư mục Drive, để file không bị sửa hoặc xóa sau khi chấm |
