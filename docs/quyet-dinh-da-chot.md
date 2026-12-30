@@ -1,4 +1,4 @@
-# Các quyết định đã chốt (cập nhật 30/12/2026)
+# Các quyết định đã chốt (cập nhật 31/12/2026)
 
 Danh sách này gom các quyết định nhóm đã chốt cho hệ thống chấm điểm thi đua LCĐ. Chi tiết và lý do nằm trong [đặc tả chọn công nghệ](dac-ta-cong-nghe.md); các quyết định nghiệp vụ tạm (Q, C, L) nằm ở mục 8 của [tài liệu phân tích yêu cầu](phan-tich-yeu-cau.md). Mục nào đã ghi trong tài liệu này thì theo tài liệu này; mục còn lại vẫn là tạm.
 
@@ -68,11 +68,11 @@ Chủ repo chốt ngày 29/12/2026 khi làm [issue 13](https://github.com/cat145
 | --- | --- | --- |
 | 1 | Cấu hình chấm | Kiểu chấm, tham số, nguồn dữ liệu và loại minh chứng của từng điều kiện nằm ở các sheet thêm vào một bản sao của file Excel bộ tiêu chí; file gốc giữ nguyên |
 | 2 | Kỳ đánh giá | Năm học, khoảng ngày tính hoạt động và hạn nộp hồ sơ nằm ở sheet "Kỳ đánh giá" trong cùng file Excel đó |
-| 3 | Chốt phiên bản mới | Khi đã có LCĐ mở hồ sơ trong năm học thì không chốt được phiên bản mới của bộ tiêu chí |
+| 3 | Chốt phiên bản mới | Khi đã có LCĐ mở hồ sơ trong năm học thì không chốt được phiên bản mới của bộ tiêu chí. Hồ sơ được mở lúc nào: xem dòng 16 của phần dưới |
 
 ## Quy tắc nộp hồ sơ của LCĐ
 
-Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 15 ngày 30/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A; dòng 13 ở [issue 83](https://github.com/cat1454/lcd-scoring/issues/83), theo phương án A; dòng 14 và 15 ở [issue 79](https://github.com/cat1454/lcd-scoring/issues/79), theo các phương án 1A, 2A.
+Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 15 ngày 30/12/2026, dòng 16 và 17 ngày 31/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A; dòng 13 ở [issue 83](https://github.com/cat1454/lcd-scoring/issues/83), theo phương án A; dòng 14 và 15 ở [issue 79](https://github.com/cat1454/lcd-scoring/issues/79), theo các phương án 1A, 2A; dòng 16 và 17 ở [issue 87](https://github.com/cat1454/lcd-scoring/issues/87), theo các phương án 1A, 2A.
 
 | # | Vấn đề | Đã chốt |
 | --- | --- | --- |
@@ -91,6 +91,8 @@ Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 15 ngày 30/12/2026): dòng 1
 | 13 | Gửi lại khi mới bổ sung một phần | Gửi lại được phần đã bổ sung, kèm cảnh báo số điều kiện còn lại. Điều kiện chưa bổ sung giữ trạng thái "Cần bổ sung" và gửi tiếp được tới hạn bổ sung của điều kiện đó. Chưa bổ sung điều kiện nào thì không gửi lại được |
 | 14 | Mục thưởng trong trạng thái cả hồ sơ | Mục thưởng LCĐ đã nộp được xét như một điều kiện: bị trả lại thì hồ sơ là "Cần bổ sung", chưa có điểm chính thức thì hồ sơ chưa là "Đã chấm". Bỏ qua mục thưởng LCĐ không kê khai và mục Đoàn trường tự nhập số liệu |
 | 15 | Mục thưởng khi rút hồ sơ | Đoàn trường đã lưu điểm hoặc phản hồi cho một mục thưởng LCĐ đã nộp thì không rút được hồ sơ, giống như với điều kiện |
+| 16 | Tạo hồ sơ | Hệ thống tự tạo hồ sơ của một LCĐ khi LCĐ đó lưu lần đầu; chỉ mở xem thì chưa tạo. Đoàn trường nhập điểm hoặc số liệu, kể cả số đoàn viên, cho LCĐ chưa có hồ sơ thì hệ thống cũng tạo, và cũng tính là đã mở hồ sơ. Vì vậy phải chốt xong bộ tiêu chí rồi mới nhập số liệu |
+| 17 | Nhật ký khi lưu nháp | Lưu nháp và tạo hồ sơ không ghi nhật ký. Gửi, rút và gửi lại thì ghi, kèm điểm tự chấm cũ và mới. Lý do khi gửi và gửi lại do hệ thống tự điền, ví dụ "Gửi hồ sơ lần 1"; lý do khi rút do LCĐ nhập. Nội dung mọi lần đã gửi được giữ nguyên |
 
 Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu tiên.
 
