@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { SAMPLE_YEARS } from "@/config/sample-session";
 import { requirePageUser } from "@/modules/auth";
+import { countPendingSupplements } from "@/modules/submissions";
 
 export default function LcdLayout({ children }: LayoutProps<"/lcd">) {
   return (
@@ -15,7 +16,13 @@ export default function LcdLayout({ children }: LayoutProps<"/lcd">) {
 async function LcdShell({ children }: Pick<LayoutProps<"/lcd">, "children">) {
   const user = await requirePageUser("lcd");
   return (
-    <AppShell role={user.role} accountName={user.displayName} unitId={user.unitId} years={SAMPLE_YEARS}>
+    <AppShell
+      role={user.role}
+      accountName={user.displayName}
+      unitId={user.unitId}
+      years={SAMPLE_YEARS}
+      navCounts={{ "/lcd/phan-hoi": await countPendingSupplements() }}
+    >
       {children}
     </AppShell>
   );
