@@ -1,7 +1,10 @@
 import type { Condition, ConditionEntry, Criterion, CriterionSection, EvidenceCode } from "./types";
 
-/** Loại duy nhất lấy ở bài đăng của hoạt động, không lấy ở link Drive. */
+/** Loại duy nhất chỉ lấy ở bài đăng của hoạt động, không lấy ở link Drive. */
 export const FANPAGE_LINK: EvidenceCode = "fanpage_link";
+
+/** Có link bài đăng, hoặc link Drive chứa ảnh, là đủ. */
+const LINK_OR_PHOTO: EvidenceCode = "link_or_photo";
 
 /** Tình trạng kê khai của một điều kiện; khác với trạng thái xử lý (Chưa nộp, Đã nộp...). */
 export type DeclarationState =
@@ -17,8 +20,9 @@ export interface Progress {
 }
 
 function hasEvidence(entry: ConditionEntry, code: EvidenceCode): boolean {
-  if (code === FANPAGE_LINK) return entry.activities.some((activity) => activity.postUrl);
-  return entry.links.some((link) => link.evidenceNames.includes(code));
+  const hasPost = entry.activities.some((activity) => activity.postUrl);
+  if (code === FANPAGE_LINK) return hasPost;
+  return (code === LINK_OR_PHOTO && hasPost) || entry.links.some((link) => link.evidenceNames.includes(code));
 }
 
 function checkEvidence(entry: ConditionEntry, required: EvidenceCode[]): DeclarationState {

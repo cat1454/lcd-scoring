@@ -103,6 +103,44 @@ describe("getDeclarationState với link có nhiều loại minh chứng", () =>
   });
 });
 
+describe("getDeclarationState với link bài đăng hoặc hình ảnh", () => {
+  const eitherOne: Partial<Condition> = { requiredEvidence: ["approved_plan", "link_or_photo"] };
+  const photo: EvidenceLink = { evidenceNames: ["link_or_photo"], url: "https://drive.google.com/photo" };
+
+  it("chỉ có link bài đăng của hoạt động là đủ", () => {
+    expect(getDeclarationState(condition(eitherOne, { links: [PLAN], activities: [POSTED] }))).toEqual({
+      status: "complete",
+      basis: "links",
+      count: 2,
+    });
+  });
+
+  it("chỉ có ảnh trên Drive là đủ", () => {
+    expect(getDeclarationState(condition(eitherOne, { links: [PLAN, photo], activities: [ACTIVITY] }))).toEqual({
+      status: "complete",
+      basis: "links",
+      count: 2,
+    });
+  });
+
+  it("không có cả hai thì còn thiếu", () => {
+    expect(getDeclarationState(condition(eitherOne, { links: [PLAN], activities: [ACTIVITY] }))).toEqual({
+      status: "partial",
+      missingEvidence: ["link_or_photo"],
+    });
+  });
+
+  it("link bài đăng không thay được minh chứng khác, ảnh trên Drive không thay được link fanpage", () => {
+    expect(getDeclarationState(condition(eitherOne, { activities: [POSTED] }))).toEqual({
+      status: "partial",
+      missingEvidence: ["approved_plan"],
+    });
+    expect(getDeclarationState(condition({ requiredEvidence: ["fanpage_link"] }, { links: [photo] }))).toEqual({
+      status: "missing",
+    });
+  });
+});
+
 describe("getDeclarationState với điều kiện có nhiều hình thức", () => {
   it("chưa chọn hình thức, hoặc hình thức không còn trong cấu hình, là chưa có", () => {
     const withModes: Partial<Condition> = { requiredEvidence: [], modes: MODES };
