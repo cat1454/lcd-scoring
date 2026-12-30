@@ -1,6 +1,6 @@
-# Các quyết định đã chốt (25/12/2026)
+# Các quyết định đã chốt (cập nhật 30/12/2026)
 
-Danh sách này gom các quyết định nhóm đã chốt cho hệ thống chấm điểm thi đua LCĐ. Chi tiết và lý do nằm trong [đặc tả chọn công nghệ](dac-ta-cong-nghe.md); các quyết định nghiệp vụ tạm (Q, C, L) nằm ở mục 8 của [tài liệu phân tích yêu cầu](phan-tich-yeu-cau.md) và vẫn chờ Đoàn trường xác nhận, trừ các mục đã ghi trong tài liệu này.
+Danh sách này gom các quyết định nhóm đã chốt cho hệ thống chấm điểm thi đua LCĐ. Chi tiết và lý do nằm trong [đặc tả chọn công nghệ](dac-ta-cong-nghe.md); các quyết định nghiệp vụ tạm (Q, C, L) nằm ở mục 8 của [tài liệu phân tích yêu cầu](phan-tich-yeu-cau.md). Mục nào đã ghi trong tài liệu này thì theo tài liệu này; mục còn lại vẫn là tạm.
 
 | Hạng mục | Đã chốt |
 | --- | --- |
@@ -36,7 +36,29 @@ Lấy nguyên từ mục 7 và mục 8 của [phân tích yêu cầu](phan-tich-
 | 2 | Kỳ đánh giá | Một kỳ cả năm học; tính hoạt động từ 01/9/2026 đến 31/7/2027; hạn cuối nộp hồ sơ 07/8/2027 | Q3 |
 | 3 | Điểm trừ | Chỉ một mức có trong file: trừ 2 điểm/lần khi không triệu tập theo yêu cầu; không có lỗi trừ nào khác. Trừ vào tổng điểm: tổng = điểm tiêu chí + điểm thưởng − điểm trừ | Q6 |
 | 4 | Xếp loại | Từ 80 điểm là Tiên tiến, dưới 80 là "Chưa đạt danh hiệu". Xuất sắc bằng 20% số đơn vị Tiên tiến, làm tròn xuống. Đồng điểm ở suất cuối: xét điểm bộ tiêu chí không tính thưởng, vẫn bằng thì Hội đồng thi đua quyết định | Q8, Q9, Q11 |
-| 5 | Tính trùng | Một hoạt động chỉ tính cho một điều kiện hoặc một mục thưởng tổ chức hoạt động. Mục thưởng ghi nhận kết quả và điều động quân số tính độc lập | Q13 |
+| 5 | Tính trùng | Một hoạt động chỉ tính cho một điều kiện hoặc một mục thưởng tổ chức hoạt động. Mục thưởng ghi nhận kết quả và điều động quân số tính độc lập. Điều kiện 14.6 là ngoại lệ, xem dòng 1 của phần dưới | Q13 |
+
+## Các mục còn treo của bộ tiêu chí
+
+Chủ repo chốt ngày 30/12/2026 để hệ thống chạy được, dựa trên file bộ tiêu chí và hai sheet Đoàn trường đang dùng. **Đoàn trường chưa xác nhận phần này.** Nếu Đoàn trường quyết khác thì sửa file Excel cấu hình và chốt phiên bản mới trước khi LCĐ đầu tiên mở hồ sơ; sau đó hệ thống không cho chốt phiên bản mới.
+
+| # | Mục | Đã chốt | Căn cứ | Mã |
+| --- | --- | --- | --- | --- |
+| 1 | 14.6 BK UNION HUB | Đếm số hoạt động có điểm danh: dưới 5 được 0, đúng 5 được 10, từ 6 được 15. Không tính theo tỷ lệ %, không cần ảnh. Hoạt động đã tính cho điều kiện khác vẫn được đếm ở đây | Nguyên tắc chấm ghi theo số hoạt động. Điều kiện này chấm việc dùng hệ thống để điểm danh, không chấm việc tổ chức; nếu cấm tính trùng thì LCĐ phải tổ chức thêm 5 đến 6 hoạt động chỉ để điểm danh | C1, Q13 |
+| 2 | 1.1 Bài học tập và làm theo Bác | Giữ mốc 5 bài: từ 5 bài được 5, từ 2 đến 4 bài được 2, dưới 2 bài được 0 | Chủ repo chọn ngày 29/12/2026, theo file đã chốt. Sheet theo dõi đang ghi 3 bài được 5 điểm nên cần sửa lại sheet | L1 |
+| 3 | 2.2 Chia sẻ bài | Đủ 100%: 3 điểm; từ 70% đến dưới 100%: 2; dưới 70%: 0. Văn phòng Đoàn trường theo dõi mốc 48 giờ, LCĐ không kê khai | Lấp khoảng trống giữa hai mức có trong file | C2 |
+| 4 | 4.2 Gương thanh niên tiên tiến | Tuần 6 trong lịch (LCĐ khoa Hóa, Môi trường và Khoa học sự sống) hiểu là 11/01 đến 17/01/2027 | Sheet ghi trùng ngày với tuần 9, trong khi các tuần nối tiếp nhau và chỉ thiếu đúng khoảng này. Cần sửa lại sheet | |
+| 5 | 16.3 Bảo vệ nền tảng tư tưởng | Đủ là đăng hết số bài được giao trong lịch phân công; lịch năm nay giao mỗi LCĐ 1 bài | Sheet xếp 9 tuần cho 9 LCĐ, mỗi tuần một LCĐ | C3 |
+| 6 | 7.1 Cuộc thi ý tưởng sáng tạo | Có bài dự thi: 5 điểm; không có: 0 | "Đạt điều kiện: 0 điểm" trong file gốc là lỗi đánh máy | L2 |
+| 7 | 8.1 Chủ quyền biển đảo | Tự tổ chức thì nộp kế hoạch, báo cáo, link bài; tham gia theo điều động thì không cần minh chứng | Giống các điều kiện cùng kiểu | L6 |
+| 8 | 9.1 Hỗ trợ Sinh viên 5 tốt | 3 điểm khi có danh sách tham gia và ít nhất một kết quả kiểm chứng được; 2 điểm khi chỉ có kế hoạch, thư ngỏ hoặc bài chia sẻ | Cụ thể hóa mức "có kết quả cụ thể" của file | C4 |
+| 9 | 11.3 Tập huấn AI | Đạt khi có từ 20% số đoàn viên tham gia; số đoàn viên lấy như dòng 10 | File ghi tối thiểu 20% | C5 |
+| 10 | 18.1 Cuộc thi trực tuyến | Đúng bằng mốc thì tính vào mức cao hơn. Số đoàn viên lấy từ Phần mềm Quản lý đoàn viên tại ngày mở kỳ, Đoàn trường nhập một lần và dùng cho cả kỳ | File bỏ sót đúng 10% và đúng 20% | L4, Q14 |
+| 11 | 18.3 Liên hoan tài năng, Miss & Mr UD | Từ 2 tiết mục: 5 điểm; 1 tiết mục: 2; không có: 0; không chia theo số đoàn viên | Các mức khác của điều kiện không chia theo quy mô | L5 |
+| 12 | Thưởng điều động quân số | Dưới 30%: 0 điểm | File thiếu mức này | L8 |
+| 13 | Thưởng giấy khen | Tính cả giấy khen và bằng khen; cá nhân và tập thể cùng mức | File dùng lẫn hai từ | L9 |
+| 14 | Thưởng Sinh viên 5 tốt cấp ĐHĐN, Thành phố | Từ 1 đến 4 sinh viên: 7 điểm; không có: 0 | Không có ai đạt thì không có thưởng | L10 |
+| 15 | Thưởng phối hợp tổ chức và ba mục Sinh viên 5 tốt | Đoàn trường tự nhập số liệu, LCĐ không kê khai | File ghi không yêu cầu LCĐ đăng tải minh chứng | |
 
 ## Nhập và chốt bộ tiêu chí
 
