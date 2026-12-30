@@ -6,3 +6,5 @@ migrations/snapshots/**/contract.json linguist-generated
 migrations/snapshots/**/contract.d.ts linguist-generated
 # Prisma luôn ghi LF; giữ LF để chạy migration trên Windows không làm file bị báo đã sửa.
 migrations/** text eol=lf
+# Script chạy trên Ubuntu, phải là LF.
+*.sh text eol=lf

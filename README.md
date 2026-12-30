@@ -25,7 +25,8 @@ Bảng đầy đủ: [docs/quyet-dinh-da-chot.md](docs/quyet-dinh-da-chot.md).
 | --- | --- |
 | [Các quyết định đã chốt](docs/quyet-dinh-da-chot.md) | Bảng gọn các quyết định |
 | [Phân tích yêu cầu](docs/phan-tich-yeu-cau.md) | Toàn văn, gồm mục 8 quyết định tạm |
-| [Đặc tả chọn công nghệ và chi phí](docs/dac-ta-cong-nghe.md) | Toàn văn, gồm kế hoạch chạy thử trên máy Ubuntu |
+| [Đặc tả chọn công nghệ và chi phí](docs/dac-ta-cong-nghe.md) | Toàn văn, gồm kế hoạch chạy thử ban đầu |
+| [Chạy trên máy Ubuntu](docs/chay-tren-ubuntu.md) | Cài đặt, HTTPS, sao lưu, khôi phục, cập nhật |
 | [Kế hoạch nhóm 3 người](docs/ke-hoach-nhom-3-nguoi.md) | Module, phân vai, lộ trình 12 tuần |
 | [Sơ đồ nghiệp vụ](docs/so-do-nghiep-vu.md) | Luồng 5 bước và 2 ảnh sơ đồ |
 | [Wireframe](docs/wireframe.md) | 13 màn hình kèm ảnh |
@@ -45,7 +46,7 @@ git clone https://github.com/cat1454/lcd-scoring.git
 cd lcd-scoring
 npm install
 cp .env.example .env        # rồi sửa mật khẩu và điền AUTH_SECRET trong .env
-docker compose up -d db     # PostgreSQL ở 127.0.0.1:5433
+docker compose up -d --wait db   # PostgreSQL ở 127.0.0.1:5433
 npx prisma db migrate       # tạo bảng trên CSDL trống
 npm run account:doan-truong -- doantruong   # tạo tài khoản Đoàn trường, in mật khẩu một lần
 npm run dev                 # mở http://localhost:3000
@@ -76,11 +77,9 @@ Lược đồ ở [`src/prisma/contract.prisma`](src/prisma/contract.prisma), c�
   3. Chạy `npx prisma db migrate`, rồi commit cả `src/prisma/` và `migrations/`. Không sửa migration đã vào `develop`.
 - **Test với CSDL thật:** đặt `TEST_DATABASE_URL` trong `.env` rồi chạy `npm test`. Test tự tạo một CSDL tạm trên máy chủ đó và tự xóa khi xong, nên tài khoản cần quyền tạo CSDL (tài khoản `lcd` của Docker Compose có sẵn).
 
-## Chạy thử trên máy Ubuntu (UD_NEXUS)
+## Chạy trên máy Ubuntu (UD_NEXUS)
 
-Làm theo 5 bước trong mục "Kế hoạch chạy thử trên máy Ubuntu" của [đặc tả](docs/dac-ta-cong-nghe.md): kiểm tra máy, tạo `/opt/lcd-scoring` với file `.env` riêng, chạy [`docker-compose.yml`](docker-compose.yml), mở ra ngoài qua Nginx + certbot trên tên miền phụ của trường, rồi thử sao lưu và khôi phục bằng `pg_dump`.
-
-Bộ Compose hiện chạy PostgreSQL 16 và một trang thử (`traefik/whoami`) ở cổng 127.0.0.1:3100. Khi ứng dụng có chức năng, thay dịch vụ `web` bằng image build từ [`Dockerfile`](Dockerfile) theo phần ghi chú trong `docker-compose.yml`. Trước đó điền `AUTH_SECRET` trong `.env`, chạy `npx prisma db migrate` rồi `npm run account:doan-truong -- <tên đăng nhập>` từ thư mục mã nguồn trên máy chủ.
+Làm theo [docs/chay-tren-ubuntu.md](docs/chay-tren-ubuntu.md): kiểm tra máy, chạy ứng dụng và PostgreSQL bằng Docker Compose, mở ra ngoài qua Nginx và HTTPS, sao lưu và khôi phục, cập nhật phiên bản.
 
 ## Cấu trúc thư mục
 
@@ -93,6 +92,8 @@ src/config/         Danh sách đơn vị và link logo
 src/prisma/         Lược đồ CSDL (contract.prisma) và kết nối
 migrations/         Các bước tạo, đổi bảng do Prisma sinh ra
 docs/               Tài liệu, sơ đồ, wireframe, bộ tiêu chí
-docker-compose.yml  Bộ chạy thử PostgreSQL + trang thử
-Dockerfile          Image một dịch vụ cho ứng dụng
+scripts/            Sao lưu và khôi phục CSDL trên máy chủ
+deploy/             Cấu hình Nginx
+docker-compose.yml  PostgreSQL, bước tạo bảng và ứng dụng
+Dockerfile          Image của ứng dụng
 ```

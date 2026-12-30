@@ -63,7 +63,7 @@ Chỉ đọc đúng mục cần; `docs/phan-tich-yeu-cau.md` dài, tìm tiêu đ
 | `ranking`, `reports` | phan-tich mục 7, Q8–Q11, Q15 |
 | `external-data` | phan-tich mục 3 |
 | `auth` | quyet-dinh-da-chot |
-| `infra` | dac-ta mục "Kế hoạch chạy thử trên máy Ubuntu" |
+| `infra` | `docs/chay-tren-ubuntu.md` |
 
 Không đọc `package-lock.json`, `src/prisma/contract.json`, `src/prisma/contract.d.ts`. Mỗi issue một phiên làm việc; không dùng subagent khi chưa được yêu cầu.
 

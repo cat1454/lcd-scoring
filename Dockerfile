@@ -1,14 +1,18 @@
-# Docker image một dịch vụ cho ứng dụng Next.js (output: "standalone").
+# Image cho ứng dụng Next.js (output: "standalone").
+#   run   (mặc định)  chỉ có phần cần để chạy web
+#   tools             có mã nguồn và Prisma CLI, để tạo bảng và tạo tài khoản Đoàn trường
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# Bộ nhớ đệm của npm nằm ngoài image, cho nhẹ và để lần build sau nhanh hơn.
+RUN --mount=type=cache,target=/root/.npm npm ci
 
-FROM node:22-alpine AS build
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
+FROM deps AS tools
 COPY . .
-RUN npm run build
+
+FROM tools AS build
+# Chỉ để nạp cấu hình khi build; địa chỉ thật truyền vào lúc chạy.
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build npm run build
 
 FROM node:22-alpine AS run
 WORKDIR /app
@@ -16,7 +20,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 COPY --from=build /app/public ./public
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
