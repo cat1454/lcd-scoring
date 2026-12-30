@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { UnitLogo } from "@/components/layout/unit-logo";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -87,11 +88,16 @@ interface AccountCellsProps {
 }
 
 function AccountCells({ account, isLocked, onOpenForm }: AccountCellsProps) {
-  const { unitName, username, driveFolderUrl, lastLoginAt } = account;
+  const { unitId, unitName, username, driveFolderUrl, lastLoginAt } = account;
 
   return (
     <TableRow>
-      <TableCell className="font-semibold">{unitName}</TableCell>
+      <TableCell className="font-semibold">
+        <div className="flex items-center gap-3">
+          <UnitLogo unitId={unitId} className="size-8" />
+          {unitName}
+        </div>
+      </TableCell>
       <TableCell>{username}</TableCell>
       <TableCell className="whitespace-nowrap">
         {driveFolderUrl && (

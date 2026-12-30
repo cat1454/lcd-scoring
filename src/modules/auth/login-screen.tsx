@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { STEPS } from "@/components/layout/step-bar";
+import { UnitLogo } from "@/components/layout/unit-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Role } from "@/config/navigation";
 
@@ -10,7 +11,7 @@ import { signOutAction } from "./actions";
 import { LoginForm } from "./login-form";
 import { getCurrentUser } from "./session";
 
-const STEP_OWNERS: Record<Role, string> = { "doan-truong": "Đoàn trường", lcd: "LCĐ" };
+const STEP_OWNERS: Record<Role, string> = { "doan-truong": "Đoàn trường", lcd: "Liên chi đoàn" };
 
 export function LoginScreen() {
   return (
@@ -31,14 +32,9 @@ function Introduction() {
   return (
     <div className="flex flex-col justify-between gap-12 border-r bg-muted px-6 py-12 lg:px-16">
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="flex size-10 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground"
-        >
-          Đ
-        </span>
+        <UnitLogo unitId="doan-truong" className="size-10" />
         <div className="leading-tight">
-          <p className="font-semibold">Đoàn trường ĐH Bách khoa</p>
+          <p className="font-semibold">Đoàn trường Đại học Bách khoa</p>
           <p className="text-sm text-muted-foreground">Đại học Đà Nẵng</p>
         </div>
       </div>
@@ -75,10 +71,10 @@ async function LoginPanel() {
   return (
     <>
       <h1 className="text-2xl font-bold">Đăng nhập</h1>
-      <p className="mt-1 mb-8 text-sm text-muted-foreground">Dùng tài khoản Đoàn trường hoặc tài khoản LCĐ.</p>
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">Dùng tài khoản Đoàn trường hoặc tài khoản Liên chi đoàn.</p>
       <LoginForm />
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Tài khoản do Đoàn trường cấp, mỗi LCĐ một tài khoản. Quên mật khẩu? Liên hệ Đoàn trường để đặt lại.
+        Tài khoản do Đoàn trường cấp, mỗi Liên chi đoàn một tài khoản. Quên mật khẩu? Liên hệ Đoàn trường để đặt lại.
       </p>
     </>
   );

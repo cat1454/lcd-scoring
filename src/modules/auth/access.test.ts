@@ -20,7 +20,7 @@ describe("assertUnitAccess", () => {
 });
 
 describe("decideRequest", () => {
-  it.each(["/", "/lcd", "/doan-truong/tham-dinh", "/trang-moi", "/dang-nhap/khac", "/apikhac"])(
+  it.each(["/", "/lcd", "/doan-truong/tham-dinh", "/trang-moi", "/dang-nhap/khac", "/apikhac", "/logoskhac"])(
     "chưa đăng nhập mở %s thì về trang đăng nhập",
     (pathname) => {
       expect(decideRequest(pathname, undefined)).toEqual({ type: "redirect", to: "/dang-nhap" });
@@ -34,6 +34,10 @@ describe("decideRequest", () => {
   it("ai cũng mở được trang đăng nhập", () => {
     expect(decideRequest("/dang-nhap", undefined)).toEqual({ type: "allow" });
     expect(decideRequest("/dang-nhap", "lcd")).toEqual({ type: "allow" });
+  });
+
+  it("chưa đăng nhập vẫn xem được ảnh logo", () => {
+    expect(decideRequest("/logos/doan-tncs.png", undefined)).toEqual({ type: "allow" });
   });
 
   it("mỗi vai trò chỉ vào khu vực của mình", () => {

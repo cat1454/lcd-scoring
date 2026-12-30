@@ -12,7 +12,7 @@ const LCD_UNITS = units.filter(({ kind }) => kind === "lcd").map(({ id, name }) 
 /** Chữ thường không dấu và số, các phần nối bằng một dấu chấm hoặc gạch ngang: lcd.khoa-dien. */
 const USERNAME = /^[a-z0-9]+([.-][a-z0-9]+)*$/;
 const MAX_USERNAME_LENGTH = 50;
-const CREATE_REASON = "Cấp tài khoản LCĐ";
+const CREATE_REASON = "Cấp tài khoản Liên chi đoàn";
 
 /** Lỗi do dữ liệu nhập hoặc trạng thái hiện tại; thông báo hiện thẳng cho người dùng. */
 export class LcdAccountError extends Error {}
@@ -115,7 +115,7 @@ export async function resetLcdPassword(
     const { Account } = tx.orm.public;
     // Chỉ tài khoản LCĐ: không đặt lại được mật khẩu Đoàn trường từ màn này.
     const account = await Account.where({ id: accountId, role: "lcd" }).include("unit").first();
-    if (!account) throw new LcdAccountError("Không tìm thấy tài khoản LCĐ này. Tải lại trang rồi thử lại.");
+    if (!account) throw new LcdAccountError("Không tìm thấy tài khoản Liên chi đoàn này. Tải lại trang rồi thử lại.");
 
     const { username } = account;
     await Account.where({ id: accountId }).updateFirst({ passwordHash });
@@ -145,7 +145,7 @@ export async function updateDriveFolder(
 
   await db.transaction(async (tx) => {
     const unit = await tx.orm.public.Unit.where({ id: unitId }).forUpdate().first();
-    if (!unit) throw new LcdAccountError("Không tìm thấy LCĐ này. Tải lại trang rồi thử lại.");
+    if (!unit) throw new LcdAccountError("Không tìm thấy Liên chi đoàn này. Tải lại trang rồi thử lại.");
     if (unit.driveFolderUrl === newUrl) throw new LcdAccountError("Link mới giống link đang lưu.");
     await saveDriveFolder(tx, { unitId, oldUrl: unit.driveFolderUrl, newUrl, actorId, reason });
   });

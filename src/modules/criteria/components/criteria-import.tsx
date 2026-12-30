@@ -18,7 +18,7 @@ import { useCriteriaImport, type Selection } from "./use-criteria-import";
 const TEMPLATE_URL = "/Bo_tieu_chi_LCD_2026-2027_kem_cau_hinh.xlsx";
 const ERROR_ID = "thang-diem-loi";
 const REASON_ID = "ly-do-chot";
-const HAS_DOSSIERS = "Đã có LCĐ mở hồ sơ trong năm học này nên không chốt được phiên bản mới.";
+const HAS_DOSSIERS = "Đã có Liên chi đoàn mở hồ sơ trong năm học này nên không chốt được phiên bản mới.";
 
 export function CriteriaImport({ latest }: { latest: FinalizedCriteriaSet | null }) {
   const { selection, reason, setReason, error, isPending, selectFile, finalize } = useCriteriaImport();
@@ -71,7 +71,7 @@ function Content({ selection, latest }: { selection: Selection | null; latest: F
       <CriteriaOverview
         title="Xem trước Bộ tiêu chí"
         summary={preview.summary}
-        note="Sau khi chốt, LCĐ bắt đầu kê khai. Bản đã chốt không sửa được; chỉ chốt được phiên bản mới khi chưa LCĐ nào mở hồ sơ."
+        note="Sau khi chốt, Liên chi đoàn bắt đầu kê khai. Bản đã chốt không sửa được; chỉ chốt được phiên bản mới khi chưa Liên chi đoàn nào mở hồ sơ."
       />
     );
   }
@@ -81,7 +81,7 @@ function Content({ selection, latest }: { selection: Selection | null; latest: F
       <CriteriaOverview
         title="Bộ tiêu chí đang dùng"
         summary={latest.summary}
-        note="Bản đã chốt không sửa được. Muốn đổi, chọn file mới để chốt phiên bản mới khi chưa LCĐ nào mở hồ sơ."
+        note="Bản đã chốt không sửa được. Muốn đổi, chọn file mới để chốt phiên bản mới khi chưa Liên chi đoàn nào mở hồ sơ."
       />
     );
   }

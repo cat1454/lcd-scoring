@@ -18,7 +18,7 @@ export function SideNav({ role, counts = {} }: SideNavProps) {
   const active = findActiveItem(role, usePathname());
 
   return (
-    <nav aria-label="Menu chính" className="border-b bg-muted md:w-56 md:shrink-0 md:border-r md:border-b-0">
+    <nav aria-label="Menu chính" className="border-b bg-muted md:w-64 md:shrink-0 md:border-r md:border-b-0">
       <ul className="flex gap-1.5 overflow-x-auto p-3 md:flex-col md:py-6">
         {NAVIGATION[role].map((item) => {
           const isActive = item === active;

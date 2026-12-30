@@ -38,7 +38,7 @@ export function PasswordNotice({ credentials: { unitName, username, password }, 
     >
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">Mật khẩu của {unitName}</h2>
-        <p className="text-muted-foreground">Chỉ hiện một lần. Chép lại và gửi cho LCĐ trước khi đóng.</p>
+        <p className="text-muted-foreground">Chỉ hiện một lần. Chép lại và gửi cho Liên chi đoàn trước khi đóng.</p>
       </div>
       <dl className="flex gap-8">
         <div>
