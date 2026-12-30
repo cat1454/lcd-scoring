@@ -4,7 +4,7 @@ import type { Condition, ConditionEntry, Criterion, CriterionSection, EvidenceCo
 export const FANPAGE_LINK: EvidenceCode = "fanpage_link";
 
 /** Có link bài đăng, hoặc link Drive chứa ảnh, là đủ. */
-const LINK_OR_PHOTO: EvidenceCode = "link_or_photo";
+export const LINK_OR_PHOTO: EvidenceCode = "link_or_photo";
 
 /** Tình trạng kê khai của một điều kiện; khác với trạng thái xử lý (Chưa nộp, Đã nộp...). */
 export type DeclarationState =

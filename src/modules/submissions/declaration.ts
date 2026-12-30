@@ -1,5 +1,5 @@
 import { isSameActivity } from "./activity-warnings";
-import { FANPAGE_LINK, getRequiredEvidence } from "./completeness";
+import { FANPAGE_LINK, getRequiredEvidence, LINK_OR_PHOTO } from "./completeness";
 import { checkDriveLink, checkPostLink } from "./evidence-link";
 import type { Condition, ConditionEntry, EvidenceCode, EvidenceLink } from "./types";
 
@@ -25,6 +25,8 @@ export interface DeclarationFields {
   /** Thiếu hoạt động thì chưa đủ minh chứng. */
   needsActivity: boolean;
   showsPostLink: boolean;
+  /** Link bài đăng hoặc hình ảnh, nộp một trong hai là đủ. */
+  acceptsPostOrPhoto: boolean;
   /** Các loại nộp bằng link Drive; rỗng là không hỏi link Drive. */
   driveEvidence: EvidenceCode[];
 }
@@ -39,8 +41,17 @@ export function getDeclarationFields(
   return {
     needsActivity: required.length === 0 || required.includes(FANPAGE_LINK),
     showsPostLink: required.length > 0,
+    acceptsPostOrPhoto: required.includes(LINK_OR_PHOTO),
     driveEvidence: required.filter((code) => code !== FANPAGE_LINK),
   };
+}
+
+const BLANK_ID = /^new-(\d+)$/;
+
+/** Mã tính từ các dòng đang có, nên không trùng dù phần hoạt động bị ẩn rồi hiện lại. */
+export function createBlankActivity(existing: Pick<ActivityDraft, "id">[]): ActivityDraft {
+  const numbers = existing.map(({ id }) => Number(BLANK_ID.exec(id)?.[1] ?? 0));
+  return { id: `new-${Math.max(0, ...numbers) + 1}`, name: "", heldOn: "", postUrl: "" };
 }
 
 const isBlank = ({ name, heldOn, postUrl }: ActivityDraft) => !name.trim() && !heldOn && !postUrl.trim();

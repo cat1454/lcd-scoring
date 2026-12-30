@@ -20,7 +20,24 @@ export function listActivityUsages(criteria: Criterion[], currentCode: string): 
     );
 }
 
-const normalizeName = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
+/** Hoạt động lấy từ điều kiện khác, nên không sửa được ở điều kiện đang mở. */
+export interface SharedActivity {
+  conditionNumbers: string[];
+  /** Chưa có link bài đăng thì vẫn được bổ sung ở điều kiện đang mở. */
+  hasPost: boolean;
+}
+
+export function getSharedActivity(id: string, usages: ActivityUsage[]): SharedActivity | undefined {
+  const shared = usages.filter(({ activity }) => activity.id === id);
+  if (shared.length === 0) return undefined;
+  return {
+    conditionNumbers: shared.map(({ conditionNumber }) => conditionNumber),
+    hasPost: shared.some(({ activity }) => activity.postUrl),
+  };
+}
+
+/** Bộ gõ có thể cho mã dựng sẵn hoặc tổ hợp, nhìn giống nhau nên phải đưa về một dạng. */
+const normalizeName = (name: string) => name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
 
 /** Cùng bản ghi, hoặc nhập lại cùng tên và cùng ngày. */
 export function isSameActivity(a: ActivityInput, b: ActivityInput): boolean {

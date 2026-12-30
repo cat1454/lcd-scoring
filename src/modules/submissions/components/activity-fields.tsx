@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-import type { ActivityUsage } from "../activity-warnings";
-import type { ActivityDraft, FieldErrors } from "../declaration";
+import { type ActivityUsage, getSharedActivity, type SharedActivity } from "../activity-warnings";
+import { type ActivityDraft, createBlankActivity, type FieldErrors } from "../declaration";
 import type { Activity } from "../types";
 import { ActivityPicker } from "./activity-picker";
 
@@ -16,24 +16,29 @@ interface ActivityFieldsProps {
   usages: ActivityUsage[];
   isRequired: boolean;
   showsPostLink: boolean;
+  /** Có link Drive chứa ảnh thì không cần link bài đăng. */
+  acceptsPostOrPhoto: boolean;
   errors: FieldErrors;
   getWarnings: (activity: ActivityDraft) => string[];
   onChange: (activities: ActivityDraft[]) => void;
 }
 
-export function ActivityFields({ activities, usages, isRequired, onChange, ...rowProps }: ActivityFieldsProps) {
+export function ActivityFields({ activities, usages, onChange, ...props }: ActivityFieldsProps) {
+  const { isRequired, acceptsPostOrPhoto, ...rowProps } = props;
   const section = useRef<HTMLElement>(null);
   const headingId = useId();
-  const nextId = useRef(1);
   const [addedId, setAddedId] = useState<string>();
 
   const addBlank = () => {
-    const id = `new-${nextId.current++}`;
-    setAddedId(id);
-    onChange([...activities, { id, name: "", heldOn: "", postUrl: "" }]);
+    const blank = createBlankActivity(activities);
+    setAddedId(blank.id);
+    onChange([...activities, blank]);
   };
-  const attach = ({ id, name, heldOn, postUrl = "" }: Activity) =>
+  const attach = ({ id, name, heldOn, postUrl = "" }: Activity) => {
+    // Hết hoạt động để chọn thì nút vừa bấm biến mất, nên focus phải sang dòng vừa gắn.
+    setAddedId(id);
     onChange([...activities.filter((row) => row.name || row.heldOn || row.postUrl), { id, name, heldOn, postUrl }]);
+  };
   const remove = (id: string) => {
     onChange(activities.filter((activity) => activity.id !== id));
     // Dòng vừa xóa đang giữ focus, chuyển sang nút gần nhất còn lại.
@@ -46,7 +51,11 @@ export function ActivityFields({ activities, usages, isRequired, onChange, ...ro
         Hoạt động
       </h2>
       {!isRequired && (
-        <p className="mt-1 text-sm text-muted-foreground">Không bắt buộc. Khai khi minh chứng gắn với một hoạt động.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {acceptsPostOrPhoto
+            ? "Cần link bài đăng trên fanpage hoặc hình ảnh, nộp một trong hai là đủ. Có link bài đăng thì khai ở đây, chỉ có ảnh thì dán link Drive ở dưới."
+            : "Không bắt buộc. Khai khi minh chứng gắn với một hoạt động."}
+        </p>
       )}
       <ol className="mt-3 space-y-4">
         {activities.map((activity, index) => (
@@ -55,6 +64,7 @@ export function ActivityFields({ activities, usages, isRequired, onChange, ...ro
             {...rowProps}
             index={index}
             activity={activity}
+            shared={getSharedActivity(activity.id, usages)}
             autoFocus={activity.id === addedId}
             onChange={(changed) => onChange(activities.map((other) => (other.id === changed.id ? changed : other)))}
             onRemove={() => remove(activity.id)}
@@ -75,17 +85,21 @@ export function ActivityFields({ activities, usages, isRequired, onChange, ...ro
 interface ActivityRowProps extends Pick<ActivityFieldsProps, "showsPostLink" | "errors" | "getWarnings"> {
   index: number;
   activity: ActivityDraft;
+  shared: SharedActivity | undefined;
   autoFocus: boolean;
   onChange: (activity: ActivityDraft) => void;
   onRemove: () => void;
 }
 
-function ActivityRow({ index, activity, showsPostLink, errors, getWarnings, autoFocus, onChange, onRemove }: ActivityRowProps) {
+function ActivityRow({ index, activity, shared, errors, onChange, ...props }: ActivityRowProps) {
+  const { showsPostLink, getWarnings, autoFocus, onRemove } = props;
   const rowId = useId();
+  const sharedId = `${rowId}-dung-chung`;
   const warningId = `${rowId}-canh-bao`;
   const field = (name: "name" | "heldOn" | "postUrl") => {
     const id = `${rowId}-${name}`;
     const error = errors[`activities.${index}.${name}`];
+    const isLocked = shared !== undefined && (name !== "postUrl" || shared.hasPost);
     return {
       error,
       errorId: `${id}-loi`,
@@ -93,7 +107,9 @@ function ActivityRow({ index, activity, showsPostLink, errors, getWarnings, auto
         id,
         value: activity[name],
         "aria-invalid": error ? true : undefined,
-        "aria-describedby": `${id}-loi ${warningId}`,
+        "aria-describedby": [`${id}-loi`, isLocked && sharedId, warningId].filter(Boolean).join(" "),
+        readOnly: isLocked,
+        className: isLocked ? "bg-muted" : undefined,
         onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange({ ...activity, [name]: event.target.value }),
       },
     };
@@ -108,6 +124,12 @@ function ActivityRow({ index, activity, showsPostLink, errors, getWarnings, auto
           Xóa<span className="sr-only"> hoạt động {index + 1}</span>
         </Button>
       </div>
+      {shared && (
+        <p id={sharedId} className="mb-3 text-sm text-muted-foreground">
+          Dùng chung với điều kiện {shared.conditionNumbers.join(", ")} nên không sửa ở đây. Muốn sửa, xóa dòng này rồi
+          sửa ở điều kiện {shared.conditionNumbers.join(", ")}.
+        </p>
+      )}
       <Field>
         <FieldLabel htmlFor={name.input.id}>Tên hoạt động</FieldLabel>
         <Input {...name.input} autoComplete="off" autoFocus={autoFocus} />

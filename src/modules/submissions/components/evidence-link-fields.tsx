@@ -13,6 +13,8 @@ interface EvidenceLinkFieldsProps {
   links: EvidenceLink[];
   /** Các loại minh chứng nộp bằng link Drive ở điều kiện này. */
   driveEvidence: EvidenceCode[];
+  /** Có link bài đăng thì không cần link Drive chứa ảnh. */
+  acceptsPostOrPhoto: boolean;
   evidenceLabels: Record<EvidenceCode, string>;
   errors: FieldErrors;
   /** Link đang dán, chưa bấm Thêm. */
@@ -24,10 +26,11 @@ interface EvidenceLinkFieldsProps {
 }
 
 export function EvidenceLinkFields({ links, errors, onChange, ...props }: EvidenceLinkFieldsProps) {
-  const { driveEvidence, evidenceLabels, pendingUrl, pendingError, onPendingChange, onAdd } = props;
+  const { driveEvidence, acceptsPostOrPhoto, evidenceLabels, pendingUrl, pendingError, onPendingChange, onAdd } = props;
   const input = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const errorId = useId();
+  const hintId = useId();
 
   const add = () => {
     onAdd();
@@ -42,6 +45,11 @@ export function EvidenceLinkFields({ links, errors, onChange, ...props }: Eviden
     <section>
       <Field>
         <FieldLabel htmlFor={inputId}>Link minh chứng trên Drive</FieldLabel>
+        {acceptsPostOrPhoto && (
+          <p id={hintId} className="text-sm text-muted-foreground">
+            Riêng hình ảnh: chỉ cần link Drive chứa ảnh khi hoạt động chưa có link bài đăng trên fanpage.
+          </p>
+        )}
         <div className="flex gap-3">
           <Input
             ref={input}
@@ -58,7 +66,7 @@ export function EvidenceLinkFields({ links, errors, onChange, ...props }: Eviden
               add();
             }}
             aria-invalid={pendingError ? true : undefined}
-            aria-describedby={errorId}
+            aria-describedby={acceptsPostOrPhoto ? `${errorId} ${hintId}` : errorId}
           />
           <Button type="button" variant="outline" onClick={add}>
             <Plus className="size-4" aria-hidden />

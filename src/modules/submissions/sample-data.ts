@@ -194,6 +194,15 @@ export const SAMPLE_CRITERIA: Criterion[] = [
             scoringRuleText: "- Tổ chức lần 1: 1 điểm\n- Tổ chức lần 2: 1 điểm\n- Tổ chức lần 3: 2 điểm\n- Tổ chức lần 4: 2 điểm",
             requiredEvidence: EVENT_EVIDENCE,
           }),
+          condition("TC2.ND6.4", {
+            title: "Liên Chi đoàn tổ chức Chương trình Tình nguyện mùa đông hoặc Xuân Tình nguyện",
+            maxPoints: 10,
+            resultRequirement: EVENT_TEXT.resultRequirement,
+            evidenceRequirement:
+              "1. Kế hoạch triển khai;\n2. Báo cáo kết quả\n3. Đường link hoặc hình ảnh (nêu rõ ngày, tháng, năm, địa điểm, nội dung)",
+            scoringRuleText: "- Có tổ chức: 10 điểm;\n- Không tổ chức: 0",
+            requiredEvidence: ["approved_plan", "summary_report", "link_or_photo"],
+          }),
         ],
       },
       {

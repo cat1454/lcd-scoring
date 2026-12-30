@@ -1,7 +1,12 @@
 import { isGoogleDriveLink } from "@/lib/minh-chung";
 
+/** Không dùng URL.parse: hàm này chạy cả trên trình duyệt, bản cũ hơn chưa có. */
 function parseUrl(value: string): URL | undefined {
-  return URL.parse(value.trim()) ?? undefined;
+  try {
+    return new URL(value.trim());
+  } catch {
+    return undefined;
+  }
 }
 
 /** Lý do không nhận link minh chứng; undefined là nhận. `existing` là các link đã có trong điều kiện. */

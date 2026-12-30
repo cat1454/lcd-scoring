@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   type ActivityDraft,
+  createBlankActivity,
   type DeclarationDraft,
   getDeclarationFields,
   parseDeclaration,
@@ -26,6 +27,7 @@ const EVENT: Condition = {
   entry: { links: [], activities: [] },
 };
 const POSTS_ONLY: Condition = { ...EVENT, requiredEvidence: ["fanpage_link"] };
+const POST_OR_PHOTO: Condition = { ...EVENT, requiredEvidence: ["approved_plan", "link_or_photo"] };
 const FILES_ONLY: Condition = { ...EVENT, requiredEvidence: ["confirmed_member_list"] };
 const ACTIVITY_LIST: Condition = { ...EVENT, requiredEvidence: [] };
 const WITH_MODES: Condition = {
@@ -40,11 +42,26 @@ const draft = (changes: Partial<DeclarationDraft> = {}): DeclarationDraft => ({
   ...changes,
 });
 
+describe("createBlankActivity", () => {
+  it("mã dòng mới không trùng dòng đang có, kể cả khi vừa xóa dòng ở giữa", () => {
+    const first = createBlankActivity([]);
+    const second = createBlankActivity([first]);
+    const third = createBlankActivity([first, second]);
+    expect(new Set([first.id, second.id, third.id]).size).toBe(3);
+    expect([first.id, third.id]).not.toContain(createBlankActivity([first, third]).id);
+  });
+
+  it("bỏ qua mã của hoạt động đã khai từ trước", () => {
+    expect(createBlankActivity([RUN])).toEqual(createBlankActivity([]));
+  });
+});
+
 describe("getDeclarationFields", () => {
   it("tách link fanpage khỏi các loại nộp bằng link Drive", () => {
     expect(getDeclarationFields(EVENT, undefined)).toEqual({
       needsActivity: true,
       showsPostLink: true,
+      acceptsPostOrPhoto: false,
       driveEvidence: ["approved_plan", "summary_report"],
     });
     expect(getDeclarationFields(POSTS_ONLY, undefined)?.driveEvidence).toEqual([]);
@@ -55,7 +72,17 @@ describe("getDeclarationFields", () => {
     expect(getDeclarationFields(ACTIVITY_LIST, undefined)).toEqual({
       needsActivity: true,
       showsPostLink: false,
+      acceptsPostOrPhoto: false,
       driveEvidence: [],
+    });
+  });
+
+  it("link bài đăng hoặc hình ảnh thì hỏi cả hai chỗ, không bắt buộc có hoạt động", () => {
+    expect(getDeclarationFields(POST_OR_PHOTO, undefined)).toEqual({
+      needsActivity: false,
+      showsPostLink: true,
+      acceptsPostOrPhoto: true,
+      driveEvidence: ["approved_plan", "link_or_photo"],
     });
   });
 

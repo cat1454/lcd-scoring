@@ -13,6 +13,7 @@ const fail = (error: string): DeclarationResult => ({ ok: false, error });
 /**
  * Kiểm tra bản kê khai ở máy chủ, chưa lưu.
  * Khi nối dữ liệu thật (#23) thì lưu bằng toEntry(condition, draft) sau bước kiểm tra, kèm nhật ký.
+ * Hoạt động dùng chung với điều kiện khác (getSharedActivity) thì không ghi đè tên, ngày và link đã có.
  */
 export async function checkDeclarationAction(conditionCode: string, input: unknown): Promise<DeclarationResult> {
   try {

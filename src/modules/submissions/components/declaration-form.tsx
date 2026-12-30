@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { checkDeclarationAction, type DeclarationResult } from "../actions";
 import { type ActivityUsage, getActivityWarnings } from "../activity-warnings";
 import { getDeclarationState } from "../completeness";
-import { type DeclarationDraft, getDeclarationFields, toEntry, validateDeclaration } from "../declaration";
+import { createBlankActivity, type DeclarationDraft, getDeclarationFields, toEntry, validateDeclaration } from "../declaration";
 import { checkDriveLink } from "../evidence-link";
 import type { ActivityPeriod, Condition, EvidenceCode } from "../types";
 import { ActivityFields } from "./activity-fields";
@@ -41,17 +41,16 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
   const [pendingUrl, setPendingUrl] = useState("");
   const [pendingError, setPendingError] = useState<string>();
   const [showsErrors, setShowsErrors] = useState(false);
-  const [result, setResult] = useState<DeclarationResult>();
+  const [checked, setChecked] = useState<{ draft: DeclarationDraft; result: DeclarationResult }>();
   const [isPending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
 
   const fields = getDeclarationFields(condition, draft.participationMode);
   const errors = showsErrors ? validateDeclaration(condition, draft) : {};
+  // Kết quả chỉ đúng với bản đã gửi đi; sửa tiếp trong lúc chờ thì bỏ.
+  const result = checked?.draft === draft ? checked.result : undefined;
 
-  const update = (changes: Partial<DeclarationDraft>) => {
-    setDraft({ ...draft, ...changes });
-    setResult(undefined);
-  };
+  const update = (changes: Partial<DeclarationDraft>) => setDraft({ ...draft, ...changes });
   const changePendingUrl = (url: string) => {
     setPendingUrl(url);
     setPendingError(undefined);
@@ -67,7 +66,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setResult(undefined);
+    setChecked(undefined);
     const hasPendingLink = Boolean(fields?.driveEvidence.length && pendingUrl.trim());
     if (hasPendingLink || Object.keys(validateDeclaration(condition, draft)).length > 0) {
       flushSync(() => {
@@ -79,10 +78,11 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
     }
     startTransition(async () => {
       try {
-        setResult(await checkDeclarationAction(condition.code, draft));
+        setChecked({ draft, result: await checkDeclarationAction(condition.code, draft) });
       } catch (cause) {
         console.error(cause);
-        setResult({ ok: false, error: "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại." });
+        const error = "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.";
+        setChecked({ draft, result: { ok: false, error } });
       }
     });
   };
@@ -121,6 +121,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
               usages={usages}
               isRequired={fields.needsActivity}
               showsPostLink={fields.showsPostLink}
+              acceptsPostOrPhoto={fields.acceptsPostOrPhoto}
               errors={errors}
               getWarnings={(activity) => getActivityWarnings(condition, activity, usages, period)}
               onChange={(activities) => update({ activities })}
@@ -132,6 +133,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
               <EvidenceLinkFields
                 links={draft.links}
                 driveEvidence={fields.driveEvidence}
+                acceptsPostOrPhoto={fields.acceptsPostOrPhoto}
                 evidenceLabels={props.evidenceLabels}
                 errors={errors}
                 pendingUrl={pendingUrl}
@@ -161,7 +163,7 @@ function createDraft(condition: Condition): DeclarationDraft {
   return {
     participationMode,
     links,
-    activities: rows.length === 0 && needsActivity ? [{ id: "new-0", name: "", heldOn: "", postUrl: "" }] : rows,
+    activities: rows.length === 0 && needsActivity ? [createBlankActivity([])] : rows,
   };
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getActivityWarnings, listActivityUsages } from "./activity-warnings";
+import { getActivityWarnings, getSharedActivity, listActivityUsages } from "./activity-warnings";
 import type { Condition, Criterion } from "./types";
 
 const PERIOD = { startsOn: "2026-09-01", endsOn: "2027-07-31" };
@@ -47,6 +47,12 @@ describe("cảnh báo một hoạt động gắn hai điều kiện", () => {
     expect(getActivityWarnings(current, { ...retyped, heldOn: "2026-11-16" }, usages, PERIOD)).toEqual([]);
   });
 
+  it("cùng tên nhưng gõ bằng hai kiểu mã tiếng Việt vẫn là một hoạt động", () => {
+    const decomposed = { id: "new-1", name: RUN.name.normalize("NFD"), heldOn: RUN.heldOn };
+    expect(decomposed.name).not.toBe(RUN.name.normalize("NFC"));
+    expect(getActivityWarnings(current, decomposed, usages, PERIOD)).toHaveLength(1);
+  });
+
   it("không so với chính điều kiện đang mở", () => {
     const self = withRun("3.1");
     expect(getActivityWarnings(self, RUN, usagesFor(self, []), PERIOD)).toEqual([]);
@@ -63,6 +69,25 @@ describe("cảnh báo một hoạt động gắn hai điều kiện", () => {
     expect(getActivityWarnings(independent, RUN, usagesFor(independent, [withRun("3.1")]), PERIOD)).toEqual([]);
     const usedByIndependent = usagesFor(current, [withRun("14.6", { countsActivityOnce: false })]);
     expect(getActivityWarnings(current, RUN, usedByIndependent, PERIOD)).toEqual([]);
+  });
+});
+
+describe("getSharedActivity", () => {
+  const current = condition("3.1");
+  const posted = { ...RUN, postUrl: "https://www.facebook.com/lcd/posts/1" };
+
+  it("nêu mọi điều kiện đang dùng chung, kể cả mục được tính độc lập", () => {
+    const usages = usagesFor(current, [withRun("11.1"), withRun("14.6", { countsActivityOnce: false })]);
+    expect(getSharedActivity(RUN.id, usages)).toEqual({ conditionNumbers: ["11.1", "14.6"], hasPost: false });
+  });
+
+  it("cho biết hoạt động gốc đã có link bài đăng", () => {
+    const usages = usagesFor(current, [condition("11.2", { entry: { links: [], activities: [posted] } })]);
+    expect(getSharedActivity(RUN.id, usages)?.hasPost).toBe(true);
+  });
+
+  it("hoạt động khai mới ở điều kiện này thì không phải dùng chung", () => {
+    expect(getSharedActivity("new-1", usagesFor(current, [withRun("11.1")]))).toBeUndefined();
   });
 });
 

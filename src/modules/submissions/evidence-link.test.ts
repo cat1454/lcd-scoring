@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkDriveLink, checkPostLink } from "./evidence-link";
 
@@ -24,6 +24,19 @@ describe("checkDriveLink", () => {
     for (const same of [PLAN, ` ${PLAN}`, PLAN.replace("drive.google", "Drive.Google")]) {
       expect(checkDriveLink(same, [PLAN])).toMatch(/đã có/);
     }
+  });
+});
+
+describe("trình duyệt chưa có URL.parse", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("vẫn kiểm tra được link", () => {
+    vi.spyOn(URL, "parse").mockImplementation(() => {
+      throw new TypeError("URL.parse is not a function");
+    });
+    expect(checkDriveLink(PLAN, ["https://drive.google.com/file/d/khac"])).toBeUndefined();
+    expect(checkDriveLink("kế hoạch", [])).toMatch(/không phải là link/);
+    expect(checkPostLink("https://www.facebook.com/lcd/posts/1")).toBeUndefined();
   });
 });
 
