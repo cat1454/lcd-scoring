@@ -63,6 +63,10 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--header", "X-Forwarded-Proto: https", "http://127.0.0.1/dang-nhap"]
+      interval: 10s
+      retries: 6
 
   tunnel:
     image: cloudflare/cloudflared:2026.12.2
