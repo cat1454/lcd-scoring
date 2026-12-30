@@ -70,6 +70,38 @@ describe("limitedAuthenticate", () => {
   });
 });
 
+describe("địa chỉ IPv6", () => {
+  it.each([
+    ["đổi phần đuôi", (index: number) => `2001:db8:1:2:${index}::9`],
+    ["viết tắt phần giữa", (index: number) => `2001:db8::${index}`],
+  ])("tính cả dải là một mạng khi %s", async (_case, address) => {
+    authenticate.mockReset().mockResolvedValue(null);
+    for (let index = 1; index <= MAX_FAILURES_PER_ACCOUNT; index += 1) expect(await submit(address(index))).toBeNull();
+    await expect(submit(address(99))).rejects.toEqual(TOO_MANY);
+  });
+
+  it.each([
+    ["chữ hoa, số 0 đầu và dạng đầy đủ", ["2001:db8:a:2::1", "2001:0DB8:000A:0002::2", "2001:db8:a:2:0:0:0:3", "2001:DB8:A:2::4", "2001:db8:a:2::5"], "2001:0db8:000a:0002:0000:0000:0000:0006"],
+    ["phần đuôi viết kiểu IPv4", ["2001:db8:b:2::192.0.2.1", "2001:db8:b:2::192.0.2.2", "2001:db8:b:2::3", "2001:db8:b:2::4", "2001:db8:b:2::5"], "2001:db8:b:2::192.0.2.9"],
+    ["phần zone", ["fe80::1%eth0.1", "fe80:0:0:0:0:0:0:1%eth0:1", "fe80::3", "fe80::4%1", "fe80::5"], "fe80::6"],
+    ["hai kiểu viết của một địa chỉ IPv4", ["::ffff:192.0.2.1", "::ffff:c000:201", "::FFFF:192.0.2.1", "::ffff:c000:0201", "::ffff:192.0.2.1"], "::ffff:c000:201"],
+  ])("nhận ra cùng một mạng dù khác %s", async (_case, addresses, last) => {
+    authenticate.mockReset().mockResolvedValue(null);
+    for (const address of addresses) expect(await submit(address)).toBeNull();
+    await expect(submit(last)).rejects.toEqual(TOO_MANY);
+  });
+
+  it("hai địa chỉ IPv4 viết dưới dạng IPv6 thì tính riêng", async () => {
+    await fail(MAX_FAILURES_PER_ACCOUNT, "::ffff:198.51.100.1");
+    expect(await submit("::ffff:198.51.100.2")).toBeNull();
+  });
+
+  it("dải khác thì tính riêng", async () => {
+    await fail(MAX_FAILURES_PER_ACCOUNT, "2001:db8:5:1::1");
+    expect(await submit("2001:db8:5:2::1")).toBeNull();
+  });
+});
+
 describe("kiểm tra tên đăng nhập trước khi so mật khẩu", () => {
   it("nhận tên đăng nhập dài đúng 200 ký tự", async () => {
     authenticate.mockReset().mockResolvedValue(ACCOUNT);
