@@ -72,7 +72,7 @@ Chủ repo chốt ngày 29/12/2026 khi làm [issue 13](https://github.com/cat145
 
 ## Quy tắc nộp hồ sơ của LCĐ
 
-Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 12 ngày 30/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A.
+Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 13 ngày 30/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A; dòng 13 ở [issue 83](https://github.com/cat1454/lcd-scoring/issues/83), theo phương án A.
 
 | # | Vấn đề | Đã chốt |
 | --- | --- | --- |
@@ -88,6 +88,7 @@ Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 12 ngày 30/12/2026): dòng 1
 | 10 | Mẫu số của tổng tự chấm | Chỉ tính các điều kiện LCĐ tự chấm; phần Đoàn trường chấm để dòng riêng kèm điểm tối đa. Hệ thống tự cộng từ bộ tiêu chí, với bộ 2026–2027 là 142 và 38 trên tổng 180 |
 | 11 | Điểm tự chấm | Chỉ nhận số nguyên từ 0 đến điểm tối đa của điều kiện |
 | 12 | Ô điểm bỏ trống | Điều kiện đủ minh chứng mà chưa nhập điểm thì báo "Chưa nhập điểm" và chưa cho gửi; muốn 0 điểm thì nhập 0. Điều kiện thiếu minh chứng vẫn theo dòng 1 |
+| 13 | Gửi lại khi mới bổ sung một phần | Gửi lại được phần đã bổ sung, kèm cảnh báo số điều kiện còn lại. Điều kiện chưa bổ sung giữ trạng thái "Cần bổ sung" và gửi tiếp được tới hạn bổ sung của điều kiện đó. Chưa bổ sung điều kiện nào thì không gửi lại được |
 
 Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu tiên.
 
