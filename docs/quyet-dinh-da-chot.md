@@ -72,7 +72,7 @@ Chủ repo chốt ngày 29/12/2026 khi làm [issue 13](https://github.com/cat145
 
 ## Quy tắc nộp hồ sơ của LCĐ
 
-Chủ repo chốt ngày 29/12/2026: dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A.
+Chủ repo chốt ngày 29/12/2026 (dòng 9 ngày 30/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A.
 
 | # | Vấn đề | Đã chốt |
 | --- | --- | --- |
@@ -84,6 +84,7 @@ Chủ repo chốt ngày 29/12/2026: dòng 1 đến 4 ở [issue 41](https://gith
 | 6 | Một link cho nhiều loại minh chứng | Một link, ví dụ link thư mục Drive, tính được cho nhiều loại. LCĐ tự đánh dấu link đó gồm những loại nào, Đoàn trường kiểm khi chấm |
 | 7 | Lưu việc rút hồ sơ | Ghi thời điểm rút, người rút và lý do ngay ở lần gửi (`DossierSubmission`), và vẫn ghi nhật ký |
 | 8 | Điểm 0 cho điều kiện LCĐ không nộp | Sau hạn nộp, Đoàn trường bấm một nút để ghi điểm chính thức 0 cho mọi điều kiện LCĐ phải kê khai mà không nộp. Người chấm là tài khoản Đoàn trường, có ghi nhật ký |
+| 9 | Link bài đăng hoặc hình ảnh | Có link bài đăng trên fanpage, hoặc link Drive chứa ảnh, là đủ; không cần cả hai. Áp dụng cho mọi mục có loại minh chứng `link_or_photo`: 6.4, 10.1, thưởng Đổi mới sáng tạo và Khởi nghiệp, cùng 7 mục thưởng giấy khen, bằng khen, đạt giải và vào chung kết. Minh chứng khác của mục đó, như kế hoạch, báo cáo hay quyết định công nhận, vẫn phải nộp. Đoàn trường vẫn trả lại để bổ sung được |
 
 Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu tiên.
 
