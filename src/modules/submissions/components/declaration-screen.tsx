@@ -33,7 +33,7 @@ export async function DeclarationScreen({ conditionCode }: DeclarationScreenProp
   const { criterion, section, condition } = located;
   const listHref = `/lcd?${new URLSearchParams({ "tieu-chi": criterion.code })}`;
   if (!condition.requiresDeclaration) {
-    const message = `Điều kiện ${condition.number} do Đoàn trường tự chấm, LCĐ không cần kê khai.`;
+    const message = `Điều kiện ${condition.number} do Đoàn trường tự chấm, Liên chi đoàn không cần kê khai.`;
     return <NothingToDeclare message={message} listHref={listHref} />;
   }
 

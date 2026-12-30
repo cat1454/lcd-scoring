@@ -1,5 +1,5 @@
 const MODE_LABELS: Record<string, string> = {
-  self_organized: "LCĐ tự tổ chức",
+  self_organized: "Liên chi đoàn tự tổ chức",
   participation: "Tham gia hoạt động của Đoàn trường",
 };
 

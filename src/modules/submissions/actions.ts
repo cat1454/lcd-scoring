@@ -19,7 +19,7 @@ export async function checkDeclarationAction(conditionCode: string, input: unkno
   try {
     await requireUser("lcd");
     const condition = findCondition(await getCriteriaWithEntries(), conditionCode)?.condition;
-    if (!condition?.requiresDeclaration) return fail("LCĐ không kê khai điều kiện này. Quay lại danh sách rồi thử lại.");
+    if (!condition?.requiresDeclaration) return fail("Liên chi đoàn không kê khai điều kiện này. Quay lại danh sách rồi thử lại.");
 
     const draft = parseDeclaration(input);
     if (!draft) return fail("Dữ liệu gửi lên không đúng dạng. Tải lại trang rồi thử lại.");

@@ -16,8 +16,8 @@ export function DriveFolderCard({ unitName, url }: DriveFolder) {
         <p className="font-semibold">Thư mục minh chứng của {unitName}</p>
         <p className="text-muted-foreground">
           {url
-            ? "Google Drive của Đoàn trường, đã chia sẻ cho LCĐ"
-            : "Đoàn trường chưa gắn thư mục Drive cho LCĐ này. Liên hệ Đoàn trường để được gắn."}
+            ? "Google Drive của Đoàn trường, đã chia sẻ cho Liên chi đoàn"
+            : "Đoàn trường chưa gắn thư mục Drive cho Liên chi đoàn này. Liên hệ Đoàn trường để được gắn."}
         </p>
       </div>
       {url && (
