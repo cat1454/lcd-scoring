@@ -38,6 +38,16 @@ Lấy nguyên từ mục 7 và mục 8 của [phân tích yêu cầu](phan-tich-
 | 4 | Xếp loại | Từ 80 điểm là Tiên tiến, dưới 80 là "Chưa đạt danh hiệu". Xuất sắc bằng 20% số đơn vị Tiên tiến, làm tròn xuống. Đồng điểm ở suất cuối: xét điểm bộ tiêu chí không tính thưởng, vẫn bằng thì Hội đồng thi đua quyết định | Q8, Q9, Q11 |
 | 5 | Tính trùng | Một hoạt động chỉ tính cho một điều kiện hoặc một mục thưởng tổ chức hoạt động. Mục thưởng ghi nhận kết quả và điều động quân số tính độc lập | Q13 |
 
+## Nhập và chốt bộ tiêu chí
+
+Chủ repo chốt ngày 29/12/2026 khi làm [issue 13](https://github.com/cat1454/lcd-scoring/issues/13).
+
+| # | Vấn đề | Đã chốt |
+| --- | --- | --- |
+| 1 | Cấu hình chấm | Kiểu chấm, tham số, nguồn dữ liệu và loại minh chứng của từng điều kiện nằm ở các sheet thêm vào một bản sao của file Excel bộ tiêu chí; file gốc giữ nguyên |
+| 2 | Kỳ đánh giá | Năm học, khoảng ngày tính hoạt động và hạn nộp hồ sơ nằm ở sheet "Kỳ đánh giá" trong cùng file Excel đó |
+| 3 | Chốt phiên bản mới | Khi đã có LCĐ mở hồ sơ trong năm học thì không chốt được phiên bản mới của bộ tiêu chí |
+
 ## Quy tắc nộp hồ sơ của LCĐ
 
 Chủ repo chốt ngày 29/12/2026: dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A.
