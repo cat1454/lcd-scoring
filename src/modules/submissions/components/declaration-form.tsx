@@ -1,0 +1,193 @@
+"use client";
+
+import { useRef, useState, useTransition, type ReactNode, type SubmitEvent } from "react";
+import { flushSync } from "react-dom";
+import Link from "next/link";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
+
+import { checkDeclarationAction, type DeclarationResult } from "../actions";
+import { type ActivityUsage, getActivityWarnings } from "../activity-warnings";
+import { getDeclarationState } from "../completeness";
+import { type DeclarationDraft, getDeclarationFields, toEntry, validateDeclaration } from "../declaration";
+import { checkDriveLink } from "../evidence-link";
+import type { ActivityPeriod, Condition, EvidenceCode } from "../types";
+import { ActivityFields } from "./activity-fields";
+import { DeclarationBadge } from "./declaration-badge";
+import { type DriveFolder, DriveFolderCard } from "./drive-folder-card";
+import { EvidenceLinkFields } from "./evidence-link-fields";
+import { ModeField } from "./mode-field";
+
+interface DeclarationFormProps {
+  condition: Condition;
+  /** Vị trí của điều kiện trong bộ tiêu chí. */
+  breadcrumb: string;
+  listHref: string;
+  evidenceLabels: Record<EvidenceCode, string>;
+  usages: ActivityUsage[];
+  period: ActivityPeriod;
+  driveFolder: DriveFolder;
+  /** Khung yêu cầu của điều kiện, dựng ở máy chủ. */
+  children: ReactNode;
+}
+
+const PENDING_LINK_ERROR = "Link này chưa được thêm. Bấm Thêm, hoặc xóa trống ô này.";
+
+export function DeclarationForm({ condition, usages, period, ...props }: DeclarationFormProps) {
+  const [draft, setDraft] = useState(() => createDraft(condition));
+  const [pendingUrl, setPendingUrl] = useState("");
+  const [pendingError, setPendingError] = useState<string>();
+  const [showsErrors, setShowsErrors] = useState(false);
+  const [result, setResult] = useState<DeclarationResult>();
+  const [isPending, startTransition] = useTransition();
+  const form = useRef<HTMLFormElement>(null);
+
+  const fields = getDeclarationFields(condition, draft.participationMode);
+  const errors = showsErrors ? validateDeclaration(condition, draft) : {};
+
+  const update = (changes: Partial<DeclarationDraft>) => {
+    setDraft({ ...draft, ...changes });
+    setResult(undefined);
+  };
+  const changePendingUrl = (url: string) => {
+    setPendingUrl(url);
+    setPendingError(undefined);
+  };
+  const addLink = () => {
+    const error = checkDriveLink(pendingUrl, draft.links.map(({ url }) => url));
+    if (error) return setPendingError(error);
+    // Chỉ có một loại để chọn thì đánh dấu sẵn.
+    const evidenceNames = fields?.driveEvidence.length === 1 ? fields.driveEvidence : [];
+    update({ links: [...draft.links, { url: pendingUrl.trim(), evidenceNames }] });
+    changePendingUrl("");
+  };
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setResult(undefined);
+    const hasPendingLink = Boolean(fields?.driveEvidence.length && pendingUrl.trim());
+    if (hasPendingLink || Object.keys(validateDeclaration(condition, draft)).length > 0) {
+      flushSync(() => {
+        setShowsErrors(true);
+        if (hasPendingLink) setPendingError(PENDING_LINK_ERROR);
+      });
+      form.current?.querySelector<HTMLElement>('input[aria-invalid="true"], input[data-invalid]')?.focus();
+      return;
+    }
+    startTransition(async () => {
+      try {
+        setResult(await checkDeclarationAction(condition.code, draft));
+      } catch (cause) {
+        console.error(cause);
+        setResult({ ok: false, error: "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại." });
+      }
+    });
+  };
+
+  return (
+    <form ref={form} onSubmit={handleSubmit} noValidate>
+      <PageHeader
+        title="Kê khai hoạt động"
+        description={props.breadcrumb}
+        actions={
+          <div className="flex gap-3">
+            <Link href={props.listHref} className={cn(buttonVariants({ variant: "ghost" }))}>
+              Về danh sách
+            </Link>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Đang kiểm tra…" : "Lưu minh chứng"}
+            </Button>
+          </div>
+        }
+      />
+      <ResultNotice result={result} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        {props.children}
+        <div className="space-y-6 rounded-xl border px-6 py-5">
+          {condition.modes && (
+            <ModeField
+              modes={Object.keys(condition.modes)}
+              value={draft.participationMode}
+              error={errors.participationMode}
+              onChange={(participationMode) => update({ participationMode })}
+            />
+          )}
+          {fields && (
+            <ActivityFields
+              activities={draft.activities}
+              usages={usages}
+              isRequired={fields.needsActivity}
+              showsPostLink={fields.showsPostLink}
+              errors={errors}
+              getWarnings={(activity) => getActivityWarnings(condition, activity, usages, period)}
+              onChange={(activities) => update({ activities })}
+            />
+          )}
+          {fields && fields.driveEvidence.length > 0 && (
+            <>
+              <DriveFolderCard {...props.driveFolder} />
+              <EvidenceLinkFields
+                links={draft.links}
+                driveEvidence={fields.driveEvidence}
+                evidenceLabels={props.evidenceLabels}
+                errors={errors}
+                pendingUrl={pendingUrl}
+                pendingError={pendingError}
+                onPendingChange={changePendingUrl}
+                onAdd={addLink}
+                onChange={(links) => update({ links })}
+              />
+              <p className="text-sm text-muted-foreground">Tải tệp lên thư mục Drive trước, rồi dán link vào đây.</p>
+            </>
+          )}
+          <CompletenessLine
+            condition={{ ...condition, entry: toEntry(condition, draft) }}
+            evidenceLabels={props.evidenceLabels}
+          />
+        </div>
+      </div>
+    </form>
+  );
+}
+
+/** Điều kiện bắt buộc có hoạt động thì mở sẵn một dòng trống. */
+function createDraft(condition: Condition): DeclarationDraft {
+  const { participationMode, links, activities } = condition.entry;
+  const rows = activities.map(({ postUrl = "", ...activity }) => ({ ...activity, postUrl }));
+  const needsActivity = condition.modes || getDeclarationFields(condition, participationMode)?.needsActivity;
+  return {
+    participationMode,
+    links,
+    activities: rows.length === 0 && needsActivity ? [{ id: "new-0", name: "", heldOn: "", postUrl: "" }] : rows,
+  };
+}
+
+function ResultNotice({ result }: { result: DeclarationResult | undefined }) {
+  return (
+    <div aria-live="polite">
+      {result?.ok && (
+        <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
+          Dữ liệu hợp lệ. Đây là bản thử nên chưa lưu: tải lại hoặc rời trang thì phần vừa nhập sẽ mất.
+        </p>
+      )}
+      {result && !result.ok && (
+        <FieldError className="mb-6 rounded-xl bg-danger-soft px-5 py-3">{result.error}</FieldError>
+      )}
+    </div>
+  );
+}
+
+function CompletenessLine({ condition, evidenceLabels }: Pick<DeclarationFormProps, "condition" | "evidenceLabels">) {
+  const state = getDeclarationState(condition);
+  return (
+    <div aria-live="polite" className="flex flex-wrap items-center gap-3 border-t pt-4 text-sm">
+      <DeclarationBadge state={state} />
+      {state.status === "partial" && (
+        <p className="text-warning">{state.missingEvidence.map((code) => evidenceLabels[code]).join("; ")}</p>
+      )}
+    </div>
+  );
+}

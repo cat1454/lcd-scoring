@@ -1,5 +1,7 @@
-import { FANPAGE_LINK } from "./evidence-labels";
-import type { Condition, ConditionEntry, Criterion, EvidenceCode } from "./types";
+import type { Condition, ConditionEntry, Criterion, CriterionSection, EvidenceCode } from "./types";
+
+/** Loại duy nhất lấy ở bài đăng của hoạt động, không lấy ở link Drive. */
+export const FANPAGE_LINK: EvidenceCode = "fanpage_link";
 
 /** Tình trạng kê khai của một điều kiện; khác với trạng thái xử lý (Chưa nộp, Đã nộp...). */
 export type DeclarationState =
@@ -28,22 +30,26 @@ function checkEvidence(entry: ConditionEntry, required: EvidenceCode[]): Declara
   return { status: "complete", basis: "links", count: entry.links.length + postCount };
 }
 
+/** Các loại phải nộp; undefined là chưa chọn hình thức, hoặc hình thức không còn trong cấu hình. */
+export function getRequiredEvidence(
+  { modes, requiredEvidence }: Condition,
+  participationMode: string | undefined,
+): EvidenceCode[] | undefined {
+  if (!modes) return requiredEvidence;
+  return participationMode !== undefined && Object.hasOwn(modes, participationMode)
+    ? modes[participationMode].evidence
+    : undefined;
+}
+
 /** Đủ minh chứng là có đủ mọi loại cần nộp, không phải chỉ cần một link. */
 export function getDeclarationState(condition: Condition): DeclarationState {
-  const { entry, modes, requiredEvidence, requiresDeclaration } = condition;
+  const { entry, modes, requiresDeclaration } = condition;
   if (!requiresDeclaration) return { status: "school_scored" };
 
-  if (modes) {
-    const chosen = entry.participationMode;
-    // Hình thức không có trong cấu hình thì LCĐ phải chọn lại.
-    if (chosen === undefined || !Object.hasOwn(modes, chosen)) return { status: "missing" };
-    const { evidence } = modes[chosen];
-    return evidence.length === 0
-      ? { status: "complete", basis: "no_evidence_needed" }
-      : checkEvidence(entry, evidence);
-  }
-
-  if (requiredEvidence.length > 0) return checkEvidence(entry, requiredEvidence);
+  const required = getRequiredEvidence(condition, entry.participationMode);
+  if (!required) return { status: "missing" };
+  if (required.length > 0) return checkEvidence(entry, required);
+  if (modes) return { status: "complete", basis: "no_evidence_needed" };
 
   // Không cần minh chứng, không có hình thức: LCĐ chỉ khai danh sách hoạt động.
   const count = entry.activities.length;
@@ -71,4 +77,21 @@ export function findCriterion(
   code: string | string[] | undefined,
 ): Criterion | undefined {
   return criteria.find((criterion) => criterion.code === code) ?? criteria[0];
+}
+
+export interface LocatedCondition {
+  criterion: Criterion;
+  section: CriterionSection;
+  condition: Condition;
+}
+
+/** `code` lấy từ đường dẫn hoặc trình duyệt gửi lên nên có thể thiếu hoặc sai. */
+export function findCondition(criteria: Criterion[], code: string | string[] | undefined): LocatedCondition | undefined {
+  for (const criterion of criteria) {
+    for (const section of criterion.sections) {
+      const condition = section.conditions.find((candidate) => candidate.code === code);
+      if (condition) return { criterion, section, condition };
+    }
+  }
+  return undefined;
 }

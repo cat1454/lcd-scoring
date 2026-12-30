@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+
+import { getActivityWarnings, listActivityUsages } from "./activity-warnings";
+import type { Condition, Criterion } from "./types";
+
+const PERIOD = { startsOn: "2026-09-01", endsOn: "2027-07-31" };
+const RUN = { id: "a1", name: "Giải chạy", heldOn: "2026-11-15" };
+
+function condition(number: string, overrides: Partial<Condition> = {}): Condition {
+  return {
+    code: `TC1.ND${number}`,
+    number,
+    title: "Điều kiện mẫu",
+    maxPoints: 3,
+    requiresDeclaration: true,
+    requiredEvidence: ["fanpage_link"],
+    countsActivityOnce: true,
+    entry: { links: [], activities: [] },
+    ...overrides,
+  };
+}
+
+function usagesFor(current: Condition, others: Condition[]) {
+  const conditions = [current, ...others];
+  const criteria: Criterion[] = [
+    { code: "TC1", number: 1, title: "", sections: [{ code: "TC1.ND1", number: 1, title: "", conditions }] },
+  ];
+  return listActivityUsages(criteria, current.code);
+}
+
+const withRun = (number: string, overrides: Partial<Condition> = {}) =>
+  condition(number, { entry: { links: [], activities: [RUN] }, ...overrides });
+
+describe("cảnh báo một hoạt động gắn hai điều kiện", () => {
+  const current = condition("3.1");
+  const usages = usagesFor(current, [withRun("11.1"), withRun("11.2")]);
+
+  it("nêu rõ hoạt động đang gắn ở những điều kiện nào", () => {
+    const [warning, ...rest] = getActivityWarnings(current, RUN, usages, PERIOD);
+    expect(warning).toContain("11.1, 11.2");
+    expect(rest).toEqual([]);
+  });
+
+  it("nhập lại cùng tên và cùng ngày cũng tính là một hoạt động", () => {
+    const retyped = { id: "new-1", name: " giải  CHẠY", heldOn: RUN.heldOn };
+    expect(getActivityWarnings(current, retyped, usages, PERIOD)).toHaveLength(1);
+    expect(getActivityWarnings(current, { ...retyped, heldOn: "2026-11-16" }, usages, PERIOD)).toEqual([]);
+  });
+
+  it("không so với chính điều kiện đang mở", () => {
+    const self = withRun("3.1");
+    expect(getActivityWarnings(self, RUN, usagesFor(self, []), PERIOD)).toEqual([]);
+  });
+
+  it("dòng chưa nhập gì thì không cảnh báo", () => {
+    const blank = { id: "new-1", name: "", heldOn: "" };
+    const blankElsewhere = condition("9.1", { entry: { links: [], activities: [{ ...blank, id: "a9" }] } });
+    expect(getActivityWarnings(current, blank, usagesFor(current, [blankElsewhere]), PERIOD)).toEqual([]);
+  });
+
+  it("mục được tính độc lập thì không cảnh báo ở cả hai phía", () => {
+    const independent = condition("14.6", { countsActivityOnce: false });
+    expect(getActivityWarnings(independent, RUN, usagesFor(independent, [withRun("3.1")]), PERIOD)).toEqual([]);
+    const usedByIndependent = usagesFor(current, [withRun("14.6", { countsActivityOnce: false })]);
+    expect(getActivityWarnings(current, RUN, usedByIndependent, PERIOD)).toEqual([]);
+  });
+});
+
+describe("cảnh báo ngày tổ chức", () => {
+  const onDay = (current: Condition, heldOn: string) =>
+    getActivityWarnings(current, { ...RUN, heldOn }, [], PERIOD);
+
+  it("ngày đầu và ngày cuối kỳ vẫn được tính, ra ngoài một ngày thì cảnh báo", () => {
+    const current = condition("3.1");
+    for (const day of [PERIOD.startsOn, PERIOD.endsOn]) expect(onDay(current, day)).toEqual([]);
+    for (const day of ["2026-08-31", "2027-08-01"]) {
+      expect(onDay(current, day)).toEqual([expect.stringContaining("01/09/2026 đến 31/07/2027")]);
+    }
+  });
+
+  it("điều kiện có khung ngày riêng thì xét theo khung đó", () => {
+    const current = condition("3.2", { activityStartsOn: "2027-07-20", activityEndsOn: "2027-07-27" });
+    expect(onDay(current, "2027-07-20")).toEqual([]);
+    expect(onDay(current, "2027-07-27")).toEqual([]);
+    expect(onDay(current, "2027-07-28")).toEqual([expect.stringContaining("20/07/2027 đến 27/07/2027")]);
+  });
+});

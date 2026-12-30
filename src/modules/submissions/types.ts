@@ -1,6 +1,6 @@
 /**
- * Dữ liệu màn LCĐ nhận để hiện danh sách điều kiện.
- * Tên theo src/prisma/contract.prisma; chỉ giữ các trường màn này cần.
+ * Dữ liệu các màn LCĐ nhận để hiện danh sách điều kiện và kê khai.
+ * Tên theo src/prisma/contract.prisma; chỉ giữ các trường các màn này cần.
  */
 
 /** Mã loại minh chứng, lấy từ cấu hình bộ tiêu chí nên không cố định trong code. */
@@ -46,6 +46,15 @@ export interface Condition {
   requiredEvidence: EvidenceCode[];
   /** Chỉ có ở điều kiện chấm theo hình thức tham gia; khi đó không dùng `requiredEvidence`. */
   modes?: Record<string, ParticipationMode>;
+  /** false: hoạt động gắn vào đây được tính độc lập, không cảnh báo tính trùng (Q13). */
+  countsActivityOnce: boolean;
+  /** Khung ngày riêng của điều kiện, dạng yyyy-mm-dd; không có thì theo kỳ. */
+  activityStartsOn?: string;
+  activityEndsOn?: string;
+  /** Ba cột chữ nguyên văn trong file bộ tiêu chí. */
+  resultRequirement?: string;
+  evidenceRequirement?: string;
+  scoringRuleText?: string;
   entry: ConditionEntry;
 }
 
@@ -61,4 +70,10 @@ export interface Criterion {
   number: number;
   title: string;
   sections: CriterionSection[];
+}
+
+/** Khoảng ngày tính hoạt động của kỳ, tính cả hai đầu. */
+export interface ActivityPeriod {
+  startsOn: string;
+  endsOn: string;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   countProgress,
+  findCondition,
   findCriterion,
   getDeclarationState,
   listConditions,
@@ -31,6 +32,7 @@ function condition(overrides: Partial<Condition> = {}, entry: Partial<ConditionE
     maxPoints: 3,
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan", "summary_report"],
+    countsActivityOnce: true,
     entry: { links: [], activities: [], ...entry },
     ...overrides,
   };
@@ -162,5 +164,17 @@ describe("tiêu chí", () => {
       expect(findCriterion([first, second], code)).toBe(first);
     }
     expect(findCriterion([], "TC1")).toBeUndefined();
+  });
+
+  it("tìm điều kiện theo mã, kèm tiêu chí và nội dung chứa nó; mã sai thì không có", () => {
+    const target = condition({ code: "TC2.ND1.4" });
+    const holder = criterion("TC2", [condition(), target]);
+    const located = findCondition([first, holder], "TC2.ND1.4");
+    expect(located?.condition).toBe(target);
+    expect(located?.criterion).toBe(holder);
+    expect(located?.section).toBe(holder.sections[0]);
+    for (const code of [undefined, "", "TC9.ND1.1", ["TC2.ND1.4", "TC2.ND1.4"]]) {
+      expect(findCondition([first, holder], code)).toBeUndefined();
+    }
   });
 });

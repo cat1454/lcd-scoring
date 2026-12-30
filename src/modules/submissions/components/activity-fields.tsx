@@ -1,0 +1,139 @@
+import { useId, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+
+import type { ActivityUsage } from "../activity-warnings";
+import type { ActivityDraft, FieldErrors } from "../declaration";
+import type { Activity } from "../types";
+import { ActivityPicker } from "./activity-picker";
+
+interface ActivityFieldsProps {
+  activities: ActivityDraft[];
+  /** Hoạt động đã khai ở điều kiện khác, để chọn lại mà không phải nhập lần nữa. */
+  usages: ActivityUsage[];
+  isRequired: boolean;
+  showsPostLink: boolean;
+  errors: FieldErrors;
+  getWarnings: (activity: ActivityDraft) => string[];
+  onChange: (activities: ActivityDraft[]) => void;
+}
+
+export function ActivityFields({ activities, usages, isRequired, onChange, ...rowProps }: ActivityFieldsProps) {
+  const section = useRef<HTMLElement>(null);
+  const headingId = useId();
+  const nextId = useRef(1);
+  const [addedId, setAddedId] = useState<string>();
+
+  const addBlank = () => {
+    const id = `new-${nextId.current++}`;
+    setAddedId(id);
+    onChange([...activities, { id, name: "", heldOn: "", postUrl: "" }]);
+  };
+  const attach = ({ id, name, heldOn, postUrl = "" }: Activity) =>
+    onChange([...activities.filter((row) => row.name || row.heldOn || row.postUrl), { id, name, heldOn, postUrl }]);
+  const remove = (id: string) => {
+    onChange(activities.filter((activity) => activity.id !== id));
+    // Dòng vừa xóa đang giữ focus, chuyển sang nút gần nhất còn lại.
+    section.current?.querySelector<HTMLElement>("[data-add-activity]")?.focus();
+  };
+
+  return (
+    <section ref={section} aria-labelledby={headingId}>
+      <h2 id={headingId} className="font-semibold">
+        Hoạt động
+      </h2>
+      {!isRequired && (
+        <p className="mt-1 text-sm text-muted-foreground">Không bắt buộc. Khai khi minh chứng gắn với một hoạt động.</p>
+      )}
+      <ol className="mt-3 space-y-4">
+        {activities.map((activity, index) => (
+          <ActivityRow
+            key={activity.id}
+            {...rowProps}
+            index={index}
+            activity={activity}
+            autoFocus={activity.id === addedId}
+            onChange={(changed) => onChange(activities.map((other) => (other.id === changed.id ? changed : other)))}
+            onRemove={() => remove(activity.id)}
+          />
+        ))}
+      </ol>
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <Button data-add-activity type="button" variant="outline" onClick={addBlank}>
+          <Plus className="size-4" aria-hidden />
+          Thêm hoạt động
+        </Button>
+        <ActivityPicker usages={usages} attachedIds={activities.map(({ id }) => id)} onPick={attach} />
+      </div>
+    </section>
+  );
+}
+
+interface ActivityRowProps extends Pick<ActivityFieldsProps, "showsPostLink" | "errors" | "getWarnings"> {
+  index: number;
+  activity: ActivityDraft;
+  autoFocus: boolean;
+  onChange: (activity: ActivityDraft) => void;
+  onRemove: () => void;
+}
+
+function ActivityRow({ index, activity, showsPostLink, errors, getWarnings, autoFocus, onChange, onRemove }: ActivityRowProps) {
+  const rowId = useId();
+  const warningId = `${rowId}-canh-bao`;
+  const field = (name: "name" | "heldOn" | "postUrl") => {
+    const id = `${rowId}-${name}`;
+    const error = errors[`activities.${index}.${name}`];
+    return {
+      error,
+      errorId: `${id}-loi`,
+      input: {
+        id,
+        value: activity[name],
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": `${id}-loi ${warningId}`,
+        onChange: (event: React.ChangeEvent<HTMLInputElement>) => onChange({ ...activity, [name]: event.target.value }),
+      },
+    };
+  };
+  const [name, heldOn, postUrl] = [field("name"), field("heldOn"), field("postUrl")];
+
+  return (
+    <li className="rounded-xl border p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-sm font-semibold text-muted-foreground">Hoạt động {index + 1}</p>
+        <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
+          Xóa<span className="sr-only"> hoạt động {index + 1}</span>
+        </Button>
+      </div>
+      <Field>
+        <FieldLabel htmlFor={name.input.id}>Tên hoạt động</FieldLabel>
+        <Input {...name.input} autoComplete="off" autoFocus={autoFocus} />
+        <FieldError id={name.errorId}>{name.error}</FieldError>
+      </Field>
+      <div className="mt-4 grid items-start gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor={heldOn.input.id}>Ngày tổ chức</FieldLabel>
+          <Input {...heldOn.input} type="date" />
+          <FieldError id={heldOn.errorId}>{heldOn.error}</FieldError>
+        </Field>
+        {showsPostLink && (
+          <Field>
+            <FieldLabel htmlFor={postUrl.input.id}>Link bài đăng trên fanpage</FieldLabel>
+            <Input {...postUrl.input} inputMode="url" placeholder="https://…" autoComplete="off" />
+            <FieldError id={postUrl.errorId}>{postUrl.error}</FieldError>
+          </Field>
+        )}
+      </div>
+      <div id={warningId} aria-live="polite">
+        {getWarnings(activity).map((warning) => (
+          <p key={warning} className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
+            {warning}
+          </p>
+        ))}
+      </div>
+    </li>
+  );
+}
