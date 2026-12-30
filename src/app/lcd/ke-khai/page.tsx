@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PendingScreen } from "@/components/layout/pending-screen";
+import { DeclarationScreen } from "@/modules/submissions";
 
-export const metadata: Metadata = { title: "Kê khai điều kiện" };
+export const metadata: Metadata = { title: "Kê khai hoạt động" };
 
-export default function DeclareConditionPage() {
+export default function DeclareConditionPage({ searchParams }: PageProps<"/lcd/ke-khai">) {
   return (
-    <>
-      <PageHeader title="Kê khai điều kiện" />
-      <PendingScreen />
-    </>
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải điều kiện…</p>}>
+      <DeclarationScreen conditionCode={searchParams.then((query) => query["dieu-kien"])} />
+    </Suspense>
   );
 }

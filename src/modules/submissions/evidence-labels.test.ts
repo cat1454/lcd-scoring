@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { getEvidenceLabel } from "./evidence-labels";
+// Module criteria kéo theo next-auth, Vitest không nạp được; ở đây chỉ cần danh mục.
+vi.mock("@/modules/criteria", () => ({ EVIDENCE_TYPES: { summary_report: "Báo cáo tổng kết" } }));
+
+const { getEvidenceLabel } = await import("./evidence-labels");
 
 describe("getEvidenceLabel", () => {
   it("mã có trong danh mục thì trả về tên hiện trên màn hình", () => {
     expect(getEvidenceLabel("summary_report")).toBe("Báo cáo tổng kết");
-    expect(getEvidenceLabel("fanpage_link")).toBe("Link bài đăng trên fanpage");
   });
 
   it("mã ngoài danh mục thì vẫn hiện kèm mã, không để trống", () => {

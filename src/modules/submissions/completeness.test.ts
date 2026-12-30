@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   countProgress,
+  findCondition,
   findCriterion,
   getDeclarationState,
   listConditions,
@@ -31,6 +32,7 @@ function condition(overrides: Partial<Condition> = {}, entry: Partial<ConditionE
     maxPoints: 3,
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan", "summary_report"],
+    countsActivityOnce: true,
     entry: { links: [], activities: [], ...entry },
     ...overrides,
   };
@@ -101,6 +103,44 @@ describe("getDeclarationState với link có nhiều loại minh chứng", () =>
   });
 });
 
+describe("getDeclarationState với link bài đăng hoặc hình ảnh", () => {
+  const eitherOne: Partial<Condition> = { requiredEvidence: ["approved_plan", "link_or_photo"] };
+  const photo: EvidenceLink = { evidenceNames: ["link_or_photo"], url: "https://drive.google.com/photo" };
+
+  it("chỉ có link bài đăng của hoạt động là đủ", () => {
+    expect(getDeclarationState(condition(eitherOne, { links: [PLAN], activities: [POSTED] }))).toEqual({
+      status: "complete",
+      basis: "links",
+      count: 2,
+    });
+  });
+
+  it("chỉ có ảnh trên Drive là đủ", () => {
+    expect(getDeclarationState(condition(eitherOne, { links: [PLAN, photo], activities: [ACTIVITY] }))).toEqual({
+      status: "complete",
+      basis: "links",
+      count: 2,
+    });
+  });
+
+  it("không có cả hai thì còn thiếu", () => {
+    expect(getDeclarationState(condition(eitherOne, { links: [PLAN], activities: [ACTIVITY] }))).toEqual({
+      status: "partial",
+      missingEvidence: ["link_or_photo"],
+    });
+  });
+
+  it("link bài đăng không thay được minh chứng khác, ảnh trên Drive không thay được link fanpage", () => {
+    expect(getDeclarationState(condition(eitherOne, { activities: [POSTED] }))).toEqual({
+      status: "partial",
+      missingEvidence: ["approved_plan"],
+    });
+    expect(getDeclarationState(condition({ requiredEvidence: ["fanpage_link"] }, { links: [photo] }))).toEqual({
+      status: "missing",
+    });
+  });
+});
+
 describe("getDeclarationState với điều kiện có nhiều hình thức", () => {
   it("chưa chọn hình thức, hoặc hình thức không còn trong cấu hình, là chưa có", () => {
     const withModes: Partial<Condition> = { requiredEvidence: [], modes: MODES };
@@ -162,5 +202,17 @@ describe("tiêu chí", () => {
       expect(findCriterion([first, second], code)).toBe(first);
     }
     expect(findCriterion([], "TC1")).toBeUndefined();
+  });
+
+  it("tìm điều kiện theo mã, kèm tiêu chí và nội dung chứa nó; mã sai thì không có", () => {
+    const target = condition({ code: "TC2.ND1.4" });
+    const holder = criterion("TC2", [condition(), target]);
+    const located = findCondition([first, holder], "TC2.ND1.4");
+    expect(located?.condition).toBe(target);
+    expect(located?.criterion).toBe(holder);
+    expect(located?.section).toBe(holder.sections[0]);
+    for (const code of [undefined, "", "TC9.ND1.1", ["TC2.ND1.4", "TC2.ND1.4"]]) {
+      expect(findCondition([first, holder], code)).toBeUndefined();
+    }
   });
 });

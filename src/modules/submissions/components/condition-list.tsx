@@ -1,12 +1,12 @@
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 
-import { type DeclarationState, getDeclarationState, listConditions, sumMaxPoints } from "../completeness";
+import { getDeclarationState, listConditions, sumMaxPoints } from "../completeness";
 import { getEvidenceLabel } from "../evidence-labels";
 import type { Condition, Criterion } from "../types";
+import { DeclarationBadge } from "./declaration-badge";
 
 export function ConditionList({ criterion }: { criterion: Criterion }) {
   const conditions = listConditions(criterion);
@@ -61,30 +61,6 @@ function ConditionRow({ condition }: { condition: Condition }) {
       )}
     </li>
   );
-}
-
-function DeclarationBadge({ state }: { state: DeclarationState }) {
-  switch (state.status) {
-    case "school_scored":
-      return <StatusBadge tone="neutral">Đoàn trường tự chấm</StatusBadge>;
-    case "missing":
-      return <StatusBadge tone="warning">Chưa có</StatusBadge>;
-    case "partial":
-      return <StatusBadge tone="warning">Còn thiếu</StatusBadge>;
-    case "complete":
-      return <StatusBadge tone="success">Đã có · {describeComplete(state)}</StatusBadge>;
-  }
-}
-
-function describeComplete(state: Extract<DeclarationState, { status: "complete" }>): string {
-  switch (state.basis) {
-    case "links":
-      return `${state.count} link`;
-    case "activities":
-      return `${state.count} hoạt động`;
-    case "no_evidence_needed":
-      return "không cần minh chứng";
-  }
 }
 
 function DeclareLink({ condition, isNew }: { condition: Condition; isNew: boolean }) {
