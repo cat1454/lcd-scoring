@@ -2,9 +2,8 @@
 
 import { AccessError, requireUser } from "@/modules/auth";
 
-import { findCondition, listConditions } from "./completeness";
 import { parseDeclaration, validateDeclaration } from "./declaration";
-import { getCriteriaWithEntries } from "./queries";
+import { getAllItems } from "./queries";
 import { checkSelfScoring, parseSelfScoring } from "./self-scoring";
 
 export type CheckResult = { ok: true } | { ok: false; error: string };
@@ -31,7 +30,7 @@ async function checkAsLcd(subject: string, findError: () => Promise<string | und
  */
 export async function checkDeclarationAction(conditionCode: string, input: unknown): Promise<CheckResult> {
   return checkAsLcd("bản kê khai", async () => {
-    const condition = findCondition(await getCriteriaWithEntries(), conditionCode)?.condition;
+    const condition = (await getAllItems()).find(({ code }) => code === conditionCode);
     if (!condition?.requiresDeclaration) {
       return "Liên chi đoàn không kê khai điều kiện này. Quay lại danh sách rồi thử lại.";
     }
@@ -49,6 +48,6 @@ export async function checkSelfScoringAction(input: unknown): Promise<CheckResul
   return checkAsLcd("điểm tự chấm", async () => {
     const selfScoring = parseSelfScoring(input);
     if (!selfScoring) return MALFORMED_INPUT;
-    return checkSelfScoring((await getCriteriaWithEntries()).flatMap(listConditions), selfScoring);
+    return checkSelfScoring(await getAllItems(), selfScoring);
   });
 }

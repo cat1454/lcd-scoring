@@ -67,6 +67,18 @@ export function countProgress(conditions: Condition[]): Progress {
   return { completed: completed.length, total: declared.length };
 }
 
+/** Mục thưởng chỉ khai khi có thành tích, nên chưa khai gì không phải là thiếu. */
+export function isUnclaimedBonus({ kind, requiresDeclaration, entry }: Condition): boolean {
+  return kind === "bonus" && requiresDeclaration && entry.links.length === 0 && entry.activities.length === 0;
+}
+
+/** Mục thưởng đã bắt đầu khai nhưng chưa đủ minh chứng, nên đang tính 0 điểm. */
+export function countIncompleteBonus(items: Condition[]): number {
+  return items.filter(
+    (item) => item.requiresDeclaration && !isUnclaimedBonus(item) && getDeclarationState(item).status !== "complete",
+  ).length;
+}
+
 export function listConditions(criterion: Criterion): Condition[] {
   return criterion.sections.flatMap((section) => section.conditions);
 }

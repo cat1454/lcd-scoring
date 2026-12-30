@@ -4,9 +4,11 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 
-import { getDeclarationState } from "../completeness";
+import { getDeclarationState, isUnclaimedBonus } from "../completeness";
+import { getItemHeading, getItemLabel } from "../item-label";
 import { isScorable } from "../self-scoring";
 import type { Condition } from "../types";
 import { DeclarationBadge } from "./declaration-badge";
@@ -20,23 +22,27 @@ interface ConditionScoreRowProps {
 
 export function ConditionScoreRow({ condition, score, error, onScoreChange }: ConditionScoreRowProps) {
   const canScore = isScorable(condition);
-  const { number, title, maxPoints, requiresDeclaration, scoringRuleText } = condition;
+  const state = getDeclarationState(condition);
+  const isUnclaimed = isUnclaimedBonus(condition);
+  const { title, maxPoints, requiresDeclaration, scoringRuleText } = condition;
 
   return (
     <li className="flex items-start gap-6 rounded-xl border bg-background px-5 py-3.5">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className="text-[0.8125rem] font-semibold text-muted-foreground">Điều kiện {number}</p>
-          <DeclarationBadge state={getDeclarationState(condition)} />
+          <p className="text-[0.8125rem] font-semibold text-muted-foreground">{getItemHeading(condition)}</p>
+          {isUnclaimed ? <StatusBadge tone="neutral">Chưa kê khai</StatusBadge> : <DeclarationBadge state={state} />}
+          {/* Điều kiện sửa ở màn Bộ tiêu chí; mục thưởng không có ở đó nên mở từ đây. */}
+          {canScore && condition.kind === "bonus" && <DeclareLink condition={condition} text="Sửa" />}
         </div>
         <p className="mt-1">{title}</p>
         {canScore && scoringRuleText && (
           <p className="mt-2 whitespace-pre-line text-muted-foreground">{scoringRuleText}</p>
         )}
-        {requiresDeclaration && !canScore && <LockedNote condition={condition} />}
+        {requiresDeclaration && !canScore && <LockedNote condition={condition} isUnclaimed={isUnclaimed} />}
       </div>
       {canScore ? (
-        <ScoreField number={number} maxPoints={maxPoints} score={score} error={error} onScoreChange={onScoreChange} />
+        <ScoreField label={getItemLabel(condition)} maxPoints={maxPoints} score={score} error={error} onScoreChange={onScoreChange} />
       ) : (
         <p className="shrink-0 text-muted-foreground">
           {requiresDeclaration ? (
@@ -53,33 +59,40 @@ export function ConditionScoreRow({ condition, score, error, onScoreChange }: Co
 }
 
 /** Thiếu minh chứng thì khóa ở 0 điểm, bổ sung ở màn Kê khai. */
-function LockedNote({ condition }: { condition: Condition }) {
+function LockedNote({ condition, isUnclaimed }: { condition: Condition; isUnclaimed: boolean }) {
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-2 text-warning">
-      Chưa đủ minh chứng nên tính 0 điểm.
-      <Link
-        href={{ pathname: "/lcd/ke-khai", query: { "dieu-kien": condition.code } }}
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-primary")}
-      >
-        Kê khai<span className="sr-only"> điều kiện {condition.number}</span>
-      </Link>
+    <p className={cn("mt-2 flex flex-wrap items-center gap-x-2", isUnclaimed ? "text-muted-foreground" : "text-warning")}>
+      {isUnclaimed ? "Có thành tích thì kê khai để tính điểm." : "Chưa đủ minh chứng nên tính 0 điểm."}
+      <DeclareLink condition={condition} text="Kê khai" />
     </p>
   );
 }
 
+function DeclareLink({ condition, text }: { condition: Condition; text: string }) {
+  return (
+    <Link
+      href={{ pathname: "/lcd/ke-khai", query: { "dieu-kien": condition.code } }}
+      className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-primary")}
+    >
+      {text}
+      <span className="sr-only"> {getItemLabel(condition)}</span>
+    </Link>
+  );
+}
+
 interface ScoreFieldProps extends Omit<ConditionScoreRowProps, "condition"> {
-  number: string;
+  label: string;
   maxPoints: number;
 }
 
-function ScoreField({ number, maxPoints, score, error, onScoreChange }: ScoreFieldProps) {
+function ScoreField({ label, maxPoints, score, error, onScoreChange }: ScoreFieldProps) {
   const inputId = useId();
   const errorId = useId();
   return (
     <div className="w-40 shrink-0">
       <div className="flex items-center justify-end gap-2">
         <label htmlFor={inputId} className="sr-only">
-          Điểm tự chấm điều kiện {number}, tối đa {maxPoints}
+          Điểm tự chấm {label}, tối đa {maxPoints}
         </label>
         <Input
           id={inputId}

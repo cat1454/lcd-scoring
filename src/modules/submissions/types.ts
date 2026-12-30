@@ -37,9 +37,11 @@ export interface ConditionEntry {
   selfScore?: number;
 }
 
+/** Điều kiện của bộ tiêu chí hoặc mục thưởng; hai loại kê khai và tự chấm giống nhau. */
 export interface Condition {
   code: string;
-  /** Số hiện trên màn hình, ví dụ "3.1". */
+  kind: "condition" | "bonus";
+  /** Số hiện trên màn hình, ví dụ "3.1"; mục thưởng là số thứ tự. */
   number: string;
   title: string;
   maxPoints: number;
@@ -72,6 +74,13 @@ export interface Criterion {
   number: number;
   title: string;
   sections: CriterionSection[];
+}
+
+/** Phần điểm thưởng, nằm ngoài cây tiêu chí. */
+export interface BonusGroup {
+  items: Condition[];
+  /** Trần điểm thưởng chung (Q2). */
+  cap: number;
 }
 
 /** Khoảng ngày tính hoạt động của kỳ, tính cả hai đầu. */

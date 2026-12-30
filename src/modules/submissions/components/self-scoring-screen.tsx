@@ -1,12 +1,13 @@
 import { requirePageUser } from "@/modules/auth";
 
-import { getCriteriaWithEntries } from "../queries";
+import { getBonusWithEntries, getCriteriaWithEntries } from "../queries";
+import { toScoreGroups } from "../score-groups";
 import { SelfScoringForm } from "./self-scoring-form";
 
 /** Màn tự chấm và gửi (wireframe 11). Đặt trong Suspense vì phải chờ phiên đăng nhập. */
 export async function SelfScoringScreen() {
   await requirePageUser("lcd");
-  const criteria = await getCriteriaWithEntries();
+  const [criteria, bonus] = await Promise.all([getCriteriaWithEntries(), getBonusWithEntries()]);
 
   if (criteria.length === 0) {
     return (
@@ -15,5 +16,5 @@ export async function SelfScoringScreen() {
       </p>
     );
   }
-  return <SelfScoringForm criteria={criteria} />;
+  return <SelfScoringForm groups={toScoreGroups(criteria, bonus)} />;
 }

@@ -126,8 +126,8 @@ function ActivityRow({ index, activity, shared, errors, onChange, ...props }: Ac
       </div>
       {shared && (
         <p id={sharedId} className="mb-3 text-sm text-muted-foreground">
-          Dùng chung với điều kiện {shared.conditionNumbers.join(", ")} nên không sửa ở đây. Muốn sửa, xóa dòng này rồi
-          sửa ở điều kiện {shared.conditionNumbers.join(", ")}.
+          Dùng chung với {shared.itemLabels.join(", ")} nên không sửa ở đây. Muốn sửa, xóa dòng này rồi sửa ở{" "}
+          {shared.itemLabels.join(", ")}.
         </p>
       )}
       <Field>

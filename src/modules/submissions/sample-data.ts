@@ -58,13 +58,14 @@ const activity = (id: string, name: string, heldOn: string, hasPost = false): Ac
 });
 
 type SampleCondition = Pick<Condition, "title" | "maxPoints"> &
-  Partial<Omit<Condition, "code" | "number" | "title" | "maxPoints" | "entry">> & {
+  Partial<Omit<Condition, "code" | "kind" | "number" | "title" | "maxPoints" | "entry">> & {
     entry?: Partial<ConditionEntry>;
   };
 
 function condition(code: string, { entry, ...rest }: SampleCondition): Condition {
   return {
     code,
+    kind: "condition",
     number: code.split(".ND")[1],
     requiresDeclaration: true,
     requiredEvidence: [],

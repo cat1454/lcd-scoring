@@ -1,0 +1,64 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import type { ScoreGroup } from "../score-groups";
+import type { Condition, EvidenceLink } from "../types";
+import { ConditionScoreRow } from "./condition-score-row";
+import { ScoreSummary } from "./score-summary";
+
+const PLAN: EvidenceLink = { evidenceNames: ["approved_plan"], url: "https://drive.google.com/plan" };
+const REPORT: EvidenceLink = { evidenceNames: ["summary_report"], url: "https://drive.google.com/report" };
+
+function bonus(links: EvidenceLink[], overrides: Partial<Condition> = {}): Condition {
+  return {
+    code: "DT2",
+    kind: "bonus",
+    number: "2",
+    title: "Mục thưởng mẫu",
+    maxPoints: 21,
+    requiresDeclaration: true,
+    requiredEvidence: ["approved_plan", "summary_report"],
+    countsActivityOnce: true,
+    entry: { links, activities: [] },
+    ...overrides,
+  };
+}
+
+describe("dòng nhập điểm", () => {
+  const render = (condition: Condition) =>
+    renderToStaticMarkup(createElement(ConditionScoreRow, { condition, score: "", onScoreChange: () => {} }));
+
+  it("mục thưởng đủ minh chứng vẫn mở lại được để sửa", () => {
+    const html = render(bonus([PLAN, REPORT]));
+    expect(html).toContain('href="/lcd/ke-khai?dieu-kien=DT2"');
+    expect(html).toContain("Sửa");
+  });
+
+  it("mục thưởng khai dở thì báo thiếu, chưa khai thì không", () => {
+    expect(render(bonus([PLAN]))).toContain("Chưa đủ minh chứng nên tính 0 điểm.");
+    expect(render(bonus([]))).toContain("Có thành tích thì kê khai để tính điểm.");
+  });
+
+  it("mục Đoàn trường tự nhập thì không có đường dẫn kê khai", () => {
+    expect(render(bonus([], { requiresDeclaration: false, requiredEvidence: [] }))).not.toContain("/lcd/ke-khai");
+  });
+});
+
+describe("khung tổng", () => {
+  const render = (items: Condition[]) => {
+    const groups: ScoreGroup[] = [{ code: "DT", heading: "Điểm thưởng", items, cap: 168 }];
+    const noop = () => {};
+    return renderToStaticMarkup(
+      createElement(ScoreSummary, {
+        groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
+        isPending: false, result: undefined, onConfirmChange: noop, onSubmit: noop,
+      }),
+    );
+  };
+
+  it("nhắc số mục thưởng khai dở, bỏ qua mục chưa khai", () => {
+    expect(render([bonus([PLAN]), bonus([], { code: "DT5" })])).toContain("1 mục thưởng kê khai chưa đủ minh chứng");
+    expect(render([bonus([PLAN, REPORT]), bonus([], { code: "DT5" })])).not.toContain("kê khai chưa đủ minh chứng");
+  });
+});

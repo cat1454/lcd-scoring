@@ -21,6 +21,7 @@ const EVENT: Condition = {
   number: "3.3",
   title: "Điều kiện mẫu",
   maxPoints: 3,
+  kind: "condition",
   requiresDeclaration: true,
   requiredEvidence: ["approved_plan", "summary_report", "fanpage_link"],
   countsActivityOnce: true,

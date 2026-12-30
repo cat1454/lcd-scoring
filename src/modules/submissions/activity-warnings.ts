@@ -1,28 +1,32 @@
-import { listConditions } from "./completeness";
-import type { Activity, ActivityPeriod, Condition, Criterion } from "./types";
+import { getItemLabel } from "./item-label";
+import type { Activity, ActivityPeriod, Condition } from "./types";
 
-/** Một hoạt động đang gắn với một điều kiện. */
+/** Một hoạt động đang gắn với một điều kiện hoặc mục thưởng. */
 export interface ActivityUsage {
   activity: Activity;
-  conditionNumber: string;
+  /** Nơi đang gắn, ví dụ "điều kiện 3.1". */
+  itemLabel: string;
   countsActivityOnce: boolean;
 }
 
 type ActivityInput = Pick<Activity, "id" | "name" | "heldOn">;
 
-/** Hoạt động LCĐ đã khai ở các điều kiện khác điều kiện đang mở. */
-export function listActivityUsages(criteria: Criterion[], currentCode: string): ActivityUsage[] {
-  return criteria
-    .flatMap(listConditions)
+/** Hoạt động LCĐ đã khai ở các điều kiện, mục thưởng khác mục đang mở. */
+export function listActivityUsages(items: Condition[], currentCode: string): ActivityUsage[] {
+  return items
     .filter(({ code }) => code !== currentCode)
-    .flatMap(({ entry, number, countsActivityOnce }) =>
-      entry.activities.map((activity) => ({ activity, conditionNumber: number, countsActivityOnce })),
+    .flatMap((item) =>
+      item.entry.activities.map((activity) => ({
+        activity,
+        itemLabel: getItemLabel(item),
+        countsActivityOnce: item.countsActivityOnce,
+      })),
     );
 }
 
 /** Hoạt động lấy từ điều kiện khác, nên không sửa được ở điều kiện đang mở. */
 export interface SharedActivity {
-  conditionNumbers: string[];
+  itemLabels: string[];
   /** Chưa có link bài đăng thì vẫn được bổ sung ở điều kiện đang mở. */
   hasPost: boolean;
 }
@@ -31,7 +35,7 @@ export function getSharedActivity(id: string, usages: ActivityUsage[]): SharedAc
   const shared = usages.filter(({ activity }) => activity.id === id);
   if (shared.length === 0) return undefined;
   return {
-    conditionNumbers: shared.map(({ conditionNumber }) => conditionNumber),
+    itemLabels: shared.map(({ itemLabel }) => itemLabel),
     hasPost: shared.some(({ activity }) => activity.postUrl),
   };
 }
@@ -64,11 +68,11 @@ export function getActivityWarnings(
 
 function checkDoubleCount(condition: Condition, activity: ActivityInput, usages: ActivityUsage[]): string | undefined {
   if (!condition.countsActivityOnce) return undefined;
-  const numbers = usages
+  const labels = usages
     .filter((usage) => usage.countsActivityOnce && isSameActivity(usage.activity, activity))
-    .map(({ conditionNumber }) => conditionNumber);
-  if (numbers.length === 0) return undefined;
-  return `Hoạt động này đang gắn với điều kiện ${numbers.join(", ")}. Mỗi hoạt động chỉ được tính cho một điều kiện.`;
+    .map(({ itemLabel }) => itemLabel);
+  if (labels.length === 0) return undefined;
+  return `Hoạt động này đang gắn với ${labels.join(", ")}. Mỗi hoạt động chỉ được tính một lần.`;
 }
 
 function checkHeldOn(condition: Condition, heldOn: string, period: ActivityPeriod): string | undefined {
@@ -77,5 +81,5 @@ function checkHeldOn(condition: Condition, heldOn: string, period: ActivityPerio
   // Dạng yyyy-mm-dd nên so theo chữ cũng là so theo ngày.
   if (startsOn <= heldOn && heldOn <= endsOn) return undefined;
   const range = `${formatDate(startsOn)} đến ${formatDate(endsOn)}`;
-  return `Ngày tổ chức nằm ngoài thời gian tính cho điều kiện này: ${range}. Hoạt động có thể không được tính.`;
+  return `Ngày tổ chức nằm ngoài thời gian tính cho ${getItemLabel(condition)}: ${range}. Hoạt động có thể không được tính.`;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getActivityWarnings, getSharedActivity, listActivityUsages } from "./activity-warnings";
-import type { Condition, Criterion } from "./types";
+import type { Condition } from "./types";
 
 const PERIOD = { startsOn: "2026-09-01", endsOn: "2027-07-31" };
 const RUN = { id: "a1", name: "Giải chạy", heldOn: "2026-11-15" };
@@ -12,6 +12,7 @@ function condition(number: string, overrides: Partial<Condition> = {}): Conditio
     number,
     title: "Điều kiện mẫu",
     maxPoints: 3,
+    kind: "condition",
     requiresDeclaration: true,
     requiredEvidence: ["fanpage_link"],
     countsActivityOnce: true,
@@ -21,11 +22,7 @@ function condition(number: string, overrides: Partial<Condition> = {}): Conditio
 }
 
 function usagesFor(current: Condition, others: Condition[]) {
-  const conditions = [current, ...others];
-  const criteria: Criterion[] = [
-    { code: "TC1", number: 1, title: "", sections: [{ code: "TC1.ND1", number: 1, title: "", conditions }] },
-  ];
-  return listActivityUsages(criteria, current.code);
+  return listActivityUsages([current, ...others], current.code);
 }
 
 const withRun = (number: string, overrides: Partial<Condition> = {}) =>
@@ -37,7 +34,7 @@ describe("cảnh báo một hoạt động gắn hai điều kiện", () => {
 
   it("nêu rõ hoạt động đang gắn ở những điều kiện nào", () => {
     const [warning, ...rest] = getActivityWarnings(current, RUN, usages, PERIOD);
-    expect(warning).toContain("11.1, 11.2");
+    expect(warning).toContain("điều kiện 11.1, điều kiện 11.2");
     expect(rest).toEqual([]);
   });
 
@@ -51,6 +48,21 @@ describe("cảnh báo một hoạt động gắn hai điều kiện", () => {
     const decomposed = { id: "new-1", name: RUN.name.normalize("NFD"), heldOn: RUN.heldOn };
     expect(decomposed.name).not.toBe(RUN.name.normalize("NFC"));
     expect(getActivityWarnings(current, decomposed, usages, PERIOD)).toHaveLength(1);
+  });
+
+  it("mục thưởng tổ chức hoạt động cũng bị tính trùng với điều kiện, cảnh báo ở cả hai phía", () => {
+    const innovation = withRun("2", { code: "DT2", kind: "bonus" });
+    expect(getActivityWarnings(current, RUN, usagesFor(current, [innovation]), PERIOD)).toEqual([
+      expect.stringContaining("mục thưởng 2"),
+    ]);
+    expect(getActivityWarnings(innovation, RUN, usagesFor(innovation, [withRun("3.1")]), PERIOD)).toEqual([
+      expect.stringContaining("điều kiện 3.1"),
+    ]);
+  });
+
+  it("mục thưởng ghi nhận kết quả thì không cảnh báo", () => {
+    const award = withRun("7", { code: "DT7", kind: "bonus", countsActivityOnce: false });
+    expect(getActivityWarnings(award, RUN, usagesFor(award, [withRun("3.1")]), PERIOD)).toEqual([]);
   });
 
   it("không so với chính điều kiện đang mở", () => {
@@ -78,7 +90,7 @@ describe("getSharedActivity", () => {
 
   it("nêu mọi điều kiện đang dùng chung, kể cả mục được tính độc lập", () => {
     const usages = usagesFor(current, [withRun("11.1"), withRun("14.6", { countsActivityOnce: false })]);
-    expect(getSharedActivity(RUN.id, usages)).toEqual({ conditionNumbers: ["11.1", "14.6"], hasPost: false });
+    expect(getSharedActivity(RUN.id, usages)).toEqual({ itemLabels: ["điều kiện 11.1", "điều kiện 14.6"], hasPost: false });
   });
 
   it("cho biết hoạt động gốc đã có link bài đăng", () => {
