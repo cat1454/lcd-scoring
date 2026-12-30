@@ -122,8 +122,8 @@ export function toEntry(condition: Condition, draft: DeclarationDraft): Conditio
   return { participationMode, activities, links };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
-const isText = (value: unknown): value is string => typeof value === "string";
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+export const isText = (value: unknown): value is string => typeof value === "string";
 
 function parseActivity(value: unknown): ActivityDraft | null {
   if (!isRecord(value)) return null;
