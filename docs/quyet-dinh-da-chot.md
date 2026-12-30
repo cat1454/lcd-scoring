@@ -22,7 +22,7 @@ Danh sách này gom các quyết định nhóm đã chốt cho hệ thống ch�
 | Luồng hồ sơ | LCĐ nộp → Đoàn trường chấm và ghi phản hồi → LCĐ bổ sung, nộp lại → Đoàn trường duyệt, khóa |
 | Lịch sử | Lưu bộ tiêu chí, điểm và xếp loại theo từng năm học |
 | Nơi chạy giai đoạn đầu | Máy Ubuntu có IP công khai của dự án UD_NEXUS, bằng Docker Compose gồm ứng dụng và PostgreSQL, tách thư mục, cổng và CSDL riêng |
-| Tên miền | Tên miền phụ do trường cấp |
+| Tên miền | Tên miền phụ do trường cấp. Bản chạy thử tạm dùng `lcd.danangtoiiu.live` qua Cloudflare Tunnel (30/12/2026) |
 | Tài khoản dịch vụ | Tạo bằng email chung của Đoàn trường |
 | Ưu tiên trước mắt | Chạy được và chấm được |
 
