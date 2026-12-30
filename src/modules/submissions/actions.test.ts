@@ -7,7 +7,10 @@ class AccessError extends Error {}
 vi.mock("@/modules/auth", () => ({ AccessError, requireUser }));
 vi.mock("@/prisma/db", () => ({ db: {} }));
 
-const { checkDeclarationAction } = await import("./actions");
+const { checkDeclarationAction, checkSelfScoringAction } = await import("./actions");
+const { listConditions } = await import("./completeness");
+const { SAMPLE_CRITERIA } = await import("./sample-data");
+const { isScorable } = await import("./self-scoring");
 
 const EMPTY = { activities: [], links: [] };
 const PLAN = { url: "https://drive.google.com/file/d/ke-hoach/view", evidenceNames: ["approved_plan"] };
@@ -50,5 +53,32 @@ describe("checkDeclarationAction", () => {
     expect(result).toEqual({ ok: false, error: "Hệ thống đang gặp lỗi. Thử lại sau ít phút." });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
+  });
+});
+
+describe("checkSelfScoringAction", () => {
+  const scorable = SAMPLE_CRITERIA.flatMap(listConditions).filter(isScorable);
+  const scores = Object.fromEntries(scorable.map(({ code, maxPoints }) => [code, String(maxPoints)]));
+
+  beforeEach(() => {
+    requireUser.mockReset().mockResolvedValue({ role: "lcd", unitId: "khoa-a" });
+  });
+
+  it("nhận điểm đúng bằng trần khi đã xác nhận", async () => {
+    expect(await checkSelfScoringAction({ scores, boardConfirmed: true })).toEqual({ ok: true });
+    expect(requireUser).toHaveBeenCalledWith("lcd");
+  });
+
+  it("không có quyền thì từ chối trước khi xét dữ liệu", async () => {
+    requireUser.mockRejectedValue(new AccessError("Bạn chưa đăng nhập."));
+    expect(await checkSelfScoringAction(null)).toEqual({ ok: false, error: "Bạn chưa đăng nhập." });
+  });
+
+  it.each([
+    ["điểm vượt trần", { scores: { ...scores, "TC1.ND1.1": "6" }, boardConfirmed: true }, /Vượt điểm tối đa/],
+    ["khi chưa xác nhận", { scores, boardConfirmed: false }, /xác nhận Ban Chấp hành/],
+    ["dữ liệu sai dạng", { scores }, /không đúng dạng/],
+  ])("từ chối %s, dù trình duyệt đã bỏ qua bước kiểm tra", async (_case, input, error) => {
+    expect(await checkSelfScoringAction(input)).toEqual({ ok: false, error: expect.stringMatching(error) });
   });
 });

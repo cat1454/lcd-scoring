@@ -33,6 +33,8 @@ export interface ConditionEntry {
   participationMode?: string;
   links: EvidenceLink[];
   activities: Activity[];
+  /** Điểm tự chấm; chưa có là chưa nhập, khác với 0 điểm. */
+  selfScore?: number;
 }
 
 export interface Condition {

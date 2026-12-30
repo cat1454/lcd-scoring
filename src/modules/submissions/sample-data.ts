@@ -95,6 +95,7 @@ export const SAMPLE_CRITERIA: Criterion[] = [
             scoringRuleText: "- Đủ từ 05 bài: 5 điểm.\n- Từ 02 đến 04 bài: 2 điểm.\n- Dưới 02 bài: 0 điểm",
             requiredEvidence: ["fanpage_link"],
             entry: {
+              selfScore: 5,
               activities: ["2026-09-14", "2026-09-28", "2026-10-12", "2026-11-02", "2026-11-23"].map(
                 (heldOn, index) => activity(`bai-${index + 1}`, `Gương người tốt số ${index + 1}`, heldOn, true),
               ),
@@ -115,7 +116,7 @@ export const SAMPLE_CRITERIA: Criterion[] = [
             evidenceRequirement: "Đường link tổng hợp hình ảnh hoàn thành bài viết nộp về văn phòng Đoàn Trường đúng hạn.",
             scoringRuleText: "- Đạt 100%: 3 điểm.\n- Từ 70%: 2 điểm\n- Từ 50%: 1 điểm\n- Không đạt yêu cầu: 0 điểm",
             requiredEvidence: ["completion_summary"],
-            entry: { links: [driveLink("completion_summary", "nghi-quyet")] },
+            entry: { selfScore: 2, links: [driveLink("completion_summary", "nghi-quyet")] },
           }),
           condition("TC1.ND2.2", {
             title: "Chia sẻ tin, bài theo triển khai của Văn phòng Đoàn Trường",

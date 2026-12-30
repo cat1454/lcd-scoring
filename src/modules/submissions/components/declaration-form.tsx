@@ -9,7 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-import { checkDeclarationAction, type DeclarationResult } from "../actions";
+import { checkDeclarationAction, type CheckResult } from "../actions";
 import { type ActivityUsage, getActivityWarnings } from "../activity-warnings";
 import { getDeclarationState } from "../completeness";
 import { createBlankActivity, type DeclarationDraft, getDeclarationFields, toEntry, validateDeclaration } from "../declaration";
@@ -41,7 +41,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
   const [pendingUrl, setPendingUrl] = useState("");
   const [pendingError, setPendingError] = useState<string>();
   const [showsErrors, setShowsErrors] = useState(false);
-  const [checked, setChecked] = useState<{ draft: DeclarationDraft; result: DeclarationResult }>();
+  const [checked, setChecked] = useState<{ draft: DeclarationDraft; result: CheckResult }>();
   const [isPending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
 
@@ -81,7 +81,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
         setChecked({ draft, result: await checkDeclarationAction(condition.code, draft) });
       } catch (cause) {
         console.error(cause);
-        const error = "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.";
+        const error = "Chưa nhận được trả lời từ máy chủ. Kiểm tra mạng hoặc đăng nhập lại rồi thử lại.";
         setChecked({ draft, result: { ok: false, error } });
       }
     });
@@ -167,7 +167,7 @@ function createDraft(condition: Condition): DeclarationDraft {
   };
 }
 
-function ResultNotice({ result }: { result: DeclarationResult | undefined }) {
+function ResultNotice({ result }: { result: CheckResult | undefined }) {
   return (
     <div aria-live="polite">
       {result?.ok && (

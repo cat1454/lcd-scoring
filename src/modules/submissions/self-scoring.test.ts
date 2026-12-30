@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  checkScore,
+  checkSelfScoring,
+  createScoreDraft,
+  isScorable,
+  parseSelfScoring,
+  sumScores,
+  validateScores,
+} from "./self-scoring";
+import type { Condition, ConditionEntry } from "./types";
+
+const PLAN_LINK = { url: "https://drive.google.com/file/d/ke-hoach/view", evidenceNames: ["approved_plan"] };
+
+function makeCondition(number: string, changes: Partial<Condition> = {}, entry: Partial<ConditionEntry> = {}): Condition {
+  return {
+    code: `TC1.ND${number}`,
+    number,
+    title: `Điều kiện ${number}`,
+    maxPoints: 5,
+    requiresDeclaration: true,
+    requiredEvidence: ["approved_plan"],
+    countsActivityOnce: true,
+    ...changes,
+    entry: { links: [PLAN_LINK], activities: [], ...entry },
+  };
+}
+
+const ready = makeCondition("1.1");
+const readyToo = makeCondition("1.2", { maxPoints: 3 });
+const noEvidence = makeCondition("1.3", {}, { links: [] });
+const partial = makeCondition("1.4", { requiredEvidence: ["approved_plan", "summary_report"] });
+const schoolScored = makeCondition("1.5", { requiresDeclaration: false });
+const ALL = [ready, readyToo, noEvidence, partial, schoolScored];
+
+describe("isScorable", () => {
+  it.each([
+    ["đủ minh chứng", ready, true],
+    ["chưa có minh chứng", noEvidence, false],
+    ["mới có một phần minh chứng", partial, false],
+    ["Đoàn trường tự chấm", schoolScored, false],
+  ])("%s", (_case, condition, expected) => {
+    expect(isScorable(condition)).toBe(expected);
+  });
+
+  it("hình thức không cần minh chứng thì nhập điểm được", () => {
+    const modes = { participation: { evidence: [] } };
+    expect(isScorable(makeCondition("1.6", { modes }, { participationMode: "participation", links: [] }))).toBe(true);
+  });
+});
+
+describe("checkScore", () => {
+  it.each(["0", "3", "5", " 5 "])("nhận %j khi điểm tối đa là 5", (text) => {
+    expect(checkScore(text, 5)).toBeUndefined();
+  });
+
+  it.each(["", "  "])("ô trống %j là chưa nhập, không tự hiểu là 0", (text) => {
+    expect(checkScore(text, 5)).toBe("Chưa nhập điểm.");
+  });
+
+  it.each(["-1", "2.5", "2,5", "1e1", "abc", "+3", "NaN"])("từ chối %j vì không phải số nguyên từ 0", (text) => {
+    expect(checkScore(text, 5)).toBe("Điểm phải là số nguyên từ 0 đến 5.");
+  });
+
+  it.each(["6", "50", "999999999999999999999"])("từ chối %j vì vượt trần", (text) => {
+    expect(checkScore(text, 5)).toBe("Vượt điểm tối đa là 5.");
+  });
+});
+
+describe("createScoreDraft", () => {
+  it("lấy điểm đã có; điều kiện chưa nhập thì để trống", () => {
+    const scored = makeCondition("1.1", {}, { selfScore: 0 });
+    expect(createScoreDraft([scored, readyToo])).toEqual({ "TC1.ND1.1": "0", "TC1.ND1.2": "" });
+  });
+
+  it("bỏ điều kiện đang khóa, kể cả khi trước đó đã có điểm", () => {
+    const lostEvidence = makeCondition("1.3", {}, { links: [], selfScore: 4 });
+    expect(createScoreDraft([lostEvidence, partial, schoolScored])).toEqual({});
+  });
+});
+
+describe("sumScores", () => {
+  it("chỉ cộng điểm hợp lệ của điều kiện nhập được", () => {
+    const scores = { "TC1.ND1.1": "4", "TC1.ND1.2": "3", "TC1.ND1.3": "5", "TC1.ND1.4": "5", "TC1.ND1.5": "5" };
+    expect(sumScores(ALL, scores)).toBe(7);
+  });
+
+  it("ô trống và điểm vượt trần không được cộng", () => {
+    expect(sumScores(ALL, { "TC1.ND1.1": "6", "TC1.ND1.2": "" })).toBe(0);
+  });
+});
+
+describe("validateScores", () => {
+  it("báo lỗi theo mã điều kiện, không xét điều kiện đang khóa", () => {
+    expect(validateScores(ALL, { "TC1.ND1.1": "6" })).toEqual({
+      "TC1.ND1.1": "Vượt điểm tối đa là 5.",
+      "TC1.ND1.2": "Chưa nhập điểm.",
+    });
+  });
+});
+
+describe("checkSelfScoring", () => {
+  const scores = { "TC1.ND1.1": "5", "TC1.ND1.2": "0" };
+
+  it("còn điều kiện thiếu minh chứng vẫn gửi được", () => {
+    expect(checkSelfScoring(ALL, { scores, boardConfirmed: true })).toBeUndefined();
+  });
+
+  it("chưa xác nhận Ban Chấp hành đã họp xét thì không gửi được", () => {
+    expect(checkSelfScoring(ALL, { scores, boardConfirmed: false })).toMatch(/xác nhận Ban Chấp hành/);
+  });
+
+  it("nêu số điều kiện có điểm sai", () => {
+    const input = { scores: { ...scores, "TC1.ND1.2": "4" }, boardConfirmed: true };
+    expect(checkSelfScoring(ALL, input)).toBe("Điều kiện 1.2: Vượt điểm tối đa là 3.");
+  });
+
+  it.each([
+    ["thiếu minh chứng", "TC1.ND1.3"],
+    ["Đoàn trường tự chấm", "TC1.ND1.5"],
+    ["không có thật", "TC9.ND9.9"],
+  ])("từ chối điểm gửi cho điều kiện %s", (_case, code) => {
+    const input = { scores: { ...scores, [code]: "1" }, boardConfirmed: true };
+    expect(checkSelfScoring(ALL, input)).toMatch(/không khớp/);
+  });
+});
+
+describe("parseSelfScoring", () => {
+  it("đọc đúng dạng và bỏ trường lạ", () => {
+    const input = { scores: { a: "1" }, boardConfirmed: true };
+    expect(parseSelfScoring({ ...input, unitId: "khoa-b" })).toEqual(input);
+  });
+
+  it.each([
+    ["rỗng", null],
+    ["thiếu điểm", { boardConfirmed: true }],
+    ["điểm là mảng", { scores: ["1"], boardConfirmed: true }],
+    ["điểm không phải chữ", { scores: { a: 1 }, boardConfirmed: true }],
+    ["xác nhận không phải đúng hoặc sai", { scores: {}, boardConfirmed: "true" }],
+  ])("từ chối dữ liệu %s", (_case, input) => {
+    expect(parseSelfScoring(input)).toBeNull();
+  });
+});
