@@ -1,5 +1,6 @@
 import { getDeclarationState } from "./completeness";
 import { isRecord, isText } from "./declaration";
+import { getItemHeading } from "./item-label";
 import type { Condition } from "./types";
 
 /** Chữ trong ô điểm theo mã điều kiện; ô chưa nhập là chuỗi rỗng. */
@@ -59,7 +60,7 @@ export function checkSelfScoring(conditions: Condition[], { scores, boardConfirm
   }
   const errors = validateScores(conditions, scores);
   const invalid = conditions.find(({ code }) => code in errors);
-  if (invalid) return `Điều kiện ${invalid.number}: ${errors[invalid.code]}`;
+  if (invalid) return `${getItemHeading(invalid)}: ${errors[invalid.code]}`;
   return boardConfirmed ? undefined : BOARD_CONFIRMATION_ERROR;
 }
 

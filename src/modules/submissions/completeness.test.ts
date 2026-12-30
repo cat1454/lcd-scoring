@@ -30,6 +30,7 @@ function condition(overrides: Partial<Condition> = {}, entry: Partial<ConditionE
     number: "1.1",
     title: "Điều kiện mẫu",
     maxPoints: 3,
+    kind: "condition",
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan", "summary_report"],
     countsActivityOnce: true,

@@ -19,6 +19,7 @@ function makeCondition(number: string, changes: Partial<Condition> = {}, entry: 
     number,
     title: `Điều kiện ${number}`,
     maxPoints: 5,
+    kind: "condition",
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan"],
     countsActivityOnce: true,
@@ -114,6 +115,12 @@ describe("checkSelfScoring", () => {
   it("nêu số điều kiện có điểm sai", () => {
     const input = { scores: { ...scores, "TC1.ND1.2": "4" }, boardConfirmed: true };
     expect(checkSelfScoring(ALL, input)).toBe("Điều kiện 1.2: Vượt điểm tối đa là 3.");
+  });
+
+  it("gọi đúng tên mục thưởng khi điểm sai", () => {
+    const bonus = makeCondition("2", { code: "DT2", kind: "bonus", maxPoints: 21 });
+    const input = { scores: { DT2: "22" }, boardConfirmed: true };
+    expect(checkSelfScoring([bonus], input)).toBe("Mục thưởng 2: Vượt điểm tối đa là 21.");
   });
 
   it.each([

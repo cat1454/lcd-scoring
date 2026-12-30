@@ -4,15 +4,14 @@ import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 
 import { type CheckResult, checkSelfScoringAction } from "../actions";
-import { listConditions } from "../completeness";
+import type { ScoreGroup } from "../score-groups";
 import {
   BOARD_CONFIRMATION_ERROR,
   createScoreDraft,
   type SelfScoring,
   validateScores,
 } from "../self-scoring";
-import type { Criterion } from "../types";
-import { CriterionScoreTable } from "./criterion-score-table";
+import { ScoreGroupTable } from "./score-group-table";
 import { ScoreSummary } from "./score-summary";
 
 async function checkOnServer(draft: SelfScoring): Promise<CheckResult> {
@@ -24,10 +23,10 @@ async function checkOnServer(draft: SelfScoring): Promise<CheckResult> {
   }
 }
 
-export function SelfScoringForm({ criteria }: { criteria: Criterion[] }) {
-  const conditions = criteria.flatMap(listConditions);
+export function SelfScoringForm({ groups }: { groups: ScoreGroup[] }) {
+  const items = groups.flatMap((group) => group.items);
   const [draft, setDraft] = useState<SelfScoring>(() => ({
-    scores: createScoreDraft(conditions),
+    scores: createScoreDraft(items),
     boardConfirmed: false,
   }));
   const [openCodes, setOpenCodes] = useState<string[]>([]);
@@ -36,7 +35,7 @@ export function SelfScoringForm({ criteria }: { criteria: Criterion[] }) {
   const [isPending, startTransition] = useTransition();
   const container = useRef<HTMLDivElement>(null);
 
-  const errors = validateScores(conditions, draft.scores);
+  const errors = validateScores(items, draft.scores);
   // Kết quả chỉ đúng với bản đã gửi đi; sửa tiếp trong lúc chờ thì bỏ.
   const result = checked?.draft === draft ? checked.result : undefined;
 
@@ -44,10 +43,10 @@ export function SelfScoringForm({ criteria }: { criteria: Criterion[] }) {
     setOpenCodes(openCodes.includes(code) ? openCodes.filter((other) => other !== code) : [...openCodes, code]);
 
   const showErrors = () => {
-    const hasError = (criterion: Criterion) => listConditions(criterion).some(({ code }) => code in errors);
+    const hasError = (group: ScoreGroup) => group.items.some(({ code }) => code in errors);
     flushSync(() => {
       setShowsErrors(true);
-      setOpenCodes([...new Set([...openCodes, ...criteria.filter(hasError).map(({ code }) => code)])]);
+      setOpenCodes([...new Set([...openCodes, ...groups.filter(hasError).map(({ code }) => code)])]);
     });
     container.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   };
@@ -61,8 +60,8 @@ export function SelfScoringForm({ criteria }: { criteria: Criterion[] }) {
   // Không dùng <form>: bấm Enter ở ô điểm không được thành gửi hồ sơ.
   return (
     <div ref={container} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <CriterionScoreTable
-        criteria={criteria}
+      <ScoreGroupTable
+        groups={groups}
         scores={draft.scores}
         errors={errors}
         showsErrors={showsErrors}
@@ -71,7 +70,7 @@ export function SelfScoringForm({ criteria }: { criteria: Criterion[] }) {
         onScoreChange={(code, score) => setDraft({ ...draft, scores: { ...draft.scores, [code]: score } })}
       />
       <ScoreSummary
-        conditions={conditions}
+        groups={groups}
         scores={draft.scores}
         invalidCount={Object.keys(errors).length}
         showsErrors={showsErrors}

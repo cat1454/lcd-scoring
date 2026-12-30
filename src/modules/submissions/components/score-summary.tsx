@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils";
 
 import type { CheckResult } from "../actions";
 import { countProgress, sumMaxPoints } from "../completeness";
-import { type ScoreDraft, sumScores } from "../self-scoring";
-import type { Condition } from "../types";
+import { BONUS_GROUP_CODE, getGroupMaxPoints, type ScoreGroup, sumGroupScores } from "../score-groups";
+import type { ScoreDraft } from "../self-scoring";
 
 interface ScoreSummaryProps {
-  conditions: Condition[];
+  groups: ScoreGroup[];
   scores: ScoreDraft;
-  /** Số điều kiện chưa nhập điểm hoặc điểm sai. */
+  /** Số mục chưa nhập điểm hoặc điểm sai. */
   invalidCount: number;
   showsErrors: boolean;
   boardConfirmed: boolean;
@@ -24,14 +24,14 @@ interface ScoreSummaryProps {
   onSubmit: () => void;
 }
 
-export function ScoreSummary({ conditions, scores, invalidCount, showsErrors, ...props }: ScoreSummaryProps) {
+export function ScoreSummary({ groups, scores, invalidCount, showsErrors, ...props }: ScoreSummaryProps) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="space-y-4 rounded-xl border px-5 py-5 text-sm lg:sticky lg:top-6">
-      <ScoreTotals titleId={titleId} conditions={conditions} scores={scores} />
+      <ScoreTotals titleId={titleId} groups={groups} scores={scores} />
       {invalidCount > 0 && (
         <p className={cn(showsErrors ? "text-danger" : "text-muted-foreground")}>
-          Còn {invalidCount} điều kiện cần nhập điểm trước khi gửi.
+          Còn {invalidCount} mục cần nhập điểm trước khi gửi.
         </p>
       )}
       <ConfirmationField
@@ -53,9 +53,14 @@ export function ScoreSummary({ conditions, scores, invalidCount, showsErrors, ..
   );
 }
 
-function ScoreTotals({ titleId, conditions, scores }: Pick<ScoreSummaryProps, "conditions" | "scores"> & { titleId: string }) {
-  const selfScored = conditions.filter((condition) => condition.requiresDeclaration);
+function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "groups" | "scores"> & { titleId: string }) {
+  const bonus = groups.find(({ code }) => code === BONUS_GROUP_CODE);
+  const criteria = groups.filter((group) => group !== bonus);
+  const conditions = criteria.flatMap(({ items }) => items);
   const schoolScored = conditions.filter((condition) => !condition.requiresDeclaration);
+  const sumPoints = (selected: ScoreGroup[]) =>
+    selected.reduce((total, group) => total + sumGroupScores(group, scores), 0);
+  const maxPoints = criteria.reduce((total, group) => total + getGroupMaxPoints(group), 0);
   const { completed, total } = countProgress(conditions);
 
   return (
@@ -65,13 +70,16 @@ function ScoreTotals({ titleId, conditions, scores }: Pick<ScoreSummaryProps, "c
           Tổng tự chấm
         </h2>
         <p className="text-base text-muted-foreground">
-          <span className="text-4xl font-bold text-foreground">{sumScores(conditions, scores)}</span> /{" "}
-          {sumMaxPoints(selfScored)} điểm
+          <span className="text-4xl font-bold text-foreground">{sumPoints(groups)}</span> điểm
         </p>
       </div>
       <dl className="space-y-2 border-t pt-4">
+        <SummaryLine label="Bộ tiêu chí" value={`${sumPoints(criteria)} / ${maxPoints}`} />
         {schoolScored.length > 0 && (
-          <SummaryLine label="Đoàn trường chấm" value={`tối đa ${sumMaxPoints(schoolScored)} điểm`} />
+          <SummaryLine label="Bộ tiêu chí, Đoàn trường chấm" value={`tối đa ${sumMaxPoints(schoolScored)}`} />
+        )}
+        {bonus && (
+          <SummaryLine label="Điểm thưởng" value={`${sumGroupScores(bonus, scores)} / ${getGroupMaxPoints(bonus)}`} />
         )}
         <SummaryLine label="Đã kê khai đủ" value={`${completed} / ${total} điều kiện`} />
       </dl>

@@ -40,9 +40,9 @@ export function ActivityPicker({ usages, attachedIds, onPick }: ActivityPickerPr
           onChange={(event) => setSelectedId(event.target.value)}
         >
           <NativeSelectOption value="">Chọn hoạt động…</NativeSelectOption>
-          {options.map(({ activity, conditionNumber }) => (
+          {options.map(({ activity, itemLabel }) => (
             <NativeSelectOption key={activity.id} value={activity.id}>
-              {activity.name} · {formatDate(activity.heldOn)} · điều kiện {conditionNumber}
+              {activity.name} · {formatDate(activity.heldOn)} · {itemLabel}
             </NativeSelectOption>
           ))}
         </NativeSelect>

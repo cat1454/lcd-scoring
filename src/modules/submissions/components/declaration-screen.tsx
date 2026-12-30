@@ -7,8 +7,9 @@ import { requirePageUser } from "@/modules/auth";
 import { listActivityUsages } from "../activity-warnings";
 import { findCondition, getRequiredEvidence } from "../completeness";
 import { getEvidenceLabel } from "../evidence-labels";
-import { getActivityPeriod, getCriteriaWithEntries, getDriveFolderUrl } from "../queries";
-import type { Condition } from "../types";
+import { getItemHeading } from "../item-label";
+import { getActivityPeriod, getAllItems, getCriteriaWithEntries, getDriveFolderUrl } from "../queries";
+import type { Condition, Criterion } from "../types";
 import { DeclarationForm } from "./declaration-form";
 import { RequirementPanel } from "./requirement-panel";
 
@@ -17,23 +18,23 @@ interface DeclarationScreenProps {
   conditionCode: Promise<string | string[] | undefined>;
 }
 
-/** Màn kê khai một điều kiện (wireframe 10). Đặt trong Suspense vì phải chờ tham số trên đường dẫn. */
+/** Màn kê khai một điều kiện hoặc mục thưởng (wireframe 10). Đặt trong Suspense vì phải chờ tham số trên đường dẫn. */
 export async function DeclarationScreen({ conditionCode }: DeclarationScreenProps) {
   const user = await requirePageUser("lcd");
-  const [criteria, period, driveFolderUrl, code] = await Promise.all([
+  const [criteria, items, period, driveFolderUrl, code] = await Promise.all([
     getCriteriaWithEntries(),
+    getAllItems(),
     getActivityPeriod(),
     getDriveFolderUrl(user.unitId),
     conditionCode,
   ]);
 
-  const located = findCondition(criteria, code);
-  if (!located) return <NothingToDeclare message="Không tìm thấy điều kiện này trong bộ tiêu chí." listHref="/lcd" />;
+  const condition = items.find((item) => item.code === code);
+  if (!condition) return <NothingToDeclare message="Không tìm thấy điều kiện này trong bộ tiêu chí." listHref="/lcd" />;
 
-  const { criterion, section, condition } = located;
-  const listHref = `/lcd?${new URLSearchParams({ "tieu-chi": criterion.code })}`;
+  const { breadcrumb, listHref } = describePlace(criteria, condition);
   if (!condition.requiresDeclaration) {
-    const message = `Điều kiện ${condition.number} do Đoàn trường tự chấm, Liên chi đoàn không cần kê khai.`;
+    const message = `${getItemHeading(condition)} do Đoàn trường tự chấm, Liên chi đoàn không cần kê khai.`;
     return <NothingToDeclare message={message} listHref={listHref} />;
   }
 
@@ -41,16 +42,29 @@ export async function DeclarationScreen({ conditionCode }: DeclarationScreenProp
     <DeclarationForm
       key={condition.code}
       condition={condition}
-      breadcrumb={`Bộ tiêu chí › Tiêu chí ${criterion.number} › Nội dung ${section.number} › Điều kiện ${condition.number}`}
+      breadcrumb={breadcrumb}
       listHref={listHref}
       evidenceLabels={getLabels(condition)}
-      usages={listActivityUsages(criteria, condition.code)}
+      usages={listActivityUsages(items, condition.code)}
       period={period}
       driveFolder={{ unitName: user.displayName, url: driveFolderUrl }}
     >
       <RequirementPanel condition={condition} />
     </DeclarationForm>
   );
+}
+
+/** Mục thưởng nằm ngoài cây tiêu chí nên quay về màn Tự chấm, nơi mở nó ra. */
+function describePlace(criteria: Criterion[], condition: Condition): { breadcrumb: string; listHref: string } {
+  const heading = getItemHeading(condition);
+  const located = findCondition(criteria, condition.code);
+  if (!located) return { breadcrumb: `Điểm thưởng › ${heading}`, listHref: "/lcd/tu-cham" };
+
+  const { criterion, section } = located;
+  return {
+    breadcrumb: `Bộ tiêu chí › Tiêu chí ${criterion.number} › Nội dung ${section.number} › ${heading}`,
+    listHref: `/lcd?${new URLSearchParams({ "tieu-chi": criterion.code })}`,
+  };
 }
 
 /** Tên mọi loại minh chứng của điều kiện, ở mọi hình thức. */
@@ -67,7 +81,7 @@ function NothingToDeclare({ message, listHref }: { message: string; listHref: st
       <div className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
         <p className="mb-4">{message}</p>
         <Link href={listHref} className={buttonVariants({ variant: "outline" })}>
-          Về danh sách điều kiện
+          Về danh sách
         </Link>
       </div>
     </>
