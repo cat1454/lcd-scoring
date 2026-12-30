@@ -22,7 +22,10 @@ export interface ConditionReview {
 export interface DossierReview {
   /** Có ít nhất một lần gửi chưa rút. */
   isSubmitted: boolean;
-  /** Mọi điều kiện của bộ tiêu chí, kể cả điều kiện chưa nộp và điều kiện Đoàn trường tự chấm. */
+  /**
+   * Mọi điều kiện của bộ tiêu chí, kể cả điều kiện chưa nộp và điều kiện Đoàn trường tự chấm,
+   * cùng các mục thưởng Liên chi đoàn đã nộp. Không đưa vào mục thưởng không nộp hoặc Đoàn trường tự nhập.
+   */
   conditions: ConditionReview[];
 }
 

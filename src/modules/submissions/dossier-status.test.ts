@@ -65,6 +65,12 @@ describe("getDossierStatus", () => {
     expect(statusOf(SCORED, MISSING)).toBe("reviewing");
   });
 
+  it("xét mục thưởng đã nộp như một điều kiện", () => {
+    const [unscoredBonus, returnedBonus] = [review(), RETURNED];
+    expect(statusOf(SCORED, SCHOOL_SCORED, unscoredBonus)).toBe("reviewing");
+    expect(statusOf(SCORED, SCHOOL_SCORED, returnedBonus)).toBe("needs_supplement");
+  });
+
   it("không là Đã chấm khi chưa có điều kiện nào", () => {
     expect(statusOf()).toBe("submitted");
   });
@@ -79,6 +85,11 @@ describe("checkWithdrawal", () => {
 
   it("cho rút khi chỉ có điểm Đoàn trường tự nhập", () => {
     expect(checkWithdrawal(dossier(review(), SCHOOL_SCORED), DEADLINE, BEFORE)).toBeUndefined();
+  });
+
+  it("không cho rút khi chỉ mục thưởng đã nộp có điểm", () => {
+    const scoredBonus = SCORED;
+    expect(checkWithdrawal(dossier(review(), MISSING, scoredBonus), DEADLINE, BEFORE)).toMatch(/đã chấm hoặc phản hồi/);
   });
 
   it("cho rút đúng lúc hết hạn, không cho rút sau đó", () => {
