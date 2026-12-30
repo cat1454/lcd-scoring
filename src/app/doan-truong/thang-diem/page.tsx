@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PendingScreen } from "@/components/layout/pending-screen";
+import { CriteriaScreen } from "@/modules/criteria";
 
 export const metadata: Metadata = { title: "Thang điểm" };
 
 export default function CriteriaPage() {
-  return (
-    <>
-      <PageHeader title="Thang điểm" />
-      <PendingScreen />
-    </>
-  );
+  return <CriteriaScreen />;
 }
