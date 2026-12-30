@@ -72,12 +72,12 @@ Chủ repo chốt ngày 29/12/2026 khi làm [issue 13](https://github.com/cat145
 
 ## Quy tắc nộp hồ sơ của LCĐ
 
-Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 13 ngày 30/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A; dòng 13 ở [issue 83](https://github.com/cat1454/lcd-scoring/issues/83), theo phương án A.
+Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 15 ngày 30/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A; dòng 13 ở [issue 83](https://github.com/cat1454/lcd-scoring/issues/83), theo phương án A; dòng 14 và 15 ở [issue 79](https://github.com/cat1454/lcd-scoring/issues/79), theo các phương án 1A, 2A.
 
 | # | Vấn đề | Đã chốt |
 | --- | --- | --- |
 | 1 | Gửi khi thiếu minh chứng | Vẫn gửi được, kèm cảnh báo số điều kiện còn thiếu. Điều kiện thiếu giữ trạng thái "Chưa nộp" và điểm tự chấm là 0; điều kiện đủ minh chứng bắt buộc mới sang "Đã nộp" |
-| 2 | Rút hồ sơ | LCĐ rút được cả hồ sơ khi còn trước hạn nộp và Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện LCĐ đã nộp. Lần rút được ghi nhật ký kèm lý do |
+| 2 | Rút hồ sơ | LCĐ rút được cả hồ sơ khi còn trước hạn nộp và Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện hoặc mục thưởng LCĐ đã nộp. Lần rút được ghi nhật ký kèm lý do |
 | 3 | Trạng thái cả hồ sơ | Hệ thống tự suy ra theo bảng dưới, không ai chọn tay |
 | 4 | Đếm tiến độ | Ghi "Đã kê khai đủ X / Y điều kiện", chỉ đếm điều kiện LCĐ phải kê khai, bỏ các điều kiện Đoàn trường tự chấm. Một điều kiện là đủ khi có link minh chứng bắt buộc, hoặc đã chọn hình thức không cần minh chứng, hoặc đã khai danh sách hoạt động (điều kiện 14.6). Y do hệ thống tính từ bộ tiêu chí |
 | 5 | Điều kiện 7.1, 8.2, 8.3, 13.1 | Đoàn trường tự chấm, LCĐ không kê khai trên hệ thống. Danh sách tham gia LCĐ gửi về Văn phòng Đoàn như file bộ tiêu chí ghi, ngoài hệ thống |
@@ -89,6 +89,8 @@ Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 13 ngày 30/12/2026): dòng 1
 | 11 | Điểm tự chấm | Chỉ nhận số nguyên từ 0 đến điểm tối đa của điều kiện |
 | 12 | Ô điểm bỏ trống | Điều kiện đủ minh chứng mà chưa nhập điểm thì báo "Chưa nhập điểm" và chưa cho gửi; muốn 0 điểm thì nhập 0. Điều kiện thiếu minh chứng vẫn theo dòng 1 |
 | 13 | Gửi lại khi mới bổ sung một phần | Gửi lại được phần đã bổ sung, kèm cảnh báo số điều kiện còn lại. Điều kiện chưa bổ sung giữ trạng thái "Cần bổ sung" và gửi tiếp được tới hạn bổ sung của điều kiện đó. Chưa bổ sung điều kiện nào thì không gửi lại được |
+| 14 | Mục thưởng trong trạng thái cả hồ sơ | Mục thưởng LCĐ đã nộp được xét như một điều kiện: bị trả lại thì hồ sơ là "Cần bổ sung", chưa có điểm chính thức thì hồ sơ chưa là "Đã chấm". Bỏ qua mục thưởng LCĐ không kê khai và mục Đoàn trường tự nhập số liệu |
+| 15 | Mục thưởng khi rút hồ sơ | Đoàn trường đã lưu điểm hoặc phản hồi cho một mục thưởng LCĐ đã nộp thì không rút được hồ sơ, giống như với điều kiện |
 
 Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu tiên.
 
@@ -100,7 +102,7 @@ Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu 
 | 4 | Đang chấm | Đoàn trường đã lưu điểm hoặc phản hồi cho ít nhất một điều kiện LCĐ nộp |
 | 5 | Đã gửi | Các trường hợp còn lại |
 
-Điểm Đoàn trường tự nhập từ phần mềm khác không làm hồ sơ thành "Đang chấm".
+Điểm Đoàn trường tự nhập từ phần mềm khác không làm hồ sơ thành "Đang chấm". Trong bảng này, "điều kiện" gồm cả mục thưởng LCĐ đã nộp (dòng 14).
 
 ## Điểm thay thế tài liệu cũ
 
@@ -116,7 +118,7 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 | Chia việc | Bảng M01–M12 | Theo module trong [AGENTS.md](../AGENTS.md), mỗi module một người |
 | Đăng ký kế hoạch (M06, Q5) | Có trong lộ trình, duyệt trên hệ thống | Lùi, không làm trong bản đầu; nộp link kế hoạch đã duyệt |
 | Phúc khảo (M11, Q12) | Có trong lộ trình | Lùi, không làm trong bản đầu |
-| Rút hồ sơ | "Khi chưa ai mở thẩm định" (phân tích mục 5); sau khi gửi chỉ sửa được khi Đoàn trường trả lại (wireframe 11) | Rút được trước hạn nộp, khi Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện LCĐ đã nộp |
+| Rút hồ sơ | "Khi chưa ai mở thẩm định" (phân tích mục 5); sau khi gửi chỉ sửa được khi Đoàn trường trả lại (wireframe 11) | Rút được trước hạn nộp, khi Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện hoặc mục thưởng LCĐ đã nộp |
 | Đếm tiến độ | Trên toàn bộ 43 điều kiện (wireframe 09, 11) | Chỉ đếm điều kiện LCĐ phải kê khai |
 | Tổng tự chấm | Ghi trên 180 (wireframe 11) | Chỉ ghi trên phần LCĐ tự chấm |
 | Mục LCĐ không cần kê khai | Không có 7.1, 8.2, 8.3, 13.1 (phân tích mục 3) | Thêm bốn điều kiện này vào danh sách |
