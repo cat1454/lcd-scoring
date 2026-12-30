@@ -26,7 +26,7 @@ export function ResetPasswordForm({ account, onCancel, onDone }: RowFormProps<Cr
       </p>
       <input type="hidden" name="accountId" value={account.id} />
       <FormRow submitLabel="Đặt lại mật khẩu" isPending={isPending} onCancel={onCancel}>
-        <ReasonField placeholder="Ví dụ: BCH LCĐ đổi nhiệm kỳ" autoFocus />
+        <ReasonField placeholder="Ví dụ: Ban chấp hành Liên chi đoàn đổi nhiệm kỳ" autoFocus />
       </FormRow>
       <FieldError id={errorId} className="mt-3">{error}</FieldError>
     </form>

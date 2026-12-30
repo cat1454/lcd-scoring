@@ -7,6 +7,8 @@ import type { Role } from "@/config/navigation";
 interface AppShellProps {
   role: Role;
   accountName: string;
+  /** LCĐ của tài khoản; Đoàn trường thì để trống. */
+  unitId?: string;
   /** Năm học, mới nhất đứng đầu. */
   years: string[];
   navCounts?: NavCounts;
@@ -14,7 +16,7 @@ interface AppShellProps {
 }
 
 /** Khung chung của hai vai trò. `data-role` quyết định màu, xem globals.css. */
-export function AppShell({ role, accountName, years, navCounts, children }: AppShellProps) {
+export function AppShell({ role, accountName, unitId, years, navCounts, children }: AppShellProps) {
   return (
     <div data-role={role} className="flex flex-1 flex-col">
       <a
@@ -23,7 +25,7 @@ export function AppShell({ role, accountName, years, navCounts, children }: AppS
       >
         Bỏ qua menu, tới nội dung chính
       </a>
-      <AppHeader role={role} accountName={accountName} years={years} />
+      <AppHeader role={role} accountName={accountName} unitId={unitId} years={years} />
       <div className="flex flex-1 flex-col md:flex-row">
         <SideNav role={role} counts={navCounts} />
         <main id="noi-dung" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8">

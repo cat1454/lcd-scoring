@@ -136,7 +136,7 @@ describe.skipIf(!adminUrl)("chốt lại", () => {
     expect(await status()).toEqual({ currentVersion: 1, hasDossiers: true });
 
     const changed = { ...draft, period: { ...draft.period, submissionDeadline: "2027-08-10" } };
-    await expect(finalize({ draft: changed, reason: "Đổi hạn" })).rejects.toThrow("đã có LCĐ mở hồ sơ");
+    await expect(finalize({ draft: changed, reason: "Đổi hạn" })).rejects.toThrow("đã có Liên chi đoàn mở hồ sơ");
     expect(await findSets()).toEqual({ period, sets });
   });
 

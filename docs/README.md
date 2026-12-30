@@ -10,4 +10,4 @@
 | [Sơ đồ nghiệp vụ](so-do-nghiep-vu.md) | Luồng 5 bước, vai trò, quy tắc điểm, kèm 2 ảnh trong [`so-do/`](so-do/) |
 | [Wireframe](wireframe.md) | 13 màn hình, kèm ảnh trong [`wireframe/`](wireframe/) |
 | [Bộ tiêu chí 2026–2027](bo-tieu-chi/) | File Excel bản đã chốt và bản ghi thay đổi |
-| [Logo các đơn vị](logo-don-vi.md) | Link logo trường, Đoàn trường, 9 LCĐ và nguồn tra cứu |
+| [Logo các đơn vị](logo-don-vi.md) | Logo trường, Đoàn trường, 9 khoa và nguồn tra cứu |

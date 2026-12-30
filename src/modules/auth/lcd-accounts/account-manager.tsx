@@ -33,7 +33,7 @@ export function AccountManager({ accounts, unitsWithoutAccount }: AccountManager
     <>
       <PageHeader
         title="Tài khoản Liên chi đoàn"
-        description="Đoàn trường cấp tài khoản, mỗi tài khoản ứng với một LCĐ"
+        description="Đoàn trường cấp tài khoản, mỗi tài khoản ứng với một Liên chi đoàn"
         actions={
           unitsWithoutAccount.length > 0 && (
             <Button onClick={() => document.getElementById(UNIT_FIELD_ID)?.focus()}>
@@ -47,15 +47,15 @@ export function AccountManager({ accounts, unitsWithoutAccount }: AccountManager
       ))}
       <Input
         type="search"
-        aria-label="Tìm LCĐ"
-        placeholder="Tìm LCĐ…"
+        aria-label="Tìm Liên chi đoàn"
+        placeholder="Tìm Liên chi đoàn…"
         className="mb-4 max-w-sm"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
       <AccountTable
         accounts={searchAccounts(accounts, query)}
-        emptyMessage={accounts.length === 0 ? "Chưa cấp tài khoản nào." : "Không có LCĐ nào khớp."}
+        emptyMessage={accounts.length === 0 ? "Chưa cấp tài khoản nào." : "Không có Liên chi đoàn nào khớp."}
         onPasswordReset={announce}
       />
       <CreateAccountForm units={unitsWithoutAccount} onCreated={announce} />

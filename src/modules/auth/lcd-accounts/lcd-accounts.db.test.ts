@@ -42,11 +42,11 @@ const findAccount = async () => (await listLcdAccounts(db)).accounts[0];
 describe.skipIf(!adminUrl)("cấp tài khoản", () => {
   it("lưu tài khoản và link thư mục, đăng nhập được bằng mật khẩu trả về", async () => {
     const { password, ...credentials } = await create({ username: " lcd.khoa-dien ", driveFolderUrl: ` ${FOLDER} ` });
-    expect(credentials).toEqual({ unitName: "LCĐ khoa Điện", username: "lcd.khoa-dien" });
+    expect(credentials).toEqual({ unitName: "Liên chi đoàn khoa Điện", username: "lcd.khoa-dien" });
 
     const { accounts, unitsWithoutAccount } = await listLcdAccounts(db);
     expect(accounts).toEqual([{
-      id: expect.any(String), unitId: "lcd-dien", unitName: "LCĐ khoa Điện", username: "lcd.khoa-dien",
+      id: expect.any(String), unitId: "lcd-dien", unitName: "Liên chi đoàn khoa Điện", username: "lcd.khoa-dien",
       driveFolderUrl: FOLDER, lastLoginAt: null,
     }]);
     expect(unitsWithoutAccount).toHaveLength(8);
@@ -72,7 +72,7 @@ describe.skipIf(!adminUrl)("cấp tài khoản", () => {
 
   it("LCĐ đã có tài khoản thì không cấp thêm", async () => {
     await create();
-    await expect(create({ username: "lcd.khac" })).rejects.toThrow("LCĐ khoa Điện đã có tài khoản.");
+    await expect(create({ username: "lcd.khac" })).rejects.toThrow("Liên chi đoàn khoa Điện đã có tài khoản.");
   });
 
   it("hai lần cấp cùng lúc cho một LCĐ thì chỉ một lần được", async () => {
@@ -135,7 +135,7 @@ describe.skipIf(!adminUrl)("đặt lại mật khẩu", () => {
   });
 
   it("không đặt lại được mật khẩu của tài khoản Đoàn trường", async () => {
-    await expect(resetLcdPassword(db, { accountId: actorId, actorId, reason: "thử" })).rejects.toThrow("Không tìm thấy tài khoản LCĐ");
+    await expect(resetLcdPassword(db, { accountId: actorId, actorId, reason: "thử" })).rejects.toThrow("Không tìm thấy tài khoản Liên chi đoàn");
   });
 });
 
@@ -158,7 +158,7 @@ describe.skipIf(!adminUrl)("đổi link thư mục Drive", () => {
     ["link không phải Drive", { driveFolderUrl: "https://example.com" }, "Link thư mục phải là link Google Drive"],
     ["link không đổi", { driveFolderUrl: FOLDER }, "Link mới giống link đang lưu"],
     ["thiếu lý do", { reason: "" }, "Nhập lý do đổi link"],
-    ["LCĐ không có", { unitId: "khong-co" }, "Không tìm thấy LCĐ này"],
+    ["LCĐ không có", { unitId: "khong-co" }, "Không tìm thấy Liên chi đoàn này"],
   ])("%s thì báo và giữ link cũ", async (_name, change, message) => {
     await create();
     await expect(update(change)).rejects.toThrow(message);

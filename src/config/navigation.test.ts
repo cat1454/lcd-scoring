@@ -6,7 +6,7 @@ describe("NAVIGATION", () => {
   it("không có mục Phân công vì đã bỏ khỏi bản đầu", () => {
     expect(NAVIGATION["doan-truong"].map((item) => item.label)).toEqual([
       "Tổng quan",
-      "Tài khoản LCĐ",
+      "Tài khoản Liên chi đoàn",
       "Thang điểm",
       "Thẩm định",
       "Xếp loại",

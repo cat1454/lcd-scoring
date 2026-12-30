@@ -15,7 +15,7 @@ export default function LcdLayout({ children }: LayoutProps<"/lcd">) {
 async function LcdShell({ children }: Pick<LayoutProps<"/lcd">, "children">) {
   const user = await requirePageUser("lcd");
   return (
-    <AppShell role={user.role} accountName={user.displayName} years={SAMPLE_YEARS}>
+    <AppShell role={user.role} accountName={user.displayName} unitId={user.unitId} years={SAMPLE_YEARS}>
       {children}
     </AppShell>
   );

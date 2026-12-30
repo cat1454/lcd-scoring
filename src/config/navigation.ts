@@ -23,7 +23,7 @@ export interface NavItem {
 export const NAVIGATION: Record<Role, NavItem[]> = {
   "doan-truong": [
     { href: "/doan-truong", label: "Tổng quan", icon: LayoutDashboard },
-    { href: "/doan-truong/tai-khoan", label: "Tài khoản LCĐ", icon: Users },
+    { href: "/doan-truong/tai-khoan", label: "Tài khoản Liên chi đoàn", icon: Users },
     { href: "/doan-truong/thang-diem", label: "Thang điểm", icon: Ruler },
     { href: "/doan-truong/tham-dinh", label: "Thẩm định", icon: ClipboardCheck },
     { href: "/doan-truong/xep-loai", label: "Xếp loại", icon: Trophy },

@@ -100,7 +100,7 @@ async function lockPeriod(tx: Transaction, draft: PeriodDraft): Promise<string> 
   });
   const { id } = (await EvaluationPeriod.where(key).forUpdate().first())!;
   if (await Dossier.where({ periodId: id }).first()) {
-    throw new FinalizeError(`Năm học ${draft.schoolYear} đã có LCĐ mở hồ sơ nên không chốt được phiên bản mới.`);
+    throw new FinalizeError(`Năm học ${draft.schoolYear} đã có Liên chi đoàn mở hồ sơ nên không chốt được phiên bản mới.`);
   }
   return id;
 }
