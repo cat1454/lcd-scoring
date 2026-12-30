@@ -98,7 +98,7 @@ Hệ thống chặn đăng nhập sai nhiều lần theo địa chỉ cuối tro
 ## 5. Sao lưu và khôi phục
 
 ```bash
-bash scripts/backup.sh                          # tạo backups/lcd_<ngày>_<giờ>.dump
+bash scripts/backup.sh                          # tạo backups/lcd_<ngày>_<giờ>_<số>.dump
 bash scripts/restore.sh backups/<tên file>.dump # khôi phục vào CSDL riêng lcd_restored
 ```
 
@@ -108,9 +108,10 @@ bash scripts/restore.sh backups/<tên file>.dump # khôi phục vào CSDL riêng
 docker compose exec db dropdb -U lcd lcd_restored
 ```
 
-Khi CSDL đang chạy bị hỏng, thay bằng bản vừa khôi phục. CSDL cũ được giữ lại với tên `lcd_old`:
+Khi CSDL đang chạy bị hỏng, thay bằng bản vừa khôi phục. CSDL cũ được giữ lại với tên `lcd_old`. Dòng đầu chặn tự động cập nhật trong lúc thao tác, xem mục 6:
 
 ```bash
+exec 9> .git/auto-update.lock && flock 9
 docker compose stop web
 docker compose exec db psql -U lcd -d postgres -c 'alter database lcd rename to lcd_old'   # bỏ dòng này nếu lcd không còn
 docker compose exec db psql -U lcd -d postgres -c 'alter database lcd_restored rename to lcd' \
@@ -119,9 +120,34 @@ docker compose exec db psql -U lcd -d postgres -c 'alter database lcd_restored r
 
 Kiểm tra xong, không cần CSDL cũ nữa thì xóa bằng `docker compose exec db dropdb -U lcd lcd_old`; còn `lcd_old` thì lần thay sau sẽ báo lỗi đổi tên.
 
+Bật lịch ở mục 6 thì máy tự sao lưu lúc 2 giờ 2 phút mỗi đêm và xóa bản quá 30 ngày.
+
 Bản sao lưu nằm cùng máy với CSDL thì mất máy là mất cả hai, nên chép thêm ra ngoài. File có dữ liệu tài khoản, chỉ để nơi Đoàn trường quản lý.
 
 ## 6. Cập nhật phiên bản
+
+### Tự động
+
+Cứ 5 phút, `scripts/auto-update.sh` xem `develop` có bản mới không. Có bản mới và CI đã xanh thì script build, sao lưu, cập nhật bảng rồi chạy bản mới. Cần có `jq` (`sudo apt install -y jq`). Bật một lần, bằng tài khoản dùng được Docker:
+
+```bash
+(crontab -l 2>/dev/null; cat /opt/lcd-scoring/deploy/cron-lcd-scoring) | crontab -
+crontab -l                                             # mỗi lịch chỉ xuất hiện một lần
+journalctl -t lcd-cap-nhat -t lcd-sao-luu --since today
+```
+
+- Nhật ký có dòng "LỖI ở bước" thì bản đó không được tự chạy lại. Sửa nguyên nhân rồi chạy `bash scripts/auto-update.sh --retry`, hoặc merge bản sửa vào `develop`.
+- Mất điện hay khởi động lại máy giữa lúc cập nhật thì lượt sau tự làm lại từ đầu.
+- Quay lui bằng `git switch --detach` như bên dưới thì máy ngừng tự cập nhật. Khi `develop` đã có bản sửa, chạy `git switch develop` để bật lại.
+- Tắt hẳn thì chạy `crontab -e` rồi xóa hai lịch này.
+
+### Bằng tay
+
+Trước khi cập nhật, quay lui hay thay CSDL bằng tay, chạy lệnh dưới để máy không tự cập nhật xen vào. Khóa giữ tới khi đóng cửa sổ lệnh đó, nên làm hết các bước trong cùng một cửa sổ rồi đóng lại:
+
+```bash
+exec 9> .git/auto-update.lock && flock 9     # chờ lượt cập nhật đang chạy xong, rồi giữ khóa
+```
 
 ```bash
 git log -1 --format=%h        # ghi lại mã phiên bản đang chạy
@@ -135,7 +161,7 @@ bash scripts/backup.sh \
 Dùng cách A ở mục 4 thì chạy thêm lệnh dưới, vì Nginx đang chạy không tự đọc lại `deploy/nginx-tunnel.conf` vừa đổi:
 
 ```bash
-docker compose up -d --force-recreate --no-deps nginx
+docker compose up -d --force-recreate --no-deps --wait nginx
 ```
 
 Mở `https://<tên miền>/dang-nhap` để chắc là web vẫn vào được từ ngoài.
@@ -144,7 +170,7 @@ Bước nào lỗi thì các bước sau không chạy. Lỗi trước bước c
 
 Để quay lại phiên bản trước:
 
-1. Lấy lại mã cũ và build: `git switch --detach <mã đã ghi> && docker compose build`.
+1. Lấy lại mã cũ và build: `git switch --detach <mã đã ghi> && docker compose build`. Bản do máy tự cập nhật thì mã cũ nằm ở dòng "Bắt đầu cập nhật từ" trong `journalctl -t lcd-cap-nhat`.
 2. Nếu bước cập nhật bảng đã chạy, kể cả khi báo lỗi, khôi phục bản vừa sao lưu và thay CSDL như mục 5. Dữ liệu nhập sau lúc sao lưu sẽ không còn trong bản này.
 3. Nếu chưa tới bước cập nhật bảng: `docker compose up -d --wait`.
 4. Dùng cách A thì tạo lại Nginx bằng lệnh ở trên. Bản cũ hơn 30/12/2026 chưa có Nginx và tunnel trong Compose thì bỏ qua; hai dịch vụ đang chạy vẫn dùng được.
@@ -153,4 +179,4 @@ Lần cập nhật sau, chạy `git switch develop` trước.
 
 ## Dừng
 
-`docker compose down` dừng dịch vụ và giữ dữ liệu trong `data/`. Không xóa thư mục `data/`.
+`docker compose down` dừng dịch vụ và giữ dữ liệu trong `data/`. Đang bật tự động cập nhật thì tắt lịch trước, nếu không lần cập nhật sau sẽ báo lỗi vì CSDL đang tắt. Không xóa thư mục `data/`.

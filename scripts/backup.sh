@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 
 umask 077 # bản sao lưu có bản băm mật khẩu, chỉ chủ file được đọc
 mkdir -p backups
-file="backups/lcd_$(date +%F_%H%M%S).dump"
+# Tên có mã tiến trình, để hai lần sao lưu cùng giây không ghi đè lên nhau.
+file="backups/lcd_$(date +%F_%H%M%S)_$$.dump"
 
 # Ghi ra file tạm trước, để sao lưu hỏng giữa chừng không bị nhầm là bản dùng được.
 trap 'rm -f "$file.partial"' EXIT
