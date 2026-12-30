@@ -5,7 +5,8 @@ import type { Role } from "@/config/navigation";
 import { db } from "@/prisma/db";
 
 import { LOGIN_PATH } from "./access";
-import { authenticate, type SessionAccount } from "./accounts";
+import type { SessionAccount } from "./accounts";
+import { limitedAuthenticate } from "./limited-authenticate";
 
 /** Phiên hết hạn khi không dùng trong khoảng này; mỗi lần mở trang thì tính lại. */
 const SESSION_MAX_AGE_SECONDS = 12 * 60 * 60;
@@ -27,9 +28,9 @@ export const { auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
       credentials: { username: {}, password: {} },
-      async authorize({ username, password }) {
+      async authorize({ username, password }, { headers }) {
         if (typeof username !== "string" || typeof password !== "string") return null;
-        const account = await authenticate(db, username, password);
+        const account = await limitedAuthenticate(db, { username, password, headers });
         return account && { id: account.accountId, role: account.role, passwordVersion: account.passwordVersion };
       },
     }),
