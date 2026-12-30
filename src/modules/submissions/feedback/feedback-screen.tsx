@@ -6,7 +6,13 @@ import { FeedbackHeader } from "./feedback-header";
 import { formatDay } from "./format";
 import { buildHistory } from "./history";
 import { getFeedback, getSubmissionTimes } from "./queries";
-import { type FeedbackItem, getSupplementState, summarizeSupplements, type SupplementState } from "./supplement";
+import {
+  type FeedbackItem,
+  getSupplementState,
+  hasOpenSupplement,
+  summarizeSupplements,
+  type SupplementState,
+} from "./supplement";
 
 type ReviewedItem = FeedbackItem & { state: SupplementState };
 
@@ -42,13 +48,18 @@ export async function FeedbackScreen() {
 }
 
 function ReturnNotice({ items }: { items: ReviewedItem[] }) {
-  const { returned, pending, supplemented } = summarizeSupplements(items.map(({ state }) => state));
+  const summary = summarizeSupplements(items.map(({ state }) => state));
+  const { returned, pending, supplemented } = summary;
   const overdue = returned - pending - supplemented;
   const lastReturn = new Date(Math.max(...items.map(({ createdAt }) => createdAt.getTime())));
   return (
     <div className="mb-6 rounded-xl bg-danger-soft px-6 py-4 text-sm">
       <p className="font-semibold text-danger">Đoàn trường trả lại hồ sơ ngày {formatDay(lastReturn)}</p>
-      <p className="mt-1">Bổ sung các điều kiện bên dưới rồi bấm Gửi lại hồ sơ. Các điều kiện khác giữ nguyên.</p>
+      <p className="mt-1">
+        {hasOpenSupplement(summary)
+          ? "Bổ sung các điều kiện bên dưới rồi bấm Gửi lại hồ sơ. Các điều kiện khác giữ nguyên."
+          : "Các điều kiện bên dưới đã hết hạn bổ sung nên không gửi lại được."}
+      </p>
       {supplemented > 0 && pending > 0 && (
         <p className="mt-1">
           Đã bổ sung {supplemented} / {returned} điều kiện{overdue > 0 && `, ${overdue} điều kiện đã quá hạn`}. Nếu gửi

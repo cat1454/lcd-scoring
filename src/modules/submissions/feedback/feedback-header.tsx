@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 
 import { checkResendAction, type ResendResult } from "./actions";
-import type { SupplementSummary } from "./supplement";
+import { hasOpenSupplement, type SupplementSummary } from "./supplement";
 
 async function checkOnServer(): Promise<ResendResult> {
   try {
@@ -23,7 +23,7 @@ async function checkOnServer(): Promise<ResendResult> {
 export function FeedbackHeader({ summary }: { summary: SupplementSummary }) {
   const [result, setResult] = useState<ResendResult>();
   const [isPending, startTransition] = useTransition();
-  const { returned, pending, supplemented } = summary;
+  const canSupplement = hasOpenSupplement(summary);
 
   const resend = () => {
     setResult(undefined);
@@ -35,12 +35,12 @@ export function FeedbackHeader({ summary }: { summary: SupplementSummary }) {
       <PageHeader
         title="Phản hồi từ Đoàn trường"
         description={
-          returned > 0
-            ? `Hồ sơ được trả lại để bổ sung · ${pending} điều kiện chưa bổ sung`
+          canSupplement
+            ? `Hồ sơ được trả lại để bổ sung · ${summary.pending} điều kiện chưa bổ sung`
             : "Không có điều kiện nào cần bổ sung"
         }
         actions={
-          pending + supplemented > 0 && (
+          canSupplement && (
             <Button onClick={resend} disabled={isPending}>
               <Send className="size-4" aria-hidden />
               {isPending ? "Đang kiểm tra…" : "Gửi lại hồ sơ"}

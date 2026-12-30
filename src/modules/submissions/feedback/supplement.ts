@@ -46,6 +46,11 @@ export function summarizeSupplements(states: SupplementState[]): SupplementSumma
   };
 }
 
+/** Còn điều kiện bổ sung hoặc gửi lại được, tức chưa quá hạn hết. */
+export function hasOpenSupplement({ pending, supplemented }: SupplementSummary): boolean {
+  return pending + supplemented > 0;
+}
+
 /** Lý do chưa gửi lại được; undefined là gửi được. Mới bổ sung một phần vẫn gửi lại được. */
 export function checkResend({ returned, pending, supplemented }: SupplementSummary): string | undefined {
   if (supplemented > 0) return undefined;

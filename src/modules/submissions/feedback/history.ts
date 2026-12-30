@@ -1,7 +1,7 @@
 import type { Role } from "@/config/navigation";
 
 import { formatDay } from "./format";
-import { type FeedbackItem, summarizeSupplements, type SupplementState } from "./supplement";
+import { type FeedbackItem, hasOpenSupplement, summarizeSupplements, type SupplementState } from "./supplement";
 
 export interface HistoryStep {
   /** Bên thực hiện, quyết định màu của bước. */
@@ -39,20 +39,19 @@ function listReturns(feedback: ReviewedFeedback[]): PastStep[] {
   }));
 }
 
-/** Phần bổ sung chưa gửi: đã làm tới đâu và bước gửi lại còn chờ. */
-function listOpenSteps(feedback: ReviewedFeedback[]): HistoryStep[] {
-  const { returned, pending, supplemented } = summarizeSupplements(feedback.map(({ state }) => state));
+/** Phần đã bổ sung mà chưa gửi lại, tính ở lần sửa gần nhất. */
+function listSupplements(feedback: ReviewedFeedback[]): PastStep[] {
+  const { returned, supplemented } = summarizeSupplements(feedback.map(({ state }) => state));
   const [lastDraft] = feedback
     .flatMap(({ state, draftedAt }) => (state === "supplemented" && draftedAt ? [{ at: draftedAt }] : []))
     .sort(byTime)
     .reverse();
-  const steps: HistoryStep[] = [];
-  if (lastDraft) steps.push({ actor: "lcd", at: lastDraft.at, label: `Bổ sung ${supplemented} / ${returned} điều kiện` });
-  if (pending + supplemented > 0) steps.push({ actor: "lcd", label: "Gửi lại hồ sơ" });
-  return steps;
+  return lastDraft ? [{ actor: "lcd", at: lastDraft.at, label: `Bổ sung ${supplemented} / ${returned} điều kiện` }] : [];
 }
 
 /** `submittedAt` là các lần gửi chưa rút. */
 export function buildHistory(submittedAt: Date[], feedback: ReviewedFeedback[]): HistoryStep[] {
-  return [...[...listSendings(submittedAt), ...listReturns(feedback)].sort(byTime), ...listOpenSteps(feedback)];
+  const past = [...listSendings(submittedAt), ...listReturns(feedback), ...listSupplements(feedback)].sort(byTime);
+  const canSupplement = hasOpenSupplement(summarizeSupplements(feedback.map(({ state }) => state)));
+  return canSupplement ? [...past, { actor: "lcd", label: "Gửi lại hồ sơ" }] : past;
 }

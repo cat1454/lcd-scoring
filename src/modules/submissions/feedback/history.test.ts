@@ -68,3 +68,19 @@ describe("buildHistory", () => {
     ]);
   });
 });
+
+describe("thứ tự các bước", () => {
+  it("bổ sung trước lần trả lại sau thì đứng trước theo ngày", () => {
+    const feedback = [
+      returned({ state: "supplemented", draftedAt: DRAFTED }),
+      returned({ createdAt: at("2026-12-26T02:00:00Z") }),
+    ];
+    expect(labels([SENT], feedback)).toEqual([
+      "Gửi hồ sơ lên Đoàn trường",
+      "Đoàn trường trả lại 1 điều kiện",
+      "Bổ sung 1 / 2 điều kiện",
+      "Đoàn trường trả lại 1 điều kiện",
+      "Gửi lại hồ sơ",
+    ]);
+  });
+});
