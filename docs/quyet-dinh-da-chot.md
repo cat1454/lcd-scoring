@@ -72,7 +72,7 @@ Chủ repo chốt ngày 29/12/2026 khi làm [issue 13](https://github.com/cat145
 
 ## Quy tắc nộp hồ sơ của LCĐ
 
-Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 15 ngày 30/12/2026, dòng 16 và 17 ngày 31/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A; dòng 13 ở [issue 83](https://github.com/cat1454/lcd-scoring/issues/83), theo phương án A; dòng 14 và 15 ở [issue 79](https://github.com/cat1454/lcd-scoring/issues/79), theo các phương án 1A, 2A; dòng 16 và 17 ở [issue 87](https://github.com/cat1454/lcd-scoring/issues/87), theo các phương án 1A, 2A.
+Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 15 ngày 30/12/2026, dòng 16 đến 19 ngày 31/12/2026): dòng 1 đến 4 ở [issue 41](https://github.com/cat1454/lcd-scoring/issues/41), theo các phương án 1B, 2B, 3B, 4B; dòng 5 đến 8 ở [issue 51](https://github.com/cat1454/lcd-scoring/issues/51), theo các phương án 1A, 2B, 3A, 4A; dòng 9 ở [issue 70](https://github.com/cat1454/lcd-scoring/issues/70), theo các phương án 1A, 2A; dòng 10 đến 12 ở [issue 76](https://github.com/cat1454/lcd-scoring/issues/76), theo các phương án 1A, 2A, 3A; dòng 13 ở [issue 83](https://github.com/cat1454/lcd-scoring/issues/83), theo phương án A; dòng 14 và 15 ở [issue 79](https://github.com/cat1454/lcd-scoring/issues/79), theo các phương án 1A, 2A; dòng 16 và 17 ở [issue 87](https://github.com/cat1454/lcd-scoring/issues/87), theo các phương án 1A, 2A; dòng 18 và 19 ở [issue 92](https://github.com/cat1454/lcd-scoring/issues/92), theo các phương án 1A, 2A.
 
 | # | Vấn đề | Đã chốt |
 | --- | --- | --- |
@@ -93,6 +93,8 @@ Chủ repo chốt ngày 29/12/2026 (dòng 9 đến 15 ngày 30/12/2026, dòng 16
 | 15 | Mục thưởng khi rút hồ sơ | Đoàn trường đã lưu điểm hoặc phản hồi cho một mục thưởng LCĐ đã nộp thì không rút được hồ sơ, giống như với điều kiện |
 | 16 | Tạo hồ sơ | Hệ thống tự tạo hồ sơ của một LCĐ khi LCĐ đó lưu lần đầu; chỉ mở xem thì chưa tạo. Đoàn trường nhập điểm hoặc số liệu, kể cả số đoàn viên, cho LCĐ chưa có hồ sơ thì hệ thống cũng tạo, và cũng tính là đã mở hồ sơ. Vì vậy phải chốt xong bộ tiêu chí rồi mới nhập số liệu |
 | 17 | Nhật ký khi lưu nháp | Lưu nháp và tạo hồ sơ không ghi nhật ký. Gửi, rút và gửi lại thì ghi, kèm điểm tự chấm cũ và mới. Lý do khi gửi và gửi lại do hệ thống tự điền, ví dụ "Gửi hồ sơ lần 1"; lý do khi rút do LCĐ nhập. Nội dung mọi lần đã gửi được giữ nguyên |
+| 18 | Quá hạn bổ sung | Đoàn trường chấm điều kiện đó theo minh chứng của lần gửi gần nhất; hệ thống không tự cho 0 điểm. Phần LCĐ đã sửa mà chưa gửi lại thì không được tính, màn Phản hồi cảnh báo điều này trước hạn. Còn hạn bổ sung thì Đoàn trường chưa chấm được điều kiện đang "Cần bổ sung". Muốn gia hạn thì trả lại lần nữa với hạn mới. Quá hạn mà chưa chấm thì vẫn là "Cần bổ sung" |
+| 19 | Xác nhận Ban Chấp hành khi gửi lại | Lần gửi nào cũng phải xác nhận Ban Chấp hành LCĐ đã họp xét điểm tự chấm, kể cả gửi lại sau khi bổ sung. Chưa xác nhận thì máy chủ không cho gửi |
 
 Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu tiên.
 
