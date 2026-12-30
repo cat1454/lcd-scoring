@@ -6,7 +6,7 @@ import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 import type { CheckResult } from "../actions";
-import { countProgress, sumMaxPoints } from "../completeness";
+import { countIncompleteBonus, countProgress, sumMaxPoints } from "../completeness";
 import { BONUS_GROUP_CODE, getGroupMaxPoints, type ScoreGroup, sumGroupScores } from "../score-groups";
 import type { ScoreDraft } from "../self-scoring";
 
@@ -62,6 +62,7 @@ function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "group
     selected.reduce((total, group) => total + sumGroupScores(group, scores), 0);
   const maxPoints = criteria.reduce((total, group) => total + getGroupMaxPoints(group), 0);
   const { completed, total } = countProgress(conditions);
+  const incompleteBonus = countIncompleteBonus(bonus?.items ?? []);
 
   return (
     <>
@@ -87,6 +88,12 @@ function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "group
         <div className="rounded-lg bg-warning-soft px-4 py-3">
           <p className="font-semibold text-warning">{total - completed} điều kiện chưa đủ minh chứng</p>
           <p>Vẫn gửi được, các điều kiện đó tính 0 điểm.</p>
+        </div>
+      )}
+      {incompleteBonus > 0 && (
+        <div className="rounded-lg bg-warning-soft px-4 py-3">
+          <p className="font-semibold text-warning">{incompleteBonus} mục thưởng kê khai chưa đủ minh chứng</p>
+          <p>Vẫn gửi được, các mục đó tính 0 điểm.</p>
         </div>
       )}
     </>

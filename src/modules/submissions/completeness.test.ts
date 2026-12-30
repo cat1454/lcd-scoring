@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countIncompleteBonus,
   countProgress,
   findCondition,
   findCriterion,
   getDeclarationState,
+  isUnclaimedBonus,
   listConditions,
   sumMaxPoints,
 } from "./completeness";
@@ -215,5 +217,35 @@ describe("tiêu chí", () => {
     for (const code of [undefined, "", "TC9.ND1.1", ["TC2.ND1.4", "TC2.ND1.4"]]) {
       expect(findCondition([first, holder], code)).toBeUndefined();
     }
+  });
+});
+
+describe("mục thưởng chưa khai và khai dở", () => {
+  const bonus = (entry: Partial<ConditionEntry> = {}, overrides: Partial<Condition> = {}) =>
+    condition({ kind: "bonus", ...overrides }, entry);
+  const unmarkedLink: EvidenceLink = { evidenceNames: [], url: "https://drive.google.com/chua-danh-dau" };
+
+  it("chưa khai gì thì không tính là thiếu", () => {
+    expect(isUnclaimedBonus(bonus())).toBe(true);
+    expect(countIncompleteBonus([bonus()])).toBe(0);
+  });
+
+  it.each([
+    ["thiếu một loại minh chứng", { links: [PLAN] }],
+    ["chỉ có link chưa đánh dấu loại", { links: [unmarkedLink] }],
+    ["chỉ có hoạt động chưa có link bài đăng", { activities: [ACTIVITY] }],
+  ])("%s thì là khai dở", (_case, entry) => {
+    expect(isUnclaimedBonus(bonus(entry))).toBe(false);
+    expect(countIncompleteBonus([bonus(entry), bonus()])).toBe(1);
+  });
+
+  it("đủ minh chứng, hoặc do Đoàn trường tự nhập, thì không tính là khai dở", () => {
+    const bySchool = bonus({}, { requiresDeclaration: false, requiredEvidence: [] });
+    expect(isUnclaimedBonus(bySchool)).toBe(false);
+    expect(countIncompleteBonus([bonus({ links: [FOLDER] }), bySchool])).toBe(0);
+  });
+
+  it("điều kiện chưa khai vẫn là thiếu", () => {
+    expect(isUnclaimedBonus(condition())).toBe(false);
   });
 });

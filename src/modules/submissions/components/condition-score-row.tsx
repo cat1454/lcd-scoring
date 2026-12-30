@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 
-import { getDeclarationState } from "../completeness";
+import { getDeclarationState, isUnclaimedBonus } from "../completeness";
 import { getItemHeading, getItemLabel } from "../item-label";
 import { isScorable } from "../self-scoring";
 import type { Condition } from "../types";
@@ -23,8 +23,7 @@ interface ConditionScoreRowProps {
 export function ConditionScoreRow({ condition, score, error, onScoreChange }: ConditionScoreRowProps) {
   const canScore = isScorable(condition);
   const state = getDeclarationState(condition);
-  // Mục thưởng chỉ khai khi có thành tích, nên chưa khai không phải là thiếu.
-  const isUnclaimed = condition.kind === "bonus" && state.status === "missing";
+  const isUnclaimed = isUnclaimedBonus(condition);
   const { title, maxPoints, requiresDeclaration, scoringRuleText } = condition;
 
   return (
@@ -33,6 +32,8 @@ export function ConditionScoreRow({ condition, score, error, onScoreChange }: Co
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="text-[0.8125rem] font-semibold text-muted-foreground">{getItemHeading(condition)}</p>
           {isUnclaimed ? <StatusBadge tone="neutral">Chưa kê khai</StatusBadge> : <DeclarationBadge state={state} />}
+          {/* Điều kiện sửa ở màn Bộ tiêu chí; mục thưởng không có ở đó nên mở từ đây. */}
+          {canScore && condition.kind === "bonus" && <DeclareLink condition={condition} text="Sửa" />}
         </div>
         <p className="mt-1">{title}</p>
         {canScore && scoringRuleText && (
@@ -62,13 +63,20 @@ function LockedNote({ condition, isUnclaimed }: { condition: Condition; isUnclai
   return (
     <p className={cn("mt-2 flex flex-wrap items-center gap-x-2", isUnclaimed ? "text-muted-foreground" : "text-warning")}>
       {isUnclaimed ? "Có thành tích thì kê khai để tính điểm." : "Chưa đủ minh chứng nên tính 0 điểm."}
-      <Link
-        href={{ pathname: "/lcd/ke-khai", query: { "dieu-kien": condition.code } }}
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-primary")}
-      >
-        Kê khai<span className="sr-only"> {getItemLabel(condition)}</span>
-      </Link>
+      <DeclareLink condition={condition} text="Kê khai" />
     </p>
+  );
+}
+
+function DeclareLink({ condition, text }: { condition: Condition; text: string }) {
+  return (
+    <Link
+      href={{ pathname: "/lcd/ke-khai", query: { "dieu-kien": condition.code } }}
+      className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-primary")}
+    >
+      {text}
+      <span className="sr-only"> {getItemLabel(condition)}</span>
+    </Link>
   );
 }
 
