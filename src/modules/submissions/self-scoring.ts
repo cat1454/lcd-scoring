@@ -17,9 +17,13 @@ export type ScoreErrors = Record<string, string>;
 
 export const BOARD_CONFIRMATION_ERROR = "Cần xác nhận Ban Chấp hành đã họp xét trước khi gửi.";
 
-/** Chỉ điều kiện đủ minh chứng bắt buộc mới nhập điểm; điều kiện còn thiếu giữ 0 điểm. */
+const NOTHING_NEW =
+  "Hồ sơ đã gửi, không có mục nào mới để gửi. Kê khai đủ thêm mục nào thì gửi tiếp được mục đó trước hạn nộp.";
+const SCORE_MISMATCH = "Điểm gửi lên không khớp với phần đã kê khai. Tải lại trang rồi thử lại.";
+
+/** Mục nhập điểm và nộp được: đủ minh chứng bắt buộc, chưa nộp và còn hạn. Mục còn thiếu giữ 0 điểm. */
 export function isScorable(condition: Condition): boolean {
-  return getDeclarationState(condition).status === "complete";
+  return !condition.closedReason && getDeclarationState(condition).status === "complete";
 }
 
 /** Lý do không nhận điểm; undefined là hợp lệ. Muốn 0 điểm thì phải nhập 0. */
@@ -56,12 +60,13 @@ export function validateScores(conditions: Condition[], scores: ScoreDraft): Sco
   return Object.fromEntries(errors);
 }
 
-/** Tổng do hệ thống cộng; ô trống, ô sai và điều kiện đang khóa tính 0. */
+/** Tổng do hệ thống cộng: mục đã nộp lấy điểm đã gửi; ô trống, ô sai và mục đang khóa tính 0. */
 export function sumScores(conditions: Condition[], scores: ScoreDraft): number {
   const errors = validateScores(conditions, scores);
-  return conditions
-    .filter((condition) => isScorable(condition) && !(condition.code in errors))
-    .reduce((total, { code }) => total + Number(scores[code]), 0);
+  return conditions.reduce((total, condition) => {
+    if (!isScorable(condition)) return total + (condition.submittedScore ?? 0);
+    return condition.code in errors ? total : total + Number(scores[condition.code]);
+  }, 0);
 }
 
 /** Lỗi của các ô đã nhập, bỏ qua ô trống. */
@@ -73,15 +78,30 @@ export function validateFilledScores(conditions: Condition[], scores: ScoreDraft
 export function checkScoreDraft(conditions: Condition[], scores: ScoreDraft): string | undefined {
   const scorableCodes = conditions.filter(isScorable).map(({ code }) => code);
   if (Object.keys(scores).some((code) => !scorableCodes.includes(code))) {
-    return "Điểm gửi lên không khớp với phần đã kê khai. Tải lại trang rồi thử lại.";
+    return SCORE_MISMATCH;
   }
   return describeFirstError(conditions, validateFilledScores(conditions, scores));
 }
 
-/** Lý do chưa gửi được; undefined là gửi được. Còn thiếu minh chứng không phải là lỗi. */
+/**
+ * Lý do không có gì để gửi; undefined là gửi được. Lần đầu gửi được cả khi chưa mục nào đủ minh chứng,
+ * các lần sau phải có mục mới.
+ */
+export function checkSendable(conditions: Condition[], isSubmitted: boolean): string | undefined {
+  if (conditions.some(isScorable)) return undefined;
+  const unsent = conditions.filter(({ requiresDeclaration, status }) => requiresDeclaration && status === "not_submitted");
+  if (unsent.length > 0 && unsent.every(({ closedReason }) => closedReason)) return unsent[0].closedReason;
+  return isSubmitted ? NOTHING_NEW : undefined;
+}
+
+/**
+ * Lý do điểm hoặc xác nhận chưa đạt để gửi; undefined là đạt. Còn thiếu minh chứng không phải là lỗi:
+ * điểm của mục vừa mất minh chứng hoặc đã nộp bị bỏ qua, mục đó không nằm trong lần gửi.
+ */
 export function checkSelfScoring(conditions: Condition[], { scores, boardConfirmed }: SelfScoring): string | undefined {
+  const declarableCodes = conditions.filter((condition) => condition.requiresDeclaration).map(({ code }) => code);
+  if (Object.keys(scores).some((code) => !declarableCodes.includes(code))) return SCORE_MISMATCH;
   return (
-    checkScoreDraft(conditions, scores) ??
     describeFirstError(conditions, validateScores(conditions, scores)) ??
     (boardConfirmed ? undefined : BOARD_CONFIRMATION_ERROR)
   );

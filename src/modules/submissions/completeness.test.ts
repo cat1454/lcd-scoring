@@ -36,6 +36,7 @@ function condition(overrides: Partial<Condition> = {}, entry: Partial<ConditionE
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan", "summary_report"],
     countsActivityOnce: true,
+    status: "not_submitted",
     entry: { links: [], activities: [], ...entry },
     ...overrides,
   };

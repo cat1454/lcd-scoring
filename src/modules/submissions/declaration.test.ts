@@ -25,6 +25,7 @@ const EVENT: Condition = {
   requiresDeclaration: true,
   requiredEvidence: ["approved_plan", "summary_report", "fanpage_link"],
   countsActivityOnce: true,
+  status: "not_submitted",
   entry: { links: [], activities: [] },
 };
 const POSTS_ONLY: Condition = { ...EVENT, requiredEvidence: ["fanpage_link"] };

@@ -3,22 +3,26 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 import { countProgress, listConditions, type Progress } from "../completeness";
+import type { DossierStatus } from "../dossier-status";
 import type { Criterion } from "../types";
+import { DossierStatusLine } from "./processing-badges";
 
 interface ProgressPanelProps {
+  status: DossierStatus;
   progress: Progress;
   criteria: Criterion[];
   selectedCode: string;
 }
 
-export function ProgressPanel({ progress, criteria, selectedCode }: ProgressPanelProps) {
+export function ProgressPanel({ status, progress, criteria, selectedCode }: ProgressPanelProps) {
   const { completed, total } = progress;
   const percent = total === 0 ? 0 : (completed / total) * 100;
 
   return (
     <div className="rounded-xl border p-3">
       <div className="px-2 pt-2 pb-4">
-        <p className="text-sm text-muted-foreground">Đã kê khai đủ</p>
+        <DossierStatusLine status={status} />
+        <p className="mt-3 text-sm text-muted-foreground">Đã kê khai đủ</p>
         <p className="text-muted-foreground">
           <span className="text-2xl font-bold text-foreground">{completed}</span> / {total} điều kiện
         </p>

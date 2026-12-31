@@ -7,6 +7,7 @@ import { getDeclarationState, listConditions, sumMaxPoints } from "../completene
 import { getEvidenceLabel } from "../evidence-labels";
 import type { Condition, Criterion } from "../types";
 import { DeclarationBadge } from "./declaration-badge";
+import { EntryStatusBadge } from "./processing-badges";
 
 export function ConditionList({ criterion }: { criterion: Criterion }) {
   const conditions = listConditions(criterion);
@@ -55,6 +56,7 @@ function ConditionRow({ condition }: { condition: Condition }) {
           </p>
         )}
       </div>
+      <EntryStatusBadge status={condition.status} />
       <DeclarationBadge state={state} />
       {state.status !== "school_scored" && (
         <DeclareLink condition={condition} isNew={state.status === "missing"} />
@@ -64,12 +66,14 @@ function ConditionRow({ condition }: { condition: Condition }) {
 }
 
 function DeclareLink({ condition, isNew }: { condition: Condition; isNew: boolean }) {
+  const isPrimary = isNew && !condition.closedReason;
+  const text = isNew ? "Kê khai" : "Sửa";
   return (
     <Link
       href={{ pathname: "/lcd/ke-khai", query: { "dieu-kien": condition.code } }}
-      className={cn(buttonVariants({ variant: isNew ? "default" : "ghost" }), "w-24", !isNew && "text-primary")}
+      className={cn(buttonVariants({ variant: isPrimary ? "default" : "ghost" }), "w-24", !isPrimary && "text-primary")}
     >
-      {isNew ? "Kê khai" : "Sửa"}
+      {condition.closedReason ? "Xem" : text}
       <span className="sr-only"> điều kiện {condition.number}</span>
     </Link>
   );

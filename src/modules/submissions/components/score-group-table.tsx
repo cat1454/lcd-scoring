@@ -5,8 +5,9 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
+import { getDeclarationState } from "../completeness";
 import { getGroupMaxPoints, type ScoreGroup, sumGroupScores } from "../score-groups";
-import { isScorable, type ScoreDraft, type ScoreErrors } from "../self-scoring";
+import type { ScoreDraft, ScoreErrors } from "../self-scoring";
 import { ConditionScoreRow } from "./condition-score-row";
 
 interface ScoreGroupTableProps {
@@ -69,7 +70,7 @@ interface GroupRowProps extends Pick<ScoreGroupTableProps, "scores" | "errors" |
 
 function GroupRow({ group, scores, errors, showsErrors, isOpen, detailId, onToggle }: GroupRowProps) {
   const { heading, items } = group;
-  const title = group.title ?? `${items.filter(isScorable).length} mục đã kê khai đủ`;
+  const title = group.title ?? `${items.filter((item) => getDeclarationState(item).status === "complete").length} mục đã kê khai đủ`;
   const invalidCount = items.filter(({ code }) => code in errors).length;
 
   return (

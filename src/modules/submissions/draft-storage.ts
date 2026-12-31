@@ -11,7 +11,7 @@ import { openDossier, type OpenedDossier, type Transaction } from "./open-dossie
 import { checkScoreDraft, type ScoreDraft } from "./self-scoring";
 import type { Activity, Condition, ConditionEntry, EvidenceLink } from "./types";
 
-export const CRITERIA_NOT_READY = "Đoàn trường chưa chốt bộ tiêu chí cho năm học này.";
+const CRITERIA_NOT_READY = "Đoàn trường chưa chốt bộ tiêu chí cho năm học này.";
 
 /** Lấy từ phiên đăng nhập, không nhận từ trình duyệt. */
 export interface DraftOwner {
@@ -22,11 +22,13 @@ export interface DraftOwner {
 /** Lý do không lưu được; thông báo hiện thẳng cho người dùng. */
 export class DraftError extends Error {}
 
-interface DraftContext {
+export interface DraftContext {
   tx: Transaction;
   dossier: OpenedDossier;
   /** Mọi mục kèm phần kê khai hiện tại, đọc sau khi đã khóa hồ sơ. */
   items: Condition[];
+  /** Hồ sơ có ít nhất một lần gửi chưa rút. */
+  isSubmitted: boolean;
   accountId: string;
 }
 
@@ -42,14 +44,15 @@ export function saveDeclaration(
     if (!condition?.requiresDeclaration) {
       throw new DraftError("Liên chi đoàn không kê khai điều kiện này. Quay lại danh sách rồi thử lại.");
     }
+    if (condition.closedReason) throw new DraftError(condition.closedReason);
     const [error] = Object.values(validateDeclaration(condition, draft));
     if (error) throw new DraftError(error);
 
-    const itemId = await writeEntry(context, condition, {
+    const { itemId } = await writeEntry(context, condition, {
       ...toEntry(condition, draft),
       selfScore: condition.entry.selfScore,
     });
-    return (await readEntries(context.tx, context.dossier.id)).get(itemId)!;
+    return (await readEntries(context.tx, context.dossier.id)).get(itemId)!.entry!;
   });
 }
 
@@ -68,7 +71,8 @@ export function saveScores(db: typeof appDb, owner: DraftOwner, scores: ScoreDra
   });
 }
 
-function runOnDossier<T>(
+/** Mở và khóa hồ sơ, đọc nội dung rồi chạy `task`, tất cả trong một giao dịch. */
+export function runOnDossier<T>(
   db: typeof appDb,
   { unitId, accountId }: DraftOwner,
   task: (context: DraftContext) => Promise<T>,
@@ -77,19 +81,31 @@ function runOnDossier<T>(
     const dossier = await openDossier(tx, unitId);
     const contents = dossier && (await readDossierContents(tx, unitId));
     if (!contents) throw new DraftError(CRITERIA_NOT_READY);
-    return task({ tx, dossier, items: listItems(contents), accountId });
+    const isSubmitted = contents.status !== "not_submitted";
+    return task({ tx, dossier, items: listItems(contents), isSubmitted, accountId });
   });
 }
 
-/** Ghi `entry` thành bản nháp của mục: sửa bản nháp đang có, hoặc tạo lần nộp mới. Trả về mã mục trong CSDL. */
-async function writeEntry(context: DraftContext, condition: Condition, entry: ConditionEntry): Promise<string> {
+export interface WrittenDraft {
+  itemId: string;
+  entryId: string;
+  entrySubmissionId: string;
+}
+
+/** Ghi `entry` thành bản nháp của mục: sửa bản nháp đang có, hoặc tạo lần nộp mới. */
+export async function writeEntry(
+  context: DraftContext,
+  condition: Condition,
+  entry: ConditionEntry,
+): Promise<WrittenDraft> {
   const { tx, dossier } = context;
   const { DossierEntry, EntrySubmission, ScoringItem } = tx.orm.public;
   const item = await ScoringItem.where({ criteriaSetId: dossier.criteriaSetId, code: condition.code }).first();
   const key = { dossierId: dossier.id, itemId: item!.id };
   const { id: entryId, status } =
-    (await DossierEntry.where(key).first()) ??
+    (await DossierEntry.where(key).forUpdate().first()) ??
     (await DossierEntry.create({ ...key, criteriaSetId: dossier.criteriaSetId, status: "not_submitted" }));
+  // Nơi gọi đã xét `closedReason`; ở đây chặn trường hợp Đoàn trường vừa đổi trạng thái sau lúc đọc.
   if (status !== "not_submitted") {
     throw new DraftError(`${getItemHeading(condition)} đã nộp hoặc đã được chấm nên không sửa được.`);
   }
@@ -108,7 +124,7 @@ async function writeEntry(context: DraftContext, condition: Condition, entry: Co
 
   await writeLinks(context, draft.id, entry.links);
   await writeActivities(context, draft.id, await saveActivities(context, condition, entry.activities));
-  return key.itemId;
+  return { itemId: key.itemId, entryId, entrySubmissionId: draft.id };
 }
 
 /** Link không đổi thì giữ nguyên bản ghi, để còn biết ai thêm và thêm lúc nào. */

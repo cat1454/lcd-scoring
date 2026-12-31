@@ -4,6 +4,7 @@ import {
   checkScore,
   checkScoreDraft,
   checkSelfScoring,
+  checkSendable,
   createScoreDraft,
   isScorable,
   parseSelfScoring,
@@ -25,6 +26,7 @@ function makeCondition(number: string, changes: Partial<Condition> = {}, entry: 
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan"],
     countsActivityOnce: true,
+    status: "not_submitted",
     ...changes,
     entry: { links: [PLAN_LINK], activities: [], ...entry },
   };
@@ -36,6 +38,8 @@ const noEvidence = makeCondition("1.3", {}, { links: [] });
 const partial = makeCondition("1.4", { requiredEvidence: ["approved_plan", "summary_report"] });
 const schoolScored = makeCondition("1.5", { requiresDeclaration: false });
 const ALL = [ready, readyToo, noEvidence, partial, schoolScored];
+const submitted = makeCondition("1.8", { status: "submitted", submittedScore: 4, closedReason: "Mục này đã nộp rồi." }, { selfScore: 4 });
+const overdue = makeCondition("1.9", { closedReason: "Đã hết hạn nộp hồ sơ." }, { selfScore: 5 });
 
 describe("isScorable", () => {
   it.each([
@@ -43,6 +47,8 @@ describe("isScorable", () => {
     ["chưa có minh chứng", noEvidence, false],
     ["mới có một phần minh chứng", partial, false],
     ["Đoàn trường tự chấm", schoolScored, false],
+    ["đã nộp", submitted, false],
+    ["đã hết hạn nộp", overdue, false],
   ])("%s", (_case, condition, expected) => {
     expect(isScorable(condition)).toBe(expected);
   });
@@ -114,6 +120,10 @@ describe("sumScores", () => {
     expect(sumScores(ALL, scores)).toBe(7);
   });
 
+  it("mục đã nộp tính theo điểm đã gửi, mục hết hạn mà chưa nộp tính 0", () => {
+    expect(sumScores([ready, submitted, overdue], { "TC1.ND1.1": "1", "TC1.ND1.8": "0", "TC1.ND1.9": "5" })).toBe(5);
+  });
+
   it("ô trống và điểm vượt trần không được cộng", () => {
     expect(sumScores(ALL, { "TC1.ND1.1": "6", "TC1.ND1.2": "" })).toBe(0);
   });
@@ -150,13 +160,33 @@ describe("checkSelfScoring", () => {
     expect(checkSelfScoring([bonus], input)).toBe("Mục thưởng 2: Vượt điểm tối đa là 21.");
   });
 
+  it("bỏ qua điểm của mục vừa mất minh chứng hoặc đã nộp, không chặn cả lần gửi", () => {
+    const input = { scores: { ...scores, "TC1.ND1.3": "9", "TC1.ND1.8": "9" }, boardConfirmed: true };
+    expect(checkSelfScoring([...ALL, submitted], input)).toBeUndefined();
+  });
+
   it.each([
-    ["thiếu minh chứng", "TC1.ND1.3"],
     ["Đoàn trường tự chấm", "TC1.ND1.5"],
     ["không có thật", "TC9.ND9.9"],
   ])("từ chối điểm gửi cho điều kiện %s", (_case, code) => {
     const input = { scores: { ...scores, [code]: "1" }, boardConfirmed: true };
     expect(checkSelfScoring(ALL, input)).toMatch(/không khớp/);
+  });
+});
+
+describe("checkSendable", () => {
+  it("lần đầu gửi được kể cả khi chưa điều kiện nào đủ minh chứng", () => {
+    expect(checkSendable([noEvidence, partial], false)).toBeUndefined();
+  });
+
+  it("đã gửi rồi thì phải có mục mới kê khai đủ", () => {
+    expect(checkSendable([submitted, noEvidence], true)).toMatch(/không có mục nào mới/);
+    expect(checkSendable([submitted, ready], true)).toBeUndefined();
+  });
+
+  it("mọi mục chưa nộp đều hết hạn thì báo hết hạn; còn một mục còn hạn thì gửi được", () => {
+    expect(checkSendable([submitted, overdue, schoolScored], true)).toBe("Đã hết hạn nộp hồ sơ.");
+    expect(checkSendable([overdue, ready], false)).toBeUndefined();
   });
 });
 

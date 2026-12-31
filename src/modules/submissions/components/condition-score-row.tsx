@@ -12,6 +12,7 @@ import { getItemHeading, getItemLabel } from "../item-label";
 import { isScorable } from "../self-scoring";
 import type { Condition } from "../types";
 import { DeclarationBadge } from "./declaration-badge";
+import { EntryStatusBadge } from "./processing-badges";
 
 interface ConditionScoreRowProps {
   condition: Condition;
@@ -24,7 +25,8 @@ export function ConditionScoreRow({ condition, score, error, onScoreChange }: Co
   const canScore = isScorable(condition);
   const state = getDeclarationState(condition);
   const isUnclaimed = isUnclaimedBonus(condition);
-  const { title, maxPoints, requiresDeclaration, scoringRuleText } = condition;
+  const { title, maxPoints, requiresDeclaration, scoringRuleText, closedReason, submittedScore } = condition;
+  const hasContent = state.status === "complete" && condition.kind === "bonus";
 
   return (
     <li className="flex items-start gap-6 rounded-xl border bg-background px-5 py-3.5">
@@ -32,14 +34,17 @@ export function ConditionScoreRow({ condition, score, error, onScoreChange }: Co
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="text-[0.8125rem] font-semibold text-muted-foreground">{getItemHeading(condition)}</p>
           {isUnclaimed ? <StatusBadge tone="neutral">Chưa kê khai</StatusBadge> : <DeclarationBadge state={state} />}
+          <EntryStatusBadge status={condition.status} />
           {/* Điều kiện sửa ở màn Bộ tiêu chí; mục thưởng không có ở đó nên mở từ đây. */}
-          {canScore && condition.kind === "bonus" && <DeclareLink condition={condition} text="Sửa" />}
+          {hasContent && <DeclareLink condition={condition} text={closedReason ? "Xem" : "Sửa"} />}
         </div>
         <p className="mt-1">{title}</p>
         {canScore && scoringRuleText && (
           <p className="mt-2 whitespace-pre-line text-muted-foreground">{scoringRuleText}</p>
         )}
-        {requiresDeclaration && !canScore && <LockedNote condition={condition} isUnclaimed={isUnclaimed} />}
+        {requiresDeclaration && !canScore && submittedScore === undefined && (
+          <LockedNote condition={condition} isUnclaimed={isUnclaimed} />
+        )}
       </div>
       {canScore ? (
         <ScoreField label={getItemLabel(condition)} maxPoints={maxPoints} score={score} error={error} onScoreChange={onScoreChange} />
@@ -47,7 +52,7 @@ export function ConditionScoreRow({ condition, score, error, onScoreChange }: Co
         <p className="shrink-0 text-muted-foreground">
           {requiresDeclaration ? (
             <>
-              <span className="font-bold text-foreground">0</span> / {maxPoints}
+              <span className="font-bold text-foreground">{submittedScore ?? 0}</span> / {maxPoints}
             </>
           ) : (
             `Tối đa ${maxPoints} điểm`
@@ -58,8 +63,9 @@ export function ConditionScoreRow({ condition, score, error, onScoreChange }: Co
   );
 }
 
-/** Thiếu minh chứng thì khóa ở 0 điểm, bổ sung ở màn Kê khai. */
+/** Thiếu minh chứng thì khóa ở 0 điểm, bổ sung ở màn Kê khai; hết hạn thì chỉ báo lý do. */
 function LockedNote({ condition, isUnclaimed }: { condition: Condition; isUnclaimed: boolean }) {
+  if (condition.closedReason) return <p className="mt-2 text-muted-foreground">{condition.closedReason}</p>;
   return (
     <p className={cn("mt-2 flex flex-wrap items-center gap-x-2", isUnclaimed ? "text-muted-foreground" : "text-warning")}>
       {isUnclaimed ? "Có thành tích thì kê khai để tính điểm." : "Chưa đủ minh chứng nên tính 0 điểm."}

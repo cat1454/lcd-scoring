@@ -100,16 +100,28 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
             <Link href={props.listHref} className={cn(buttonVariants({ variant: "ghost" }))}>
               Về danh sách
             </Link>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Đang lưu…" : "Lưu minh chứng"}
-            </Button>
+            {!condition.closedReason && (
+              <Button type="submit" disabled={isPending}>
+                {isPending ? "Đang lưu…" : "Lưu minh chứng"}
+              </Button>
+            )}
           </div>
         }
       />
+      {condition.closedReason && (
+        <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
+          {condition.closedReason} Nội dung bên dưới chỉ để xem.
+        </p>
+      )}
       <ResultNotice result={result} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {props.children}
-        <div className="space-y-6 rounded-xl border px-6 py-5">
+        <fieldset
+          disabled={Boolean(condition.closedReason)}
+          // Nội dung chỉ để xem vẫn phải đọc rõ.
+          className={cn("min-w-0 space-y-6 rounded-xl border px-6 py-5", condition.closedReason && "[&_input:disabled]:opacity-100")}
+        >
+          <legend className="sr-only">Nội dung kê khai</legend>
           {condition.modes && (
             <ModeField
               modes={Object.keys(condition.modes)}
@@ -152,13 +164,13 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
             condition={{ ...condition, entry: toEntry(condition, draft) }}
             evidenceLabels={props.evidenceLabels}
           />
-        </div>
+        </fieldset>
       </div>
     </form>
   );
 }
 
-/** Điều kiện bắt buộc có hoạt động thì mở sẵn một dòng trống. */
+/** Điều kiện bắt buộc có hoạt động thì mở sẵn một dòng trống, trừ khi chỉ để xem. */
 function createDraft(condition: Condition, entry: ConditionEntry): DeclarationDraft {
   const { participationMode, links, activities } = entry;
   const rows = activities.map(({ postUrl = "", ...activity }) => ({ ...activity, postUrl }));
@@ -166,7 +178,7 @@ function createDraft(condition: Condition, entry: ConditionEntry): DeclarationDr
   return {
     participationMode,
     links,
-    activities: rows.length === 0 && needsActivity ? [createBlankActivity([])] : rows,
+    activities: rows.length === 0 && needsActivity && !condition.closedReason ? [createBlankActivity([])] : rows,
   };
 }
 
@@ -175,7 +187,7 @@ function ResultNotice({ result }: { result: SaveDeclarationResult | undefined })
     <div aria-live="polite">
       {result?.ok && (
         <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
-          Đã lưu nháp. Hồ sơ chưa được gửi lên Đoàn trường.
+          Đã lưu nháp. Phần này chưa được gửi lên Đoàn trường.
         </p>
       )}
       {result && !result.ok && (

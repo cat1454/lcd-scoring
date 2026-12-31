@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-import type { CheckResult } from "../actions";
+import type { SaveScoresResult, SubmitResult } from "../actions";
 import { countIncompleteBonus, countProgress } from "../completeness";
+import type { DossierStatus } from "../dossier-status";
 import {
   BONUS_GROUP_CODE,
   getGroupMaxPoints,
@@ -14,11 +15,16 @@ import {
   type ScoreGroup,
   sumGroupScores,
 } from "../score-groups";
-import type { ScoreDraft } from "../self-scoring";
+import { checkSendable, type ScoreDraft } from "../self-scoring";
+import { DossierStatusLine } from "./processing-badges";
 
-export type ScoreAction = "save" | "submit";
+/** Thao tác vừa bấm; chưa có `result` là đang chờ máy chủ. */
+export type LastAction =
+  | { action: "save"; result?: SaveScoresResult }
+  | { action: "submit"; result?: SubmitResult };
 
 interface ScoreSummaryProps {
+  status: DossierStatus;
   groups: ScoreGroup[];
   scores: ScoreDraft;
   /** Số mục chưa nhập điểm hoặc điểm sai. */
@@ -26,20 +32,33 @@ interface ScoreSummaryProps {
   showsErrors: boolean;
   boardConfirmed: boolean;
   confirmationError?: string;
-  /** Thao tác vừa bấm. */
-  action?: ScoreAction;
-  result?: CheckResult;
+  lastAction?: LastAction;
   isPending: boolean;
   onConfirmChange: (confirmed: boolean) => void;
   onSave: () => void;
   onSubmit: () => void;
 }
 
-export function ScoreSummary({ groups, scores, invalidCount, showsErrors, ...props }: ScoreSummaryProps) {
+export function ScoreSummary({ status, groups, scores, ...props }: ScoreSummaryProps) {
   const titleId = useId();
+  const items = groups.flatMap((group) => group.items);
+  const blockedReason = checkSendable(items, status !== "not_submitted");
   return (
     <section aria-labelledby={titleId} className="space-y-4 rounded-xl border px-5 py-5 text-sm lg:sticky lg:top-6">
-      <ScoreTotals titleId={titleId} groups={groups} scores={scores} />
+      <DossierStatusLine status={status} />
+      <ScoreTotals titleId={titleId} groups={groups} scores={scores} canSend={!blockedReason} />
+      {blockedReason ? <p className="border-t pt-4 text-muted-foreground">{blockedReason}</p> : <SendControls {...props} />}
+      <ResultNotice lastAction={props.lastAction} />
+    </section>
+  );
+}
+
+type SendControlsProps = Omit<ScoreSummaryProps, "status" | "groups" | "scores">;
+
+function SendControls({ invalidCount, showsErrors, lastAction, isPending, ...props }: SendControlsProps) {
+  const pendingAction = isPending ? lastAction?.action : undefined;
+  return (
+    <>
       {invalidCount > 0 && (
         <p className={cn(showsErrors ? "text-danger" : "text-muted-foreground")}>
           Còn {invalidCount} mục cần nhập điểm trước khi gửi.
@@ -50,31 +69,35 @@ export function ScoreSummary({ groups, scores, invalidCount, showsErrors, ...pro
         error={props.confirmationError}
         onChange={props.onConfirmChange}
       />
-      <div>
-        <Button type="button" size="lg" className="w-full" disabled={props.isPending} onClick={props.onSubmit}>
+      <div className="space-y-3">
+        <Button type="button" size="lg" className="w-full" disabled={isPending} onClick={props.onSubmit}>
           <Send className="size-4" aria-hidden />
-          {props.isPending && props.action === "submit" ? "Đang kiểm tra…" : "Gửi lên Đoàn trường"}
+          {pendingAction === "submit" ? "Đang gửi…" : "Gửi lên Đoàn trường"}
         </Button>
         <Button
           type="button"
           variant="outline"
           size="lg"
-          className="mt-3 w-full"
-          disabled={props.isPending}
+          className="w-full"
+          disabled={isPending}
           onClick={props.onSave}
         >
-          {props.isPending && props.action === "save" ? "Đang lưu…" : "Lưu nháp"}
+          {pendingAction === "save" ? "Đang lưu…" : "Lưu nháp"}
         </Button>
-        <ResultNotice action={props.action} result={props.result} />
       </div>
       <p className="text-muted-foreground">
-        Lưu nháp để giữ điểm vừa nhập, còn ô trống vẫn lưu được. Nút gửi đang là bản thử, chưa gửi thật.
+        Lưu nháp để giữ điểm vừa nhập, còn ô trống vẫn lưu được. Mục đã gửi thì không sửa được nữa.
       </p>
-    </section>
+    </>
   );
 }
 
-function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "groups" | "scores"> & { titleId: string }) {
+interface ScoreTotalsProps extends Pick<ScoreSummaryProps, "groups" | "scores"> {
+  titleId: string;
+  canSend: boolean;
+}
+
+function ScoreTotals({ titleId, groups, scores, canSend }: ScoreTotalsProps) {
   const bonus = groups.find(({ code }) => code === BONUS_GROUP_CODE);
   const criteria = groups.filter((group) => group !== bonus);
   const conditions = criteria.flatMap(({ items }) => items);
@@ -112,34 +135,33 @@ function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "group
       {completed < total && (
         <div className="rounded-lg bg-warning-soft px-4 py-3">
           <p className="font-semibold text-warning">{total - completed} điều kiện chưa đủ minh chứng</p>
-          <p>Vẫn gửi được, các điều kiện đó tính 0 điểm.</p>
+          <p>{canSend && "Vẫn gửi được. "}Các điều kiện đó tính 0 điểm.</p>
         </div>
       )}
       {incompleteBonus > 0 && (
         <div className="rounded-lg bg-warning-soft px-4 py-3">
           <p className="font-semibold text-warning">{incompleteBonus} mục thưởng kê khai chưa đủ minh chứng</p>
-          <p>Vẫn gửi được, các mục đó tính 0 điểm.</p>
+          <p>{canSend && "Vẫn gửi được. "}Các mục đó tính 0 điểm.</p>
         </div>
       )}
     </>
   );
 }
 
-function ResultNotice({ action, result }: Pick<ScoreSummaryProps, "action" | "result">) {
+function ResultNotice({ lastAction }: Pick<ScoreSummaryProps, "lastAction">) {
+  const result = lastAction?.result;
   return (
     <div aria-live="polite">
-      {result?.ok && (
-        <p className="mt-4 rounded-lg bg-info-soft px-4 py-3 text-info">
-          {action === "save"
-            ? "Đã lưu nháp. Hồ sơ chưa được gửi lên Đoàn trường."
-            : "Dữ liệu hợp lệ. Đây là bản thử nên hồ sơ chưa được gửi lên Đoàn trường."}
-        </p>
-      )}
-      {result && !result.ok && (
-        <FieldError className="mt-4 rounded-lg bg-danger-soft px-4 py-3">{result.error}</FieldError>
-      )}
+      {result?.ok && <p className="rounded-lg bg-info-soft px-4 py-3 text-info">{describeSuccess(lastAction!)}</p>}
+      {result && !result.ok && <FieldError className="rounded-lg bg-danger-soft px-4 py-3">{result.error}</FieldError>}
     </div>
   );
+}
+
+function describeSuccess({ action, result }: LastAction): string {
+  if (action === "save") return "Đã lưu nháp. Phần này chưa được gửi lên Đoàn trường.";
+  const itemCount = result?.ok ? result.itemCount : 0;
+  return `Đã gửi hồ sơ lên Đoàn trường, gồm ${itemCount} mục kê khai đủ.`;
 }
 
 function SummaryLine({ label, value }: { label: string; value: string }) {

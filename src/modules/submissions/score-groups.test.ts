@@ -15,6 +15,7 @@ function bonus(number: string, maxPoints: number, changes: Partial<Condition> = 
     requiresDeclaration: true,
     requiredEvidence: ["link_or_photo"],
     countsActivityOnce: false,
+    status: "not_submitted",
     entry: { links: [PHOTO], activities: [] },
     ...changes,
   };
