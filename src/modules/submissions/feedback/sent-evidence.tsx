@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { formatDate } from "../activity-warnings";
 import { getEvidenceLabel } from "../evidence-labels";
+import { getItemLabel } from "../item-label";
 import { getModeLabel } from "../participation-modes";
 import type { Condition, ConditionEntry } from "../types";
 
@@ -12,7 +13,7 @@ export function SentEvidence({ condition, entry }: { condition: Condition; entry
     <details className="min-w-0 flex-1 text-sm">
       <summary className="w-fit cursor-pointer rounded-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         Xem minh chứng đã gửi
-        <span className="sr-only"> của điều kiện {condition.number}</span>
+        <span className="sr-only"> của {getItemLabel(condition)}</span>
       </summary>
       <div className="mt-3 space-y-2">
         {entry.participationMode && <p>Hình thức: {getModeLabel(entry.participationMode)}</p>}

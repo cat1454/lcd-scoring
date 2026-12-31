@@ -21,7 +21,7 @@ async function LcdShell({ children }: Pick<LayoutProps<"/lcd">, "children">) {
       accountName={user.displayName}
       unitId={user.unitId}
       years={SAMPLE_YEARS}
-      navCounts={{ "/lcd/phan-hoi": await countPendingSupplements() }}
+      navCounts={{ "/lcd/phan-hoi": await countPendingSupplements(user.unitId) }}
     >
       {children}
     </AppShell>

@@ -1,27 +1,22 @@
-import { getDeclarationState, type LocatedCondition } from "../completeness";
-import type { EntryStatus } from "../dossier-status";
-import type { ConditionEntry } from "../types";
+import { getDeclarationState } from "../completeness";
+import type { Condition, Feedback, ItemReview } from "../types";
 
-/**
- * Phản hồi mới nhất của Đoàn trường cho một điều kiện.
- * `condition.entry` là bản kê khai hiện tại, gồm cả phần đang sửa mà chưa gửi lại.
- */
-export interface FeedbackItem extends LocatedCondition {
-  status: EntryStatus;
-  content: string;
-  createdAt: Date;
-  /** Có là trả lại để bổ sung; không có là phản hồi chỉ để đọc. */
-  supplementDeadline?: Date;
-  /** Bản kê khai Đoàn trường đã xem khi phản hồi. */
-  submittedEntry: ConditionEntry;
-  /** Lần sửa gần nhất sau khi bị trả lại, chưa gửi. */
-  draftedAt?: Date;
+/** Một điều kiện hoặc mục thưởng có phản hồi của Đoàn trường. */
+export interface FeedbackItem extends ItemReview {
+  /** Vị trí trong bộ tiêu chí. */
+  place: string;
+  /** `condition.entry` là bản kê khai hiện tại, gồm cả phần đang sửa mà chưa gửi lại. */
+  condition: Condition;
 }
 
-export type SupplementState = "note" | "resent" | "overdue" | "supplemented" | "pending";
+/** Tình trạng của mục đang bị trả lại. */
+export type ReturnState = "overdue" | "supplemented" | "pending";
+
+/** `not_resent`: hết hạn mà chưa gửi lại, Đoàn trường đã chấm theo lần gửi trước. */
+export type SupplementState = ReturnState | "note" | "resent" | "not_resent";
 
 export interface SupplementSummary {
-  /** Đang bị trả lại, kể cả điều kiện đã quá hạn bổ sung. */
+  /** Đang bị trả lại, kể cả mục đã quá hạn bổ sung. */
   returned: number;
   /** Còn hạn nhưng chưa bổ sung xong. */
   pending: number;
@@ -29,12 +24,32 @@ export interface SupplementSummary {
   supplemented: number;
 }
 
-/** "Đã bổ sung" là đã sửa sau khi bị trả lại và có đủ minh chứng bắt buộc. */
-export function getSupplementState(item: FeedbackItem, now: Date): SupplementState {
-  if (!item.supplementDeadline) return "note";
-  if (item.status !== "needs_supplement") return "resent";
-  if (now > item.supplementDeadline) return "overdue";
-  return item.draftedAt && getDeclarationState(item.condition).status === "complete" ? "supplemented" : "pending";
+/** Lần trả lại mới nhất, bỏ qua các phản hồi chỉ để đọc viết sau đó. */
+export function getLastReturn(feedbacks: Feedback[]): Feedback | undefined {
+  return feedbacks.findLast(({ supplementDeadline }) => supplementDeadline);
+}
+
+/** Các phản hồi còn cần đọc: từ lần trả lại mới nhất trở đi; chưa từng bị trả lại thì lấy hết. */
+export function getMessages(feedbacks: Feedback[]): Feedback[] {
+  const lastReturn = getLastReturn(feedbacks);
+  return lastReturn ? feedbacks.slice(feedbacks.indexOf(lastReturn)) : feedbacks;
+}
+
+/** "Đã bổ sung" là đã lưu lại phần kê khai sau khi bị trả lại và có đủ minh chứng bắt buộc. */
+export function getReturnState(condition: Condition): ReturnState {
+  if (condition.closedReason) return "overdue";
+  return condition.draftedAt && getDeclarationState(condition).status === "complete" ? "supplemented" : "pending";
+}
+
+export function isSupplemented(condition: Condition): boolean {
+  return condition.status === "needs_supplement" && getReturnState(condition) === "supplemented";
+}
+
+export function getSupplementState({ condition, feedbacks, sentAt }: FeedbackItem): SupplementState {
+  if (condition.status === "needs_supplement") return getReturnState(condition);
+  const lastReturn = getLastReturn(feedbacks);
+  if (!lastReturn) return "note";
+  return sentAt && sentAt > lastReturn.createdAt ? "resent" : "not_resent";
 }
 
 export function summarizeSupplements(states: SupplementState[]): SupplementSummary {
@@ -46,7 +61,7 @@ export function summarizeSupplements(states: SupplementState[]): SupplementSumma
   };
 }
 
-/** Còn điều kiện bổ sung hoặc gửi lại được, tức chưa quá hạn hết. */
+/** Còn mục bổ sung hoặc gửi lại được, tức chưa quá hạn hết. */
 export function hasOpenSupplement({ pending, supplemented }: SupplementSummary): boolean {
   return pending + supplemented > 0;
 }
@@ -54,8 +69,8 @@ export function hasOpenSupplement({ pending, supplemented }: SupplementSummary):
 /** Lý do chưa gửi lại được; undefined là gửi được. Mới bổ sung một phần vẫn gửi lại được. */
 export function checkResend({ returned, pending, supplemented }: SupplementSummary): string | undefined {
   if (supplemented > 0) return undefined;
-  if (returned === 0) return "Không có điều kiện nào cần gửi lại.";
+  if (returned === 0) return "Không có mục nào cần gửi lại.";
   return pending > 0
-    ? "Chưa bổ sung điều kiện nào. Bổ sung ít nhất một điều kiện rồi gửi lại."
+    ? "Chưa bổ sung mục nào. Bổ sung ít nhất một mục rồi gửi lại."
     : "Đã hết hạn bổ sung nên không gửi lại được.";
 }

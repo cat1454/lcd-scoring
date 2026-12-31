@@ -42,6 +42,7 @@ const partial = makeCondition("1.4", { requiredEvidence: ["approved_plan", "summ
 const schoolScored = makeCondition("1.5", { requiresDeclaration: false });
 const ALL = [ready, readyToo, noEvidence, partial, schoolScored];
 const submitted = makeCondition("1.8", { status: "submitted", submittedScore: 4, closedReason: "Mục này đã nộp rồi." }, { selfScore: 4 });
+const returned = makeCondition("1.10", { status: "needs_supplement", submittedScore: 2 }, { selfScore: 1 });
 const overdue = makeCondition("1.9", { closedReason: "Đã hết hạn nộp hồ sơ." }, { selfScore: 5 });
 
 describe("isScorable", () => {
@@ -52,6 +53,7 @@ describe("isScorable", () => {
     ["Đoàn trường tự chấm", schoolScored, false],
     ["đã nộp", submitted, false],
     ["đã hết hạn nộp", overdue, false],
+    ["bị trả lại, gửi lại ở màn Phản hồi", returned, false],
   ])("%s", (_case, condition, expected) => {
     expect(isScorable(condition)).toBe(expected);
   });
@@ -191,9 +193,11 @@ describe("keepOpenedScores", () => {
     expect(keepOpenedScores(withScore(2), { "TC1.ND1.7": "3" }, {})).toEqual({ "TC1.ND1.7": "2" });
   });
 
-  it("ô chưa có điểm hoặc đang khóa thì nhớ là trống", () => {
-    expect(keepOpenedScores([ready, submitted], { [ready.code]: "3", [submitted.code]: "1" }, {})).toEqual({
-      [ready.code]: "", [submitted.code]: "",
+  it("nhớ cả mục bị trả lại; ô chưa có điểm hoặc mục không còn trên màn thì nhớ là trống", () => {
+    const returned = makeCondition("1.6", { status: "needs_supplement" }, { selfScore: 4 });
+    const edits = { [ready.code]: "3", [returned.code]: "1", "TC1.ND9.9": "1" };
+    expect(keepOpenedScores([ready, returned], edits, {})).toEqual({
+      [ready.code]: "", [returned.code]: "4", "TC1.ND9.9": "",
     });
   });
 });
@@ -226,9 +230,6 @@ describe("checkUnseenScores", () => {
     expect(check({ "TC1.ND1.7": " 4 " }, { "TC1.ND1.7": "" })).toBeUndefined();
   });
 
-  it("bỏ qua mục không nằm trong lần gửi", () => {
-    expect(checkUnseenScores([submitted, overdue], { scores: {}, openedScores: {} })).toBeUndefined();
-  });
 });
 
 describe("checkSendable", () => {
@@ -238,6 +239,7 @@ describe("checkSendable", () => {
 
   it("đã gửi rồi thì phải có mục mới kê khai đủ", () => {
     expect(checkSendable([submitted, noEvidence], true)).toMatch(/không có mục nào mới/);
+    expect(checkSendable([submitted, returned], true)).toMatch(/không có mục nào mới/);
     expect(checkSendable([submitted, ready], true)).toBeUndefined();
   });
 

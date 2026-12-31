@@ -8,7 +8,16 @@ import {
   type EntryStatus,
   getDossierStatus,
 } from "./dossier-status";
-import type { BonusGroup, Condition, ConditionEntry, Criterion, DossierPeriod } from "./types";
+import { getLastReturn } from "./feedback/supplement";
+import type {
+  BonusGroup,
+  Condition,
+  ConditionEntry,
+  Criterion,
+  DossierPeriod,
+  DossierSending,
+  ItemReview,
+} from "./types";
 
 type Database = Pick<typeof appDb, "orm">;
 
@@ -18,6 +27,10 @@ export interface DossierContents {
   criteria: Criterion[];
   bonus: BonusGroup;
   period: DossierPeriod;
+  /** Các mục có phản hồi của Đoàn trường, theo mã mục. */
+  reviews: Map<string, ItemReview>;
+  /** Mọi lần gửi, kể cả đã rút, từ cũ tới mới. */
+  sendings: DossierSending[];
 }
 
 /**
@@ -36,13 +49,14 @@ export async function readDossierContents(db: Database, unitId: string): Promise
 
   const { criteria, items, bonusCap } = criteriaSet;
   const entries = dossier ? await readEntries(db, dossier.id) : new Map<string, EntryRecord>();
+  const sendings = dossier ? await readSendings(db, dossier.id) : [];
   const now = new Date();
   const conditions = items.map((item) => ({
     sectionId: item.sectionId,
     condition: toCondition(item, entries.get(item.id), item.submissionDeadline ?? period.submissionDeadline, now),
   }));
   return {
-    status: dossier ? await readDossierStatus(db, dossier.id, items, entries) : "not_submitted",
+    status: findDossierStatus(sendings, items, entries),
     criteria: criteria.map(({ code, title, sections }) => ({
       code, number: Number(getDisplayNumber(code)), title,
       sections: sections.map((section) => ({
@@ -57,6 +71,11 @@ export async function readDossierContents(db: Database, unitId: string): Promise
     period: {
       startsOn: period.activityStartsOn, endsOn: period.activityEndsOn, submissionDeadline: period.submissionDeadline,
     },
+    reviews: new Map(items.flatMap(({ id, code }) => {
+      const record = entries.get(id);
+      return record?.hasFeedback ? [[code, { feedbacks: record.feedbacks, sentAt: record.sentAt }]] : [];
+    })),
+    sendings,
   };
 }
 
@@ -105,8 +124,9 @@ function toCondition(item: ItemRow, record: EntryRecord | undefined, deadline: D
     evidenceRequirement: item.evidenceRequirement ?? undefined,
     scoringRuleText: item.scoringRuleText ?? undefined,
     status,
-    closedReason: getClosedReason(status, deadline, now),
+    closedReason: getClosedReason(status, deadline, record, now),
     submittedScore: record?.submittedScore,
+    draftedAt: record?.draftedAt,
     entry: record?.entry ?? { links: [], activities: [] },
   };
 }
@@ -116,26 +136,36 @@ function getInitialStatus({ requiresDeclaration }: ItemRow): EntryStatus {
   return requiresDeclaration ? "not_submitted" : "awaiting_score";
 }
 
-function getClosedReason(status: EntryStatus, deadline: Date, now: Date): string | undefined {
-  // Sửa mục bị trả lại làm ở #92, theo hạn bổ sung.
-  if (status === "needs_supplement") return "Đoàn trường đã trả lại mục này để bổ sung.";
-  return checkConditionSubmission({ status, isComplete: true }, deadline, now);
+/** Mục bị trả lại thì theo hạn bổ sung của lần trả lại mới nhất, các mục khác theo hạn nộp. */
+function getClosedReason(
+  status: EntryStatus,
+  deadline: Date,
+  record: EntryRecord | undefined,
+  now: Date,
+): string | undefined {
+  if (status !== "needs_supplement") return checkConditionSubmission({ status, isComplete: true }, deadline, now);
+  const supplementDeadline = getLastReturn(record?.feedbacks ?? [])?.supplementDeadline;
+  if (!supplementDeadline) return "Đoàn trường chưa ghi hạn bổ sung cho mục này.";
+  return checkConditionSubmission({ status, isComplete: true, supplementDeadline }, deadline, now);
+}
+
+async function readSendings(db: Database, dossierId: string): Promise<DossierSending[]> {
+  const rows = await db.orm.public.DossierSubmission.where({ dossierId }).orderBy((row) => row.round.asc()).all();
+  return rows.map(({ round, submittedAt, withdrawnAt }) => ({ round, submittedAt, withdrawnAt: withdrawnAt ?? undefined }));
 }
 
 /** Xét mọi điều kiện, cùng các mục thưởng LCĐ đã nộp. */
-async function readDossierStatus(
-  db: Database,
-  dossierId: string,
+function findDossierStatus(
+  sendings: DossierSending[],
   items: readonly ItemRow[],
   entries: Map<string, EntryRecord>,
-): Promise<DossierStatus> {
-  const submission = await db.orm.public.DossierSubmission.where({ dossierId, withdrawnAt: null }).first();
+): DossierStatus {
   const conditions = items
     .filter(({ id, kind }) => kind === "condition" || entries.get(id)?.isSubmittedByUnit)
     .map((item): ConditionReview => entries.get(item.id) ?? {
       status: getInitialStatus(item), isSubmittedByUnit: false, hasOfficialScore: false, hasFeedback: false,
     });
-  return getDossierStatus({ isSubmitted: submission !== null, conditions });
+  return getDossierStatus({ isSubmitted: sendings.some(({ withdrawnAt }) => !withdrawnAt), conditions });
 }
 
 function toModes(modes: Record<string, { evidence: string[] }>): Condition["modes"] {
@@ -148,16 +178,17 @@ function getDisplayNumber(code: string): string {
 }
 
 /** Phần của một mục trong hồ sơ. */
-interface EntryRecord extends ConditionReview {
+interface EntryRecord extends ConditionReview, ItemReview {
   /** Lần kê khai có `round` lớn nhất, kể cả bản nháp; không có là Đoàn trường mở mục này trước khi LCĐ kê khai. */
   entry?: ConditionEntry;
   submittedScore?: number;
+  draftedAt?: Date;
 }
 
 /** Các mục đã có trong hồ sơ, theo mã mục trong CSDL. */
 export async function readEntries(db: Database, dossierId: string): Promise<Map<string, EntryRecord>> {
   const entries = await db.orm.public.DossierEntry.where({ dossierId })
-    .include("feedbacks", (feedbacks) => feedbacks.select("id"))
+    .include("feedbacks", (feedbacks) => feedbacks.orderBy((row) => row.createdAt.asc()))
     .include("submissions", (submissions) =>
       submissions
         .orderBy((row) => row.round.desc())
@@ -175,7 +206,16 @@ export async function readEntries(db: Database, dossierId: string): Promise<Map<
         hasOfficialScore: officialScore !== null,
         hasFeedback: feedbacks.length > 0,
         submittedScore: sent?.selfScore?.toNumber(),
+        sentAt: sent?.dossierSubmission?.submittedAt,
+        draftedAt: submissions[0]?.dossierSubmission ? undefined : submissions[0]?.createdAt,
         entry: submissions[0] && toEntry(submissions[0]),
+        feedbacks: feedbacks.map(({ content, createdAt, supplementDeadline, entrySubmissionId }) => {
+          const reviewed = submissions.find(({ id }) => id === entrySubmissionId) ?? sent;
+          return {
+            content, createdAt, supplementDeadline: supplementDeadline ?? undefined,
+            reviewedEntry: reviewed ? toEntry(reviewed) : { links: [], activities: [] },
+          };
+        }),
       }];
     }),
   );

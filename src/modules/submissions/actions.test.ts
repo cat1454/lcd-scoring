@@ -9,6 +9,7 @@ const requireUser = vi.fn();
 const saveDeclaration = vi.fn();
 const saveScores = vi.fn();
 const submitDossier = vi.fn();
+const resendDossier = vi.fn();
 const refresh = vi.fn();
 class AccessError extends Error {}
 class DraftError extends Error {}
@@ -20,8 +21,9 @@ vi.mock("next/cache", () => ({ refresh }));
 // Phần lưu và gửi có test riêng với CSDL thật ở draft-storage.db.test.ts và submit-dossier.db.test.ts.
 vi.mock("./draft-storage", () => ({ DraftError, saveDeclaration, saveScores }));
 vi.mock("./submit-dossier", () => ({ submitDossier }));
+vi.mock("./feedback/resend-dossier", () => ({ resendDossier }));
 
-const { saveDeclarationAction, saveScoresAction, submitDossierAction } = await import("./actions");
+const { resendDossierAction, saveDeclarationAction, saveScoresAction, submitDossierAction } = await import("./actions");
 
 const EMPTY = { activities: [], links: [] };
 const PLAN = { url: "https://drive.google.com/file/d/ke-hoach/view", evidenceNames: ["approved_plan"] };
@@ -36,6 +38,7 @@ beforeEach(() => {
   saveDeclaration.mockResolvedValue(DECLARED);
   saveScores.mockResolvedValue(undefined);
   submitDossier.mockResolvedValue({ round: 1, itemCount: 1 });
+  resendDossier.mockResolvedValue({ round: 2, itemCount: 1 });
 });
 
 /** Cột cuối là số lần tải lại màn khi bị từ chối: chỉ phần gửi tải lại, để hiện điểm người khác vừa lưu. */
@@ -43,6 +46,7 @@ const SAVES = [
   ["saveDeclarationAction", () => saveDeclarationAction("TC1.ND3.3", { ...EMPTY, links: [PLAN] }), saveDeclaration, 0],
   ["saveScoresAction", () => saveScoresAction({ "TC1.ND1.1": "" }), saveScores, 0],
   ["submitDossierAction", () => submitDossierAction(SELF_SCORING), submitDossier, 1],
+  ["resendDossierAction", () => resendDossierAction(SELF_SCORING), resendDossier, 1],
 ] as const;
 
 describe.each(SAVES)("%s", (_name, run, save, refreshCount) => {
@@ -82,9 +86,12 @@ describe("lưu nháp và gửi", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it("gửi hồ sơ của đơn vị đang đăng nhập, trả về số mục đã nộp", async () => {
-    expect(await submitDossierAction({ ...SELF_SCORING, unitId: "khoa-b" })).toEqual({ ok: true, itemCount: 1 });
-    expect(submitDossier.mock.calls).toEqual([["db", OWNER, SELF_SCORING]]);
+  it.each([
+    ["gửi", submitDossierAction, submitDossier],
+    ["gửi lại", resendDossierAction, resendDossier],
+  ])("%s hồ sơ của đơn vị đang đăng nhập, trả về số mục đã nộp", async (_case, send, task) => {
+    expect(await send({ ...SELF_SCORING, unitId: "khoa-b" })).toEqual({ ok: true, itemCount: 1 });
+    expect(task.mock.calls).toEqual([["db", OWNER, SELF_SCORING]]);
     expect(refresh).toHaveBeenCalledOnce();
   });
 
@@ -94,7 +101,9 @@ describe("lưu nháp và gửi", () => {
     expect(await saveScoresAction({ "TC1.ND1.1": 5 })).toEqual(malformed);
     expect(saveDeclaration).not.toHaveBeenCalled();
     expect(await submitDossierAction({ scores: {} })).toEqual(malformed);
+    expect(await resendDossierAction({ scores: {} })).toEqual(malformed);
     expect(saveScores).not.toHaveBeenCalled();
     expect(submitDossier).not.toHaveBeenCalled();
+    expect(resendDossier).not.toHaveBeenCalled();
   });
 });

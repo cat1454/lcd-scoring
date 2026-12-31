@@ -106,8 +106,8 @@ export async function writeEntry(
     (await DossierEntry.where(key).forUpdate().first()) ??
     (await DossierEntry.create({ ...key, criteriaSetId: dossier.criteriaSetId, status: "not_submitted" }));
   // Nơi gọi đã xét `closedReason`; ở đây chặn trường hợp Đoàn trường vừa đổi trạng thái sau lúc đọc.
-  if (status !== "not_submitted") {
-    throw new DraftError(`${getItemHeading(condition)} đã nộp hoặc đã được chấm nên không sửa được.`);
+  if (status !== condition.status) {
+    throw new DraftError(`${getItemHeading(condition)} vừa được Đoàn trường xử lý. Tải lại trang rồi thử lại.`);
   }
 
   const values = {
