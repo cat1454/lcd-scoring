@@ -9,6 +9,7 @@ import { listItems } from "./completeness";
 import type { DeclarationDraft } from "./declaration";
 import { readDossierContents } from "./dossier-contents";
 import { saveDeclaration, saveScores } from "./draft-storage";
+import { createScoreDraft } from "./self-scoring";
 import { submitDossier } from "./submit-dossier";
 import type { Condition } from "./types";
 
@@ -58,8 +59,11 @@ const declare = (code: string, changes: Partial<DeclarationDraft> = {}, unitId =
   saveDeclaration(db, owner(unitId), code, {
     links: [link(code === BONUS ? "certificate" : "Báo cáo tổng kết")], activities: [], ...changes,
   });
-const submit = (scores: Record<string, string>, { boardConfirmed = true, unitId = UNIT } = {}) =>
-  submitDossier(db, owner(unitId), { scores, boardConfirmed });
+/** Mặc định như vừa mở màn rồi gửi ngay. */
+const submit = async (scores: Record<string, string>, { boardConfirmed = true, unitId = UNIT, openedScores = {} } = {}) =>
+  submitDossier(db, owner(unitId), {
+    scores, boardConfirmed, openedScores: { ...createScoreDraft(listItems(await read(unitId))), ...openedScores },
+  });
 
 const read = async (unitId = UNIT) => (await readDossierContents(db, unitId))!;
 async function readItem(code: string, unitId = UNIT): Promise<Condition> {
@@ -175,6 +179,15 @@ describe.skipIf(!adminUrl)("từ chối gửi thì không lưu gì", () => {
     expect(await countLogs()).toBe(logs);
   });
 
+  it("người khác vừa lưu điểm mới sau lúc mở màn thì không gửi đè điểm cũ", async () => {
+    await saveScores(db, owner(UNIT), { [FIRST]: "2" });
+
+    const opened = { [FIRST]: "", [SECOND]: "" };
+    await expect(submit({ [FIRST]: "3", [SECOND]: "5" }, { openedScores: opened })).rejects.toThrow(/^Điều kiện 1.1: .*vừa được sửa/);
+    expect(await listSubmissions()).toEqual([]);
+    expect(await readItem(FIRST)).toMatchObject({ status: "not_submitted", entry: { selfScore: 2 } });
+  });
+
   it("lỗi giữa chừng thì hủy cả lần gửi", async () => {
     const logs = await countLogs();
     // Mọi bước đã ghi xong, nhưng giao dịch hỏng ngay trước khi hoàn tất.
@@ -182,7 +195,7 @@ describe.skipIf(!adminUrl)("từ chối gửi thì không lưu gì", () => {
       await task(tx);
       throw new Error("mất kết nối");
     }) } as unknown as Database;
-    await expect(submitDossier(broken, owner(UNIT), { scores: { [FIRST]: "3", [SECOND]: "5" }, boardConfirmed: true })).rejects.toThrow("mất kết nối");
+    await expect(submitDossier(broken, owner(UNIT), { scores: { [FIRST]: "3", [SECOND]: "5" }, openedScores: { [FIRST]: "", [SECOND]: "" }, boardConfirmed: true })).rejects.toThrow("mất kết nối");
 
     expect(await listSubmissions()).toEqual([]);
     expect(await readItem(FIRST)).toMatchObject({ status: "not_submitted" });

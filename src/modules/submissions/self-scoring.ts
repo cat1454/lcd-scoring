@@ -12,6 +12,12 @@ export interface SelfScoring {
   boardConfirmed: boolean;
 }
 
+/** Dữ liệu màn Tự chấm gửi lên khi gửi hồ sơ. */
+export interface ScoreSubmission extends SelfScoring {
+  /** Điểm đang lưu mà màn đã đọc, để biết có ai lưu điểm khác từ đó tới nay. */
+  openedScores: ScoreDraft;
+}
+
 /** Lỗi ô điểm theo mã điều kiện. */
 export type ScoreErrors = Record<string, string>;
 
@@ -95,6 +101,21 @@ export function checkSendable(conditions: Condition[], isSubmitted: boolean): st
 }
 
 /**
+ * Lý do lần gửi sẽ đè lên điểm mà người gửi chưa thấy; undefined là không đè. Cả Ban Chấp hành dùng chung
+ * một tài khoản, nên có thể có người lưu điểm khác sau lúc màn này mở.
+ */
+export function checkUnseenScores(
+  conditions: Condition[],
+  { scores, openedScores }: Pick<ScoreSubmission, "scores" | "openedScores">,
+): string | undefined {
+  const saved = createScoreDraft(conditions);
+  const unseen = conditions.find(
+    ({ code }) => code in saved && saved[code] !== (openedScores[code] ?? "") && saved[code] !== scores[code]?.trim(),
+  );
+  return unseen && `${getItemHeading(unseen)}: điểm vừa được sửa ở nơi khác. Xem lại điểm trên màn rồi gửi lại.`;
+}
+
+/**
  * Lý do điểm hoặc xác nhận chưa đạt để gửi; undefined là đạt. Còn thiếu minh chứng không phải là lỗi:
  * điểm của mục vừa mất minh chứng hoặc đã nộp bị bỏ qua, mục đó không nằm trong lần gửi.
  */
@@ -113,10 +134,11 @@ function describeFirstError(conditions: Condition[], errors: ScoreErrors): strin
 }
 
 /** Đọc dữ liệu trình duyệt gửi lên; null là sai dạng, tức không đến từ màn này. */
-export function parseSelfScoring(value: unknown): SelfScoring | null {
+export function parseSelfScoring(value: unknown): ScoreSubmission | null {
   if (!isRecord(value) || typeof value.boardConfirmed !== "boolean") return null;
   const scores = parseScores(value.scores);
-  return scores && { scores, boardConfirmed: value.boardConfirmed };
+  const openedScores = parseScores(value.openedScores);
+  return scores && openedScores && { scores, openedScores, boardConfirmed: value.boardConfirmed };
 }
 
 /** Như trên, cho riêng phần điểm. */

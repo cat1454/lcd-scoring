@@ -26,7 +26,7 @@ const { saveDeclarationAction, saveScoresAction, submitDossierAction } = await i
 const EMPTY = { activities: [], links: [] };
 const PLAN = { url: "https://drive.google.com/file/d/ke-hoach/view", evidenceNames: ["approved_plan"] };
 
-const SELF_SCORING = { scores: { "TC1.ND1.1": "5" }, boardConfirmed: true };
+const SELF_SCORING = { scores: { "TC1.ND1.1": "5" }, openedScores: { "TC1.ND1.1": "" }, boardConfirmed: true };
 
 const OWNER = { unitId: "khoa-a", accountId: "tai-khoan-a" };
 
@@ -38,13 +38,14 @@ beforeEach(() => {
   submitDossier.mockResolvedValue({ round: 1, itemCount: 1 });
 });
 
+/** Cột cuối là số lần tải lại màn khi bị từ chối: chỉ phần gửi tải lại, để hiện điểm người khác vừa lưu. */
 const SAVES = [
-  ["saveDeclarationAction", () => saveDeclarationAction("TC1.ND3.3", { ...EMPTY, links: [PLAN] }), saveDeclaration],
-  ["saveScoresAction", () => saveScoresAction({ "TC1.ND1.1": "" }), saveScores],
-  ["submitDossierAction", () => submitDossierAction(SELF_SCORING), submitDossier],
+  ["saveDeclarationAction", () => saveDeclarationAction("TC1.ND3.3", { ...EMPTY, links: [PLAN] }), saveDeclaration, 0],
+  ["saveScoresAction", () => saveScoresAction({ "TC1.ND1.1": "" }), saveScores, 0],
+  ["submitDossierAction", () => submitDossierAction(SELF_SCORING), submitDossier, 1],
 ] as const;
 
-describe.each(SAVES)("%s", (_name, run, save) => {
+describe.each(SAVES)("%s", (_name, run, save, refreshCount) => {
   it("không có quyền thì không lưu", async () => {
     requireUser.mockRejectedValue(new AccessError("Bạn chưa đăng nhập."));
     expect(await run()).toEqual({ ok: false, error: "Bạn chưa đăng nhập." });
@@ -52,10 +53,10 @@ describe.each(SAVES)("%s", (_name, run, save) => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("bị từ chối thì trả lý do, không tải lại dữ liệu trên màn", async () => {
+  it("bị từ chối thì trả lý do", async () => {
     save.mockRejectedValue(new DraftError("Điều kiện 1.1 đã nộp."));
     expect(await run()).toEqual({ ok: false, error: "Điều kiện 1.1 đã nộp." });
-    expect(refresh).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledTimes(refreshCount);
   });
 
   it("lỗi hệ thống thì báo chung, không lộ chi tiết", async () => {

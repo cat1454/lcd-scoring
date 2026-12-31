@@ -82,13 +82,16 @@ export function SelfScoringForm({ status, groups }: SelfScoringFormProps) {
       return openErrors(errors);
     }
     setLastAction({ action: "submit", draft });
+    const openedScores = createScoreDraft(items);
     startTransition(async () => {
-      const result: SubmitResult = await receiveReply(submitDossierAction({ ...draft, scores }));
+      const result: SubmitResult = await receiveReply(submitDossierAction({ ...draft, scores, openedScores }));
       if (!result.ok) return setLastAction({ action: "submit", draft, result });
-      // Lần gửi nào cũng phải xác nhận lại.
-      setDraft((current) => ({ ...current, boardConfirmed: false }));
-      setShowsErrors(false);
-      setLastAction({ action: "submit", result });
+      startTransition(() => {
+        // Lần gửi nào cũng phải xác nhận lại.
+        setDraft((current) => ({ scores: dropSaved(current.scores, draft.scores), boardConfirmed: false }));
+        setShowsErrors(false);
+        setLastAction({ action: "submit", result });
+      });
     });
   };
 

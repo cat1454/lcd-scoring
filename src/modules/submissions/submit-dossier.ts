@@ -2,7 +2,7 @@ import { recordChange } from "@/modules/audit";
 import type { db as appDb } from "@/prisma/db";
 
 import { type DraftContext, DraftError, type DraftOwner, runOnDossier, writeEntry } from "./draft-storage";
-import { checkSelfScoring, checkSendable, isScorable, type SelfScoring } from "./self-scoring";
+import { checkSelfScoring, checkSendable, checkUnseenScores, isScorable, type ScoreSubmission } from "./self-scoring";
 import type { Condition } from "./types";
 
 export interface SubmittedDossier {
@@ -24,11 +24,12 @@ interface Sending {
 export function submitDossier(
   db: typeof appDb,
   owner: DraftOwner,
-  selfScoring: SelfScoring,
+  selfScoring: ScoreSubmission,
 ): Promise<SubmittedDossier> {
   return runOnDossier(db, owner, async (context) => {
     const { tx, dossier, items, isSubmitted, accountId } = context;
-    const error = checkSendable(items, isSubmitted) ?? checkSelfScoring(items, selfScoring);
+    const error =
+      checkSendable(items, isSubmitted) ?? checkUnseenScores(items, selfScoring) ?? checkSelfScoring(items, selfScoring);
     if (error) throw new DraftError(error);
 
     const { DossierSubmission } = tx.orm.public;

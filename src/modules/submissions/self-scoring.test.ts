@@ -5,10 +5,12 @@ import {
   checkScoreDraft,
   checkSelfScoring,
   checkSendable,
+  checkUnseenScores,
   createScoreDraft,
   isScorable,
   parseSelfScoring,
   pickChangedScores,
+  type ScoreDraft,
   sumScores,
   validateScores,
 } from "./self-scoring";
@@ -174,6 +176,26 @@ describe("checkSelfScoring", () => {
   });
 });
 
+describe("checkUnseenScores", () => {
+  const saved = makeCondition("1.7", {}, { selfScore: 4 });
+  const check = (scores: ScoreDraft, openedScores: ScoreDraft) => checkUnseenScores([ready, saved], { scores, openedScores });
+
+  it("từ chối khi lần gửi đè lên điểm người khác vừa lưu, vừa xóa hoặc vừa nhập cho mục mới", () => {
+    expect(check({ "TC1.ND1.7": "2" }, { "TC1.ND1.7": "2" })).toMatch(/^Điều kiện 1.7: .*vừa được sửa/);
+    expect(check({ "TC1.ND1.1": "3", "TC1.ND1.7": "4" }, { "TC1.ND1.1": "3", "TC1.ND1.7": "4" })).toMatch(/^Điều kiện 1.1: /);
+    expect(check({}, {})).toMatch(/^Điều kiện 1.7: /);
+  });
+
+  it("cho gửi điểm vừa sửa trên màn, và khi điểm mới lưu trùng với điểm đang gửi", () => {
+    expect(check({ "TC1.ND1.1": "5", "TC1.ND1.7": "2" }, { "TC1.ND1.1": "", "TC1.ND1.7": "4" })).toBeUndefined();
+    expect(check({ "TC1.ND1.7": " 4 " }, { "TC1.ND1.7": "" })).toBeUndefined();
+  });
+
+  it("bỏ qua mục không nằm trong lần gửi", () => {
+    expect(checkUnseenScores([submitted, overdue], { scores: {}, openedScores: {} })).toBeUndefined();
+  });
+});
+
 describe("checkSendable", () => {
   it("lần đầu gửi được kể cả khi chưa điều kiện nào đủ minh chứng", () => {
     expect(checkSendable([noEvidence, partial], false)).toBeUndefined();
@@ -204,16 +226,17 @@ describe("checkScoreDraft", () => {
 
 describe("parseSelfScoring", () => {
   it("đọc đúng dạng và bỏ trường lạ", () => {
-    const input = { scores: { a: "1" }, boardConfirmed: true };
+    const input = { scores: { a: "1" }, openedScores: { a: "" }, boardConfirmed: true };
     expect(parseSelfScoring({ ...input, unitId: "khoa-b" })).toEqual(input);
   });
 
   it.each([
     ["rỗng", null],
-    ["thiếu điểm", { boardConfirmed: true }],
-    ["điểm là mảng", { scores: ["1"], boardConfirmed: true }],
-    ["điểm không phải chữ", { scores: { a: 1 }, boardConfirmed: true }],
-    ["xác nhận không phải đúng hoặc sai", { scores: {}, boardConfirmed: "true" }],
+    ["thiếu điểm", { openedScores: {}, boardConfirmed: true }],
+    ["thiếu điểm lúc mở màn", { scores: {}, boardConfirmed: true }],
+    ["điểm là mảng", { scores: ["1"], openedScores: {}, boardConfirmed: true }],
+    ["điểm không phải chữ", { scores: { a: 1 }, openedScores: {}, boardConfirmed: true }],
+    ["xác nhận không phải đúng hoặc sai", { scores: {}, openedScores: {}, boardConfirmed: "true" }],
   ])("từ chối dữ liệu %s", (_case, input) => {
     expect(parseSelfScoring(input)).toBeNull();
   });

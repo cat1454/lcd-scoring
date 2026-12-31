@@ -46,9 +46,13 @@ export async function submitDossierAction(input: unknown): Promise<SubmitResult>
   return runAsLcd("gửi hồ sơ", async (owner) => {
     const selfScoring = parseSelfScoring(input);
     if (!selfScoring) return { ok: false, error: MALFORMED_INPUT };
-    const { itemCount } = await submitDossier(db, owner, selfScoring);
-    refresh();
-    return { ok: true, itemCount };
+    try {
+      const { itemCount } = await submitDossier(db, owner, selfScoring);
+      return { ok: true, itemCount };
+    } finally {
+      // Bị từ chối cũng tải lại, vì lý do thường là hồ sơ đã đổi so với màn đang mở.
+      refresh();
+    }
   });
 }
 
