@@ -16,6 +16,8 @@ import {
 } from "../score-groups";
 import type { ScoreDraft } from "../self-scoring";
 
+export type ScoreAction = "save" | "submit";
+
 interface ScoreSummaryProps {
   groups: ScoreGroup[];
   scores: ScoreDraft;
@@ -24,9 +26,12 @@ interface ScoreSummaryProps {
   showsErrors: boolean;
   boardConfirmed: boolean;
   confirmationError?: string;
+  /** Thao tác vừa bấm. */
+  action?: ScoreAction;
   result?: CheckResult;
   isPending: boolean;
   onConfirmChange: (confirmed: boolean) => void;
+  onSave: () => void;
   onSubmit: () => void;
 }
 
@@ -48,12 +53,22 @@ export function ScoreSummary({ groups, scores, invalidCount, showsErrors, ...pro
       <div>
         <Button type="button" size="lg" className="w-full" disabled={props.isPending} onClick={props.onSubmit}>
           <Send className="size-4" aria-hidden />
-          {props.isPending ? "Đang kiểm tra…" : "Gửi lên Đoàn trường"}
+          {props.isPending && props.action === "submit" ? "Đang kiểm tra…" : "Gửi lên Đoàn trường"}
         </Button>
-        <ResultNotice result={props.result} />
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="mt-3 w-full"
+          disabled={props.isPending}
+          onClick={props.onSave}
+        >
+          {props.isPending && props.action === "save" ? "Đang lưu…" : "Lưu nháp"}
+        </Button>
+        <ResultNotice action={props.action} result={props.result} />
       </div>
       <p className="text-muted-foreground">
-        Bản thử: chưa lưu và chưa gửi thật. Tải lại hoặc rời trang thì điểm vừa nhập sẽ mất.
+        Lưu nháp để giữ điểm vừa nhập, còn ô trống vẫn lưu được. Nút gửi đang là bản thử, chưa gửi thật.
       </p>
     </section>
   );
@@ -110,12 +125,14 @@ function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "group
   );
 }
 
-function ResultNotice({ result }: Pick<ScoreSummaryProps, "result">) {
+function ResultNotice({ action, result }: Pick<ScoreSummaryProps, "action" | "result">) {
   return (
     <div aria-live="polite">
       {result?.ok && (
         <p className="mt-4 rounded-lg bg-info-soft px-4 py-3 text-info">
-          Dữ liệu hợp lệ. Đây là bản thử nên hồ sơ chưa được gửi lên Đoàn trường.
+          {action === "save"
+            ? "Đã lưu nháp. Hồ sơ chưa được gửi lên Đoàn trường."
+            : "Dữ liệu hợp lệ. Đây là bản thử nên hồ sơ chưa được gửi lên Đoàn trường."}
         </p>
       )}
       {result && !result.ok && (

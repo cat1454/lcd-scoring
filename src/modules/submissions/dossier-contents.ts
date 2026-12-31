@@ -17,9 +17,7 @@ export interface DossierContents {
  * Đã có hồ sơ thì dùng đúng phiên bản của hồ sơ; chưa có thì dùng bản đã chốt mới nhất, phần kê khai để trống.
  */
 export async function readDossierContents(db: Database, unitId: string): Promise<DossierContents | null> {
-  const period = await db.orm.public.EvaluationPeriod.where({ term: "full_year" })
-    .orderBy((row) => row.schoolYear.desc())
-    .first();
+  const period = await findLatestPeriod(db);
   if (!period) return null;
 
   const dossier = await db.orm.public.Dossier.where({ periodId: period.id, unitId }).first();
@@ -47,6 +45,10 @@ export async function readDossierContents(db: Database, unitId: string): Promise
       startsOn: period.activityStartsOn, endsOn: period.activityEndsOn, submissionDeadline: period.submissionDeadline,
     },
   };
+}
+
+export function findLatestPeriod(db: Database) {
+  return db.orm.public.EvaluationPeriod.where({ term: "full_year" }).orderBy((row) => row.schoolYear.desc()).first();
 }
 
 /** Bộ tiêu chí theo thứ tự trong file, không gồm mục trừ vì LCĐ không kê khai. */
@@ -102,7 +104,7 @@ function getDisplayNumber(code: string): string {
 }
 
 /** Bản kê khai hiện tại của từng mục, theo mã mục trong CSDL: lần có `round` lớn nhất, kể cả bản nháp. */
-async function readEntries(db: Database, dossierId: string): Promise<Map<string, ConditionEntry>> {
+export async function readEntries(db: Database, dossierId: string): Promise<Map<string, ConditionEntry>> {
   const entries = await db.orm.public.DossierEntry.where({ dossierId })
     .include("submissions", (submissions) =>
       submissions

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkScore,
+  checkScoreDraft,
   checkSelfScoring,
   createScoreDraft,
   isScorable,
@@ -81,6 +82,18 @@ describe("createScoreDraft", () => {
   });
 });
 
+describe("createScoreDraft với điểm đang nhập", () => {
+  const saved = makeCondition("1.7", {}, { selfScore: 4 });
+
+  it("điểm đang nhập thay điểm đã lưu, kể cả khi xóa trống", () => {
+    expect(createScoreDraft([saved, ready], { "TC1.ND1.7": "" })).toEqual({ "TC1.ND1.7": "", "TC1.ND1.1": "" });
+  });
+
+  it("bỏ điểm đang nhập của điều kiện vừa mất minh chứng", () => {
+    expect(createScoreDraft([saved, noEvidence], { "TC1.ND1.3": "2" })).toEqual({ "TC1.ND1.7": "4" });
+  });
+});
+
 describe("sumScores", () => {
   it("chỉ cộng điểm hợp lệ của điều kiện nhập được", () => {
     const scores = { "TC1.ND1.1": "4", "TC1.ND1.2": "3", "TC1.ND1.3": "5", "TC1.ND1.4": "5", "TC1.ND1.5": "5" };
@@ -130,6 +143,18 @@ describe("checkSelfScoring", () => {
   ])("từ chối điểm gửi cho điều kiện %s", (_case, code) => {
     const input = { scores: { ...scores, [code]: "1" }, boardConfirmed: true };
     expect(checkSelfScoring(ALL, input)).toMatch(/không khớp/);
+  });
+});
+
+describe("checkScoreDraft", () => {
+  it("cho phép còn ô trống hoặc chưa gửi đủ ô", () => {
+    expect(checkScoreDraft(ALL, { "TC1.ND1.1": "", "TC1.ND1.2": "3" })).toBeUndefined();
+    expect(checkScoreDraft(ALL, {})).toBeUndefined();
+  });
+
+  it("vẫn từ chối điểm sai và điểm của điều kiện đang khóa", () => {
+    expect(checkScoreDraft(ALL, { "TC1.ND1.2": "4" })).toBe("Điều kiện 1.2: Vượt điểm tối đa là 3.");
+    expect(checkScoreDraft(ALL, { "TC1.ND1.3": "" })).toMatch(/không khớp với phần đã kê khai/);
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition, type ReactNode, type SubmitEvent } from "react";
+import { useLayoutEffect, useRef, useState, useTransition, type ReactNode, type SubmitEvent } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 
@@ -9,12 +9,13 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-import { checkDeclarationAction, type CheckResult } from "../actions";
+import { saveDeclarationAction, type SaveDeclarationResult } from "../actions";
 import { type ActivityUsage, getActivityWarnings } from "../activity-warnings";
 import { getDeclarationState } from "../completeness";
 import { createBlankActivity, type DeclarationDraft, getDeclarationFields, toEntry, validateDeclaration } from "../declaration";
 import { checkDriveLink } from "../evidence-link";
-import type { ActivityPeriod, Condition, EvidenceCode } from "../types";
+import { receiveReply } from "../server-reply";
+import type { ActivityPeriod, Condition, ConditionEntry, EvidenceCode } from "../types";
 import { ActivityFields } from "./activity-fields";
 import { DeclarationBadge } from "./declaration-badge";
 import { type DriveFolder, DriveFolderCard } from "./drive-folder-card";
@@ -37,18 +38,21 @@ interface DeclarationFormProps {
 const PENDING_LINK_ERROR = "Link này chưa được thêm. Bấm Thêm, hoặc xóa trống ô này.";
 
 export function DeclarationForm({ condition, usages, period, ...props }: DeclarationFormProps) {
-  const [draft, setDraft] = useState(() => createDraft(condition));
+  const [draft, setDraft] = useState(() => createDraft(condition, condition.entry));
   const [pendingUrl, setPendingUrl] = useState("");
   const [pendingError, setPendingError] = useState<string>();
   const [showsErrors, setShowsErrors] = useState(false);
-  const [checked, setChecked] = useState<{ draft: DeclarationDraft; result: CheckResult }>();
+  const [saved, setSaved] = useState<{ draft: DeclarationDraft; result: SaveDeclarationResult }>();
   const [isPending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
 
   const fields = getDeclarationFields(condition, draft.participationMode);
   const errors = showsErrors ? validateDeclaration(condition, draft) : {};
-  // Kết quả chỉ đúng với bản đã gửi đi; sửa tiếp trong lúc chờ thì bỏ.
-  const result = checked?.draft === draft ? checked.result : undefined;
+  // Kết quả chỉ đúng với bản đã lưu; sửa tiếp thì bỏ.
+  const result = saved?.draft === draft ? saved.result : undefined;
+
+  // Next giữ màn này khi sang màn khác; rời màn thì bỏ thông báo cũ, nhưng giữ phần đang nhập.
+  useLayoutEffect(() => () => setSaved(undefined), []);
 
   const update = (changes: Partial<DeclarationDraft>) => setDraft({ ...draft, ...changes });
   const changePendingUrl = (url: string) => {
@@ -66,7 +70,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setChecked(undefined);
+    setSaved(undefined);
     const hasPendingLink = Boolean(fields?.driveEvidence.length && pendingUrl.trim());
     if (hasPendingLink || Object.keys(validateDeclaration(condition, draft)).length > 0) {
       flushSync(() => {
@@ -77,13 +81,12 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
       return;
     }
     startTransition(async () => {
-      try {
-        setChecked({ draft, result: await checkDeclarationAction(condition.code, draft) });
-      } catch (cause) {
-        console.error(cause);
-        const error = "Chưa nhận được trả lời từ máy chủ. Kiểm tra mạng hoặc đăng nhập lại rồi thử lại.";
-        setChecked({ draft, result: { ok: false, error } });
-      }
+      const reply = await receiveReply(saveDeclarationAction(condition.code, draft));
+      if (!reply.ok) return setSaved({ draft, result: reply });
+      // Hiện bản đã lưu, để hoạt động mới có mã thật; người dùng đã sửa tiếp trong lúc chờ thì giữ phần đang sửa.
+      const savedDraft = createDraft(condition, reply.entry);
+      setDraft((current) => (current === draft ? savedDraft : current));
+      setSaved({ draft: savedDraft, result: reply });
     });
   };
 
@@ -98,7 +101,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
               Về danh sách
             </Link>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Đang kiểm tra…" : "Lưu minh chứng"}
+              {isPending ? "Đang lưu…" : "Lưu minh chứng"}
             </Button>
           </div>
         }
@@ -156,8 +159,8 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
 }
 
 /** Điều kiện bắt buộc có hoạt động thì mở sẵn một dòng trống. */
-function createDraft(condition: Condition): DeclarationDraft {
-  const { participationMode, links, activities } = condition.entry;
+function createDraft(condition: Condition, entry: ConditionEntry): DeclarationDraft {
+  const { participationMode, links, activities } = entry;
   const rows = activities.map(({ postUrl = "", ...activity }) => ({ ...activity, postUrl }));
   const needsActivity = condition.modes || getDeclarationFields(condition, participationMode)?.needsActivity;
   return {
@@ -167,12 +170,12 @@ function createDraft(condition: Condition): DeclarationDraft {
   };
 }
 
-function ResultNotice({ result }: { result: CheckResult | undefined }) {
+function ResultNotice({ result }: { result: SaveDeclarationResult | undefined }) {
   return (
     <div aria-live="polite">
       {result?.ok && (
         <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
-          Dữ liệu hợp lệ. Đây là bản thử nên chưa lưu: tải lại hoặc rời trang thì phần vừa nhập sẽ mất.
+          Đã lưu nháp. Hồ sơ chưa được gửi lên Đoàn trường.
         </p>
       )}
       {result && !result.ok && (
