@@ -33,3 +33,8 @@ export function sumGroupScores({ items, cap = Infinity }: ScoreGroup, scores: Sc
 export function getGroupMaxPoints({ items, cap = Infinity }: ScoreGroup): number {
   return Math.min(sumMaxPoints(items.filter((item) => item.requiresDeclaration)), cap);
 }
+
+/** Điểm cao nhất của phần Đoàn trường chấm. */
+export function getSchoolMaxPoints({ items, cap = Infinity }: ScoreGroup): number {
+  return Math.min(sumMaxPoints(items.filter((item) => !item.requiresDeclaration)), cap);
+}

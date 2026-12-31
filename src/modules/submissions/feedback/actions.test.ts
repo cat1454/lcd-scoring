@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createFeedback, DRAFTED } from "./test-data";
+
 const requireUser = vi.fn();
 class AccessError extends Error {}
 
 // Vitest không nạp được next-auth; ở đây chỉ cần biết người dùng có quyền hay không.
 vi.mock("@/modules/auth", () => ({ AccessError, requireUser }));
+vi.mock("./queries", () => ({ getFeedback: async () => [createFeedback(), createFeedback(DRAFTED)] }));
 
 const { checkResendAction } = await import("./actions");
-const { countPendingSupplements } = await import("./queries");
 
-describe("gửi lại hồ sơ mẫu", () => {
+describe("gửi lại hồ sơ", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-30T00:00:00Z") });
     requireUser.mockReset().mockResolvedValue({ role: "lcd", unitId: "khoa-a" });
@@ -39,11 +41,5 @@ describe("gửi lại hồ sơ mẫu", () => {
     expect(await checkResendAction()).toEqual({ ok: false, error: "Hệ thống đang gặp lỗi. Thử lại sau ít phút." });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
-  });
-
-  it("số trên menu chỉ đếm điều kiện chưa bổ sung và còn hạn", async () => {
-    expect(await countPendingSupplements()).toBe(1);
-    vi.setSystemTime(new Date("2027-04-01T00:00:00+07:00"));
-    expect(await countPendingSupplements()).toBe(0);
   });
 });

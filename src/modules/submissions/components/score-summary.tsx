@@ -6,8 +6,14 @@ import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 import type { CheckResult } from "../actions";
-import { countIncompleteBonus, countProgress, sumMaxPoints } from "../completeness";
-import { BONUS_GROUP_CODE, getGroupMaxPoints, type ScoreGroup, sumGroupScores } from "../score-groups";
+import { countIncompleteBonus, countProgress } from "../completeness";
+import {
+  BONUS_GROUP_CODE,
+  getGroupMaxPoints,
+  getSchoolMaxPoints,
+  type ScoreGroup,
+  sumGroupScores,
+} from "../score-groups";
 import type { ScoreDraft } from "../self-scoring";
 
 interface ScoreSummaryProps {
@@ -57,10 +63,11 @@ function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "group
   const bonus = groups.find(({ code }) => code === BONUS_GROUP_CODE);
   const criteria = groups.filter((group) => group !== bonus);
   const conditions = criteria.flatMap(({ items }) => items);
-  const schoolScored = conditions.filter((condition) => !condition.requiresDeclaration);
   const sumPoints = (selected: ScoreGroup[]) =>
     selected.reduce((total, group) => total + sumGroupScores(group, scores), 0);
   const maxPoints = criteria.reduce((total, group) => total + getGroupMaxPoints(group), 0);
+  const schoolMaxPoints = criteria.reduce((total, group) => total + getSchoolMaxPoints(group), 0);
+  const schoolMaxBonus = bonus ? getSchoolMaxPoints(bonus) : 0;
   const { completed, total } = countProgress(conditions);
   const incompleteBonus = countIncompleteBonus(bonus?.items ?? []);
 
@@ -76,11 +83,14 @@ function ScoreTotals({ titleId, groups, scores }: Pick<ScoreSummaryProps, "group
       </div>
       <dl className="space-y-2 border-t pt-4">
         <SummaryLine label="Bộ tiêu chí" value={`${sumPoints(criteria)} / ${maxPoints}`} />
-        {schoolScored.length > 0 && (
-          <SummaryLine label="Bộ tiêu chí, Đoàn trường chấm" value={`tối đa ${sumMaxPoints(schoolScored)}`} />
+        {schoolMaxPoints > 0 && (
+          <SummaryLine label="Bộ tiêu chí, Đoàn trường chấm" value={`tối đa ${schoolMaxPoints}`} />
         )}
         {bonus && (
           <SummaryLine label="Điểm thưởng" value={`${sumGroupScores(bonus, scores)} / ${getGroupMaxPoints(bonus)}`} />
+        )}
+        {schoolMaxBonus > 0 && (
+          <SummaryLine label="Điểm thưởng, Đoàn trường chấm" value={`tối đa ${schoolMaxBonus}`} />
         )}
         <SummaryLine label="Đã kê khai đủ" value={`${completed} / ${total} điều kiện`} />
       </dl>

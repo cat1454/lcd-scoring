@@ -88,3 +88,8 @@ export interface ActivityPeriod {
   startsOn: string;
   endsOn: string;
 }
+
+export interface DossierPeriod extends ActivityPeriod {
+  /** Hạn nộp chung của kỳ. */
+  submissionDeadline: Date;
+}

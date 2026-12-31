@@ -1,56 +1,35 @@
 import { describe, expect, it } from "vitest";
 
-import { findCondition } from "../completeness";
-import { SAMPLE_CRITERIA } from "../sample-data";
-import type { EvidenceLink } from "../types";
-import { checkResend, type FeedbackItem, getSupplementState, summarizeSupplements } from "./supplement";
+import { checkResend, getSupplementState, summarizeSupplements } from "./supplement";
+import { createFeedback, DEADLINE, DRAFTED } from "./test-data";
 
-const DEADLINE = new Date("2027-03-31T16:59:59.999Z");
 const NOW = new Date("2026-12-30T00:00:00Z");
-/** Điều kiện chỉ cần một loại minh chứng. */
-const LOCATED = findCondition(SAMPLE_CRITERIA, "TC1.ND2.1")!;
-const SUMMARY: EvidenceLink = { evidenceNames: ["completion_summary"], url: "https://drive.google.com/tong-hop" };
-
-function item(overrides: Partial<FeedbackItem> = {}, links: EvidenceLink[] = [SUMMARY]): FeedbackItem {
-  return {
-    ...LOCATED,
-    condition: { ...LOCATED.condition, entry: { links, activities: [] } },
-    status: "needs_supplement",
-    content: "Thiếu ảnh tổng hợp.",
-    createdAt: new Date("2026-12-22T00:00:00Z"),
-    supplementDeadline: DEADLINE,
-    submittedEntry: { links: [], activities: [] },
-    ...overrides,
-  };
-}
-
-const DRAFTED = { draftedAt: new Date("2026-12-24T00:00:00Z") };
 
 describe("getSupplementState", () => {
   it("chưa sửa sau khi bị trả lại là chưa bổ sung, dù bản đã gửi có đủ minh chứng", () => {
-    expect(getSupplementState(item(), NOW)).toBe("pending");
+    expect(getSupplementState(createFeedback(), NOW)).toBe("pending");
   });
 
   it("đã sửa và đủ minh chứng là đã bổ sung", () => {
-    expect(getSupplementState(item(DRAFTED), NOW)).toBe("supplemented");
+    expect(getSupplementState(createFeedback(DRAFTED), NOW)).toBe("supplemented");
   });
 
   it("đã sửa nhưng còn thiếu minh chứng vẫn là chưa bổ sung", () => {
-    expect(getSupplementState(item(DRAFTED, []), NOW)).toBe("pending");
+    expect(getSupplementState(createFeedback(DRAFTED, []), NOW)).toBe("pending");
   });
 
   it("đúng lúc hết hạn vẫn bổ sung được, sau đó là quá hạn dù đã sửa xong", () => {
-    expect(getSupplementState(item(DRAFTED), DEADLINE)).toBe("supplemented");
-    expect(getSupplementState(item(DRAFTED), new Date(DEADLINE.getTime() + 1))).toBe("overdue");
+    expect(getSupplementState(createFeedback(DRAFTED), DEADLINE)).toBe("supplemented");
+    expect(getSupplementState(createFeedback(DRAFTED), new Date(DEADLINE.getTime() + 1))).toBe("overdue");
   });
 
   it("đã gửi lại thì không còn chờ bổ sung, kể cả khi đã qua hạn", () => {
-    const resent = item({ status: "submitted" });
+    const resent = createFeedback({ status: "submitted" });
     expect(getSupplementState(resent, new Date(DEADLINE.getTime() + 1))).toBe("resent");
   });
 
   it("phản hồi không có hạn bổ sung chỉ để đọc", () => {
-    expect(getSupplementState(item({ status: "submitted", supplementDeadline: undefined }), NOW)).toBe("note");
+    expect(getSupplementState(createFeedback({ status: "submitted", supplementDeadline: undefined }), NOW)).toBe("note");
   });
 });
 

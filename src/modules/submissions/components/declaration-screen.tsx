@@ -5,11 +5,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { requirePageUser } from "@/modules/auth";
 
 import { listActivityUsages } from "../activity-warnings";
-import { findCondition, getRequiredEvidence } from "../completeness";
+import { findCondition, getRequiredEvidence, listItems } from "../completeness";
 import { getEvidenceLabel } from "../evidence-labels";
 import { getItemHeading } from "../item-label";
-import { getActivityPeriod, getAllItems, getCriteriaWithEntries, getDriveFolderUrl } from "../queries";
+import { getDossierContents, getDriveFolderUrl } from "../queries";
 import type { Condition, Criterion } from "../types";
+import { CriteriaNotReady } from "./criteria-not-ready";
 import { DeclarationForm } from "./declaration-form";
 import { RequirementPanel } from "./requirement-panel";
 
@@ -21,14 +22,23 @@ interface DeclarationScreenProps {
 /** Màn kê khai một điều kiện hoặc mục thưởng (wireframe 10). Đặt trong Suspense vì phải chờ tham số trên đường dẫn. */
 export async function DeclarationScreen({ conditionCode }: DeclarationScreenProps) {
   const user = await requirePageUser("lcd");
-  const [criteria, items, period, driveFolderUrl, code] = await Promise.all([
-    getCriteriaWithEntries(),
-    getAllItems(),
-    getActivityPeriod(),
+  const [contents, driveFolderUrl, code] = await Promise.all([
+    getDossierContents(user.unitId),
     getDriveFolderUrl(user.unitId),
     conditionCode,
   ]);
 
+  if (!contents) {
+    return (
+      <>
+        <PageHeader title="Kê khai hoạt động" />
+        <CriteriaNotReady />
+      </>
+    );
+  }
+
+  const { criteria, period } = contents;
+  const items = listItems(contents);
   const condition = items.find((item) => item.code === code);
   if (!condition) return <NothingToDeclare message="Không tìm thấy điều kiện này trong bộ tiêu chí." listHref="/lcd" />;
 

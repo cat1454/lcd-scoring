@@ -9,7 +9,7 @@ export type ResendResult = { ok: true } | { ok: false; error: string };
 
 /**
  * Kiểm tra ở máy chủ xem có gửi lại được không, chưa gửi thật.
- * Khi nối dữ liệu thật (#23) thì gửi các điều kiện "đã bổ sung" sau bước kiểm tra này, kèm nhật ký.
+ * Phần gửi lại làm ở #92: gửi các điều kiện "đã bổ sung" sau bước kiểm tra này, kèm nhật ký.
  */
 export async function checkResendAction(): Promise<ResendResult> {
   try {

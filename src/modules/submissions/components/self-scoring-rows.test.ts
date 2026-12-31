@@ -61,4 +61,10 @@ describe("khung tổng", () => {
     expect(render([bonus([PLAN]), bonus([], { code: "DT5" })])).toContain("1 mục thưởng kê khai chưa đủ minh chứng");
     expect(render([bonus([PLAN, REPORT]), bonus([], { code: "DT5" })])).not.toContain("kê khai chưa đủ minh chứng");
   });
+
+  it("có dòng điểm thưởng Đoàn trường chấm, chỉ khi có mục đó", () => {
+    const schoolScored = bonus([], { code: "DT1", maxPoints: 59, requiresDeclaration: false });
+    expect(render([bonus([]), schoolScored])).toMatch(/Điểm thưởng, Đoàn trường chấm<\/dt><dd[^>]*>tối đa 59</);
+    expect(render([bonus([])])).not.toContain("Đoàn trường chấm");
+  });
 });
