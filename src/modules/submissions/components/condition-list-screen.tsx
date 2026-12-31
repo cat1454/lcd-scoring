@@ -1,6 +1,9 @@
+import { requirePageUser } from "@/modules/auth";
+
 import { countProgress, findCriterion, listConditions } from "../completeness";
-import { getCriteriaWithEntries } from "../queries";
+import { getDossierContents } from "../queries";
 import { ConditionList } from "./condition-list";
+import { CriteriaNotReady } from "./criteria-not-ready";
 import { ProgressPanel } from "./progress-panel";
 
 interface ConditionListScreenProps {
@@ -8,18 +11,13 @@ interface ConditionListScreenProps {
   criterionCode: Promise<string | string[] | undefined>;
 }
 
-/** Danh sách điều kiện của LCĐ. Đặt trong Suspense vì phải chờ tham số trên đường dẫn. */
+/** Danh sách điều kiện của LCĐ. Đặt trong Suspense vì phải chờ phiên đăng nhập và tham số trên đường dẫn. */
 export async function ConditionListScreen({ criterionCode }: ConditionListScreenProps) {
-  const [criteria, code] = await Promise.all([getCriteriaWithEntries(), criterionCode]);
+  const user = await requirePageUser("lcd");
+  const [contents, code] = await Promise.all([getDossierContents(user.unitId), criterionCode]);
+  const criteria = contents?.criteria ?? [];
   const selected = findCriterion(criteria, code);
-
-  if (!selected) {
-    return (
-      <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
-        Chưa có bộ tiêu chí cho năm học này.
-      </p>
-    );
-  }
+  if (!selected) return <CriteriaNotReady />;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">

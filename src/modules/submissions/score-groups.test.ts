@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getGroupMaxPoints, sumGroupScores, toScoreGroups } from "./score-groups";
+import { getGroupMaxPoints, getSchoolMaxPoints, sumGroupScores, toScoreGroups } from "./score-groups";
 import type { BonusGroup, Condition, Criterion } from "./types";
 
 const PHOTO = { url: "https://drive.google.com/file/d/anh/view", evidenceNames: ["link_or_photo"] };
@@ -55,5 +55,10 @@ describe("điểm của nhóm thưởng", () => {
   it("điểm tối đa chỉ gồm mục Liên chi đoàn kê khai, không quá trần chung", () => {
     expect(getGroupMaxPoints(groupOf(items, 168))).toBe(25);
     expect(getGroupMaxPoints(groupOf(items, 20))).toBe(20);
+  });
+
+  it("phần Đoàn trường chấm cộng riêng, cũng không quá trần chung", () => {
+    expect(getSchoolMaxPoints(groupOf(items, 168))).toBe(10);
+    expect(getSchoolMaxPoints(groupOf(items, 9))).toBe(9);
   });
 });

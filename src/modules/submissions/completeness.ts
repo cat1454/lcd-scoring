@@ -1,4 +1,4 @@
-import type { Condition, ConditionEntry, Criterion, CriterionSection, EvidenceCode } from "./types";
+import type { BonusGroup, Condition, ConditionEntry, Criterion, CriterionSection, EvidenceCode } from "./types";
 
 /** Loại duy nhất chỉ lấy ở bài đăng của hoạt động, không lấy ở link Drive. */
 export const FANPAGE_LINK: EvidenceCode = "fanpage_link";
@@ -81,6 +81,11 @@ export function countIncompleteBonus(items: Condition[]): number {
 
 export function listConditions(criterion: Criterion): Condition[] {
   return criterion.sections.flatMap((section) => section.conditions);
+}
+
+/** Mọi điều kiện và mục thưởng, để tìm theo mã, xét tính trùng và xét điểm. */
+export function listItems({ criteria, bonus }: { criteria: Criterion[]; bonus: BonusGroup }): Condition[] {
+  return [...criteria.flatMap(listConditions), ...bonus.items];
 }
 
 export function sumMaxPoints(conditions: Condition[]): number {

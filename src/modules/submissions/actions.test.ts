@@ -1,26 +1,69 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createCondition } from "./test-data";
+
+/** Mỗi loại có đủ mục đã khai xong, mục chưa khai và mục Đoàn trường chấm. */
+const DECLARED = {
+  links: [{ url: "https://drive.google.com/tong-hop", evidenceNames: ["completion_summary"] }],
+  activities: [],
+};
+const CONDITIONS = [
+  createCondition({ code: "TC1.ND1.1", number: "1.1", maxPoints: 5, entry: DECLARED }),
+  createCondition({ code: "TC1.ND3.3", number: "3.3", requiredEvidence: ["approved_plan", "summary_report"] }),
+  createCondition({ code: "TC1.ND2.2", number: "2.2", requiresDeclaration: false, requiredEvidence: [] }),
+];
+const BONUS = [
+  createCondition({ code: "DT1", kind: "bonus", number: "1", requiresDeclaration: false, requiredEvidence: [] }),
+  createCondition({ code: "DT2", kind: "bonus", number: "2", maxPoints: 21 }),
+  createCondition({ code: "DT4", kind: "bonus", number: "4", maxPoints: 9, entry: DECLARED }),
+];
+const section = { code: "TC1.ND3", number: 3, title: "Nội dung mẫu", conditions: CONDITIONS };
+const CONTENTS = {
+  criteria: [{ code: "TC1", number: 1, title: "Tiêu chí mẫu", sections: [section] }],
+  bonus: { items: BONUS, cap: 168 },
+};
+
 const requireUser = vi.fn();
+const getDossierContents = vi.fn();
 class AccessError extends Error {}
 
 // Vitest không nạp được next-auth; ở đây chỉ cần biết người dùng có quyền hay không.
 vi.mock("@/modules/auth", () => ({ AccessError, requireUser }));
-vi.mock("@/prisma/db", () => ({ db: {} }));
+vi.mock("./queries", () => ({ getDossierContents }));
 
 const { checkDeclarationAction, checkSelfScoringAction } = await import("./actions");
-const { listConditions } = await import("./completeness");
-const { SAMPLE_BONUS } = await import("./sample-bonus");
-const { SAMPLE_CRITERIA } = await import("./sample-data");
 const { isScorable } = await import("./self-scoring");
 
 const EMPTY = { activities: [], links: [] };
 const PLAN = { url: "https://drive.google.com/file/d/ke-hoach/view", evidenceNames: ["approved_plan"] };
 
-describe("checkDeclarationAction", () => {
-  beforeEach(() => {
-    requireUser.mockReset().mockResolvedValue({ role: "lcd", unitId: "khoa-a" });
+beforeEach(() => {
+  requireUser.mockReset().mockResolvedValue({ role: "lcd", unitId: "khoa-a" });
+  getDossierContents.mockReset().mockResolvedValue(CONTENTS);
+});
+
+describe.each([
+  ["checkDeclarationAction", () => checkDeclarationAction("TC1.ND3.3", EMPTY)],
+  ["checkSelfScoringAction", () => checkSelfScoringAction({ scores: {}, boardConfirmed: true })],
+])("%s đọc hồ sơ", (_name, run) => {
+  it("chỉ của Liên chi đoàn đang đăng nhập", async () => {
+    await run();
+    expect(getDossierContents.mock.calls).toEqual([["khoa-a"]]);
   });
 
+  it("chưa đăng nhập thì không đọc", async () => {
+    requireUser.mockRejectedValue(new AccessError("Bạn chưa đăng nhập."));
+    await run();
+    expect(getDossierContents).not.toHaveBeenCalled();
+  });
+
+  it("báo rõ khi Đoàn trường chưa chốt bộ tiêu chí", async () => {
+    getDossierContents.mockResolvedValue(null);
+    expect(await run()).toEqual({ ok: false, error: expect.stringMatching(/chưa chốt bộ tiêu chí/) });
+  });
+});
+
+describe("checkDeclarationAction", () => {
   it("nhận bản kê khai hợp lệ, kể cả khi còn thiếu minh chứng", async () => {
     expect(await checkDeclarationAction("TC1.ND3.3", { ...EMPTY, links: [PLAN] })).toEqual({ ok: true });
     expect(requireUser).toHaveBeenCalledWith("lcd");
@@ -63,12 +106,8 @@ describe("checkDeclarationAction", () => {
 });
 
 describe("checkSelfScoringAction", () => {
-  const scorable = [...SAMPLE_CRITERIA.flatMap(listConditions), ...SAMPLE_BONUS.items].filter(isScorable);
+  const scorable = [...CONDITIONS, ...BONUS].filter(isScorable);
   const scores = Object.fromEntries(scorable.map(({ code, maxPoints }) => [code, String(maxPoints)]));
-
-  beforeEach(() => {
-    requireUser.mockReset().mockResolvedValue({ role: "lcd", unitId: "khoa-a" });
-  });
 
   it("nhận điểm đúng bằng trần khi đã xác nhận", async () => {
     expect(await checkSelfScoringAction({ scores, boardConfirmed: true })).toEqual({ ok: true });
