@@ -52,7 +52,7 @@ describe("khung tổng", () => {
     return renderToStaticMarkup(
       createElement(ScoreSummary, {
         groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
-        isPending: false, result: undefined, onConfirmChange: noop, onSubmit: noop,
+        isPending: false, result: undefined, onConfirmChange: noop, onSave: noop, onSubmit: noop,
       }),
     );
   };

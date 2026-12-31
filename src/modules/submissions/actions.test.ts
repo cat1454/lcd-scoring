@@ -25,83 +25,84 @@ const CONTENTS = {
 
 const requireUser = vi.fn();
 const getDossierContents = vi.fn();
+const saveDeclaration = vi.fn();
+const saveScores = vi.fn();
+const refresh = vi.fn();
 class AccessError extends Error {}
+class DraftError extends Error {}
 
 // Vitest không nạp được next-auth; ở đây chỉ cần biết người dùng có quyền hay không.
 vi.mock("@/modules/auth", () => ({ AccessError, requireUser }));
+vi.mock("@/prisma/db", () => ({ db: "db" }));
+vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./queries", () => ({ getDossierContents }));
+// Phần lưu có test riêng với CSDL thật ở draft-storage.db.test.ts.
+vi.mock("./draft-storage", () => ({ CRITERIA_NOT_READY: "Đoàn trường chưa chốt bộ tiêu chí.", DraftError, saveDeclaration, saveScores }));
 
-const { checkDeclarationAction, checkSelfScoringAction } = await import("./actions");
+const { checkSelfScoringAction, saveDeclarationAction, saveScoresAction } = await import("./actions");
 const { isScorable } = await import("./self-scoring");
 
 const EMPTY = { activities: [], links: [] };
 const PLAN = { url: "https://drive.google.com/file/d/ke-hoach/view", evidenceNames: ["approved_plan"] };
 
+const OWNER = { unitId: "khoa-a", accountId: "tai-khoan-a" };
+
 beforeEach(() => {
-  requireUser.mockReset().mockResolvedValue({ role: "lcd", unitId: "khoa-a" });
-  getDossierContents.mockReset().mockResolvedValue(CONTENTS);
+  vi.clearAllMocks();
+  requireUser.mockResolvedValue({ role: "lcd", ...OWNER });
+  getDossierContents.mockResolvedValue(CONTENTS);
+  saveDeclaration.mockResolvedValue(DECLARED);
+  saveScores.mockResolvedValue(undefined);
 });
 
-describe.each([
-  ["checkDeclarationAction", () => checkDeclarationAction("TC1.ND3.3", EMPTY)],
-  ["checkSelfScoringAction", () => checkSelfScoringAction({ scores: {}, boardConfirmed: true })],
-])("%s đọc hồ sơ", (_name, run) => {
-  it("chỉ của Liên chi đoàn đang đăng nhập", async () => {
-    await run();
-    expect(getDossierContents.mock.calls).toEqual([["khoa-a"]]);
-  });
+const SAVES = [
+  ["saveDeclarationAction", () => saveDeclarationAction("TC1.ND3.3", { ...EMPTY, links: [PLAN] }), saveDeclaration],
+  ["saveScoresAction", () => saveScoresAction({ "TC1.ND1.1": "" }), saveScores],
+] as const;
 
-  it("chưa đăng nhập thì không đọc", async () => {
+describe.each(SAVES)("%s", (_name, run, save) => {
+  it("không có quyền thì không lưu", async () => {
     requireUser.mockRejectedValue(new AccessError("Bạn chưa đăng nhập."));
-    await run();
-    expect(getDossierContents).not.toHaveBeenCalled();
-  });
-
-  it("báo rõ khi Đoàn trường chưa chốt bộ tiêu chí", async () => {
-    getDossierContents.mockResolvedValue(null);
-    expect(await run()).toEqual({ ok: false, error: expect.stringMatching(/chưa chốt bộ tiêu chí/) });
-  });
-});
-
-describe("checkDeclarationAction", () => {
-  it("nhận bản kê khai hợp lệ, kể cả khi còn thiếu minh chứng", async () => {
-    expect(await checkDeclarationAction("TC1.ND3.3", { ...EMPTY, links: [PLAN] })).toEqual({ ok: true });
+    expect(await run()).toEqual({ ok: false, error: "Bạn chưa đăng nhập." });
     expect(requireUser).toHaveBeenCalledWith("lcd");
+    expect(save).not.toHaveBeenCalled();
   });
 
-  it("nhận bản kê khai của mục thưởng", async () => {
-    expect(await checkDeclarationAction("DT2", { ...EMPTY, links: [PLAN] })).toEqual({ ok: true });
-  });
-
-  it("không có quyền thì từ chối trước khi xét dữ liệu", async () => {
-    requireUser.mockRejectedValue(new AccessError("Bạn chưa đăng nhập."));
-    expect(await checkDeclarationAction("TC1.ND3.3", null)).toEqual({ ok: false, error: "Bạn chưa đăng nhập." });
-  });
-
-  it("từ chối link không thuộc Drive kèm lý do, dù trình duyệt đã bỏ qua bước kiểm tra", async () => {
-    const links = [{ ...PLAN, url: "https://evil.com/ke-hoach" }];
-    expect(await checkDeclarationAction("TC1.ND3.3", { ...EMPTY, links })).toEqual({
-      ok: false,
-      error: expect.stringMatching(/không phải Google Drive/),
-    });
-  });
-
-  it.each([
-    ["điều kiện không có thật", "TC9.ND9.9", EMPTY, /không kê khai điều kiện này/],
-    ["điều kiện Đoàn trường tự chấm", "TC1.ND2.2", EMPTY, /không kê khai điều kiện này/],
-    ["mục thưởng Đoàn trường tự nhập", "DT1", EMPTY, /không kê khai/],
-    ["dữ liệu sai dạng", "TC1.ND3.3", { links: "x" }, /không đúng dạng/],
-  ])("từ chối %s", async (_case, code, input, error) => {
-    expect(await checkDeclarationAction(code, input)).toEqual({ ok: false, error: expect.stringMatching(error) });
+  it("bị từ chối thì trả lý do, không tải lại dữ liệu trên màn", async () => {
+    save.mockRejectedValue(new DraftError("Điều kiện 1.1 đã nộp."));
+    expect(await run()).toEqual({ ok: false, error: "Điều kiện 1.1 đã nộp." });
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("lỗi hệ thống thì báo chung, không lộ chi tiết", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    requireUser.mockRejectedValue(new Error("mật khẩu CSDL sai"));
-    const result = await checkDeclarationAction("TC1.ND3.3", EMPTY);
-    expect(result).toEqual({ ok: false, error: "Hệ thống đang gặp lỗi. Thử lại sau ít phút." });
+    save.mockRejectedValue(new Error("mật khẩu CSDL sai"));
+    expect(await run()).toEqual({ ok: false, error: "Hệ thống đang gặp lỗi. Thử lại sau ít phút." });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
+  });
+});
+
+describe("lưu nháp", () => {
+  it("lưu kê khai cho đơn vị đang đăng nhập, trả về bản đã lưu", async () => {
+    const draft = { ...EMPTY, links: [PLAN] };
+    expect(await saveDeclarationAction("TC1.ND3.3", { ...draft, unitId: "khoa-b" })).toEqual({ ok: true, entry: DECLARED });
+    expect(saveDeclaration.mock.calls).toEqual([["db", OWNER, "TC1.ND3.3", draft]]);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("lưu điểm cho đơn vị đang đăng nhập, kể cả ô trống", async () => {
+    expect(await saveScoresAction({ "TC1.ND1.1": "" })).toEqual({ ok: true });
+    expect(saveScores.mock.calls).toEqual([["db", OWNER, { "TC1.ND1.1": "" }]]);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("dữ liệu sai dạng thì từ chối", async () => {
+    const malformed = { ok: false, error: expect.stringMatching(/không đúng dạng/) };
+    expect(await saveDeclarationAction("TC1.ND3.3", { links: "x" })).toEqual(malformed);
+    expect(await saveScoresAction({ "TC1.ND1.1": 5 })).toEqual(malformed);
+    expect(saveDeclaration).not.toHaveBeenCalled();
+    expect(saveScores).not.toHaveBeenCalled();
   });
 });
 
@@ -111,12 +112,19 @@ describe("checkSelfScoringAction", () => {
 
   it("nhận điểm đúng bằng trần khi đã xác nhận", async () => {
     expect(await checkSelfScoringAction({ scores, boardConfirmed: true })).toEqual({ ok: true });
-    expect(requireUser).toHaveBeenCalledWith("lcd");
+    expect(getDossierContents.mock.calls).toEqual([["khoa-a"]]);
   });
 
-  it("không có quyền thì từ chối trước khi xét dữ liệu", async () => {
+  it("không có quyền thì từ chối trước khi đọc hồ sơ", async () => {
     requireUser.mockRejectedValue(new AccessError("Bạn chưa đăng nhập."));
     expect(await checkSelfScoringAction(null)).toEqual({ ok: false, error: "Bạn chưa đăng nhập." });
+    expect(getDossierContents).not.toHaveBeenCalled();
+  });
+
+  it("báo rõ khi Đoàn trường chưa chốt bộ tiêu chí", async () => {
+    getDossierContents.mockResolvedValue(null);
+    const result = await checkSelfScoringAction({ scores: {}, boardConfirmed: true });
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/chưa chốt bộ tiêu chí/) });
   });
 
   it.each([
