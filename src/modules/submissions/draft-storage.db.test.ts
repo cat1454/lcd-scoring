@@ -8,6 +8,7 @@ import { listItems } from "./completeness";
 import type { ActivityDraft, DeclarationDraft } from "./declaration";
 import { readDossierContents } from "./dossier-contents";
 import { saveDeclaration, saveScores } from "./draft-storage";
+import { pickChangedScores } from "./self-scoring";
 import type { ConditionEntry } from "./types";
 
 /** Chỉ chạy khi có TEST_DATABASE_URL (xem README). */
@@ -210,6 +211,15 @@ describe.skipIf(!adminUrl)("lưu điểm tự chấm", () => {
     await score({ [FIRST]: " " });
     expect((await readEntry(FIRST)).selfScore).toBeUndefined();
     expect(await listSubmissions()).toHaveLength(2);
+  });
+
+  it("hai người cùng mở màn, mỗi người sửa một ô thì giữ đủ điểm của cả hai", async () => {
+    const opened = listItems((await readDossierContents(db, OPENED))!);
+    await score(pickChangedScores(opened, { [FIRST]: "2" }));
+    await score(pickChangedScores(opened, { [SECOND]: "5" }));
+
+    expect((await readEntry(FIRST)).selfScore).toBe(2);
+    expect((await readEntry(SECOND)).selfScore).toBe(5);
   });
 
   it("một điểm sai thì không lưu điểm nào", async () => {

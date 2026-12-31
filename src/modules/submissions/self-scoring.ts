@@ -37,6 +37,17 @@ export function createScoreDraft(conditions: Condition[], edits: ScoreDraft = {}
   );
 }
 
+/**
+ * Riêng những ô đã sửa khác điểm đang lưu. Cả Ban Chấp hành dùng chung một tài khoản,
+ * nên gửi cả ô chưa sửa thì sẽ ghi đè điểm người khác vừa lưu.
+ */
+export function pickChangedScores(conditions: Condition[], edits: ScoreDraft): ScoreDraft {
+  const saved = createScoreDraft(conditions);
+  return Object.fromEntries(
+    Object.entries(createScoreDraft(conditions, edits)).filter(([code, text]) => text.trim() !== saved[code]),
+  );
+}
+
 export function validateScores(conditions: Condition[], scores: ScoreDraft): ScoreErrors {
   const errors = conditions.filter(isScorable).flatMap(({ code, maxPoints }) => {
     const error = checkScore(scores[code] ?? "", maxPoints);

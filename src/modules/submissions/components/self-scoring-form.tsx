@@ -8,6 +8,8 @@ import type { ScoreGroup } from "../score-groups";
 import {
   BOARD_CONFIRMATION_ERROR,
   createScoreDraft,
+  pickChangedScores,
+  type ScoreDraft,
   type ScoreErrors,
   type SelfScoring,
   validateFilledScores,
@@ -16,6 +18,9 @@ import {
 import { receiveReply } from "../server-reply";
 import { ScoreGroupTable } from "./score-group-table";
 import { type ScoreAction, ScoreSummary } from "./score-summary";
+
+const dropSaved = (edits: ScoreDraft, saved: ScoreDraft): ScoreDraft =>
+  Object.fromEntries(Object.entries(edits).filter(([code, text]) => text !== saved[code]));
 
 export function SelfScoringForm({ groups }: { groups: ScoreGroup[] }) {
   const items = groups.flatMap((group) => group.items);
@@ -51,7 +56,14 @@ export function SelfScoringForm({ groups }: { groups: ScoreGroup[] }) {
     setLastAction({ action, draft });
     startTransition(async () => {
       const result = await receiveReply(request());
-      setLastAction({ action, draft, result });
+      if (action !== "save" || !result.ok) return setLastAction({ action, draft, result });
+      // Ô đã lưu thì từ nay hiện theo điểm trong CSDL; ô vừa sửa tiếp trong lúc chờ thì giữ.
+      const savedDraft = { ...draft, scores: {} };
+      // Đổi cùng lúc với dữ liệu mới từ máy chủ, để ô không chớp về điểm cũ.
+      startTransition(() => {
+        setDraft((current) => (current === draft ? savedDraft : { ...current, scores: dropSaved(current.scores, draft.scores) }));
+        setLastAction({ action, draft: savedDraft, result });
+      });
     });
   };
   /** Còn ô trống vẫn lưu được; điểm sai thì phải sửa trước. */
@@ -59,7 +71,7 @@ export function SelfScoringForm({ groups }: { groups: ScoreGroup[] }) {
     setLastAction(undefined);
     const wrongScores = validateFilledScores(items, scores);
     if (Object.keys(wrongScores).length > 0) return openErrors(wrongScores);
-    run("save", () => saveScoresAction(scores));
+    run("save", () => saveScoresAction(pickChangedScores(items, draft.scores)));
   };
   const submit = () => {
     setLastAction(undefined);

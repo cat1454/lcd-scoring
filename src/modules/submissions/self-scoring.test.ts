@@ -7,6 +7,7 @@ import {
   createScoreDraft,
   isScorable,
   parseSelfScoring,
+  pickChangedScores,
   sumScores,
   validateScores,
 } from "./self-scoring";
@@ -91,6 +92,19 @@ describe("createScoreDraft với điểm đang nhập", () => {
 
   it("bỏ điểm đang nhập của điều kiện vừa mất minh chứng", () => {
     expect(createScoreDraft([saved, noEvidence], { "TC1.ND1.3": "2" })).toEqual({ "TC1.ND1.7": "4" });
+  });
+});
+
+describe("pickChangedScores", () => {
+  const saved = makeCondition("1.7", {}, { selfScore: 4 });
+
+  it("chỉ lấy ô đã sửa, kể cả ô vừa xóa trống", () => {
+    expect(pickChangedScores([saved, ready, readyToo], { "TC1.ND1.1": "2" })).toEqual({ "TC1.ND1.1": "2" });
+    expect(pickChangedScores([saved, ready], { "TC1.ND1.7": "" })).toEqual({ "TC1.ND1.7": "" });
+  });
+
+  it("bỏ ô sửa rồi trả về như cũ và ô của điều kiện vừa mất minh chứng", () => {
+    expect(pickChangedScores([saved, ready, noEvidence], { "TC1.ND1.7": " 4 ", "TC1.ND1.1": " ", "TC1.ND1.3": "2" })).toEqual({});
   });
 });
 
