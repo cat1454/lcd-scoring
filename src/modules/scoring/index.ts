@@ -1,3 +1,12 @@
+export { scoreCountTiers, scoreParticipationMode, scorePassFail } from "./score-k1-k2-k4";
+export type {
+  CountTiersInput,
+  ParticipationModeInput,
+  PassFailInput,
+  ScoreFailure,
+  ScoreResult,
+  ScoreSuccess,
+} from "./score-types";
 export { SCORING_TYPES } from "./types";
 export type {
   CountingRule,
