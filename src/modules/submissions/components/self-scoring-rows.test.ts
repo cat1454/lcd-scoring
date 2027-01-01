@@ -62,13 +62,14 @@ describe("dòng nhập điểm", () => {
 });
 
 describe("khung tổng", () => {
-  const render = (items: Condition[], isSubmitted = false) => {
+  const render = (items: Condition[], isSubmitted = false, blockedReason?: string) => {
     const groups: ScoreGroup[] = [{ code: "DT", heading: "Điểm thưởng", items, cap: 168 }];
     const noop = () => {};
     return renderToStaticMarkup(
       createElement(ScoreSummary, {
         status: isSubmitted ? "submitted" : "not_submitted", isPastDeadline: false, groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
-        isPending: false, onConfirmChange: noop, onSave: noop, onSubmit: noop,
+        withdrawal: isSubmitted ? { round: 1, blockedReason } : undefined, submissionDeadline: new Date("2027-08-07T16:59:59Z"),
+        isPending: false, onConfirmChange: noop, onSave: noop, onSubmit: noop, onWithdraw: noop,
       }),
     );
   };
@@ -85,6 +86,14 @@ describe("khung tổng", () => {
     expect(render([sent], true)).not.toContain("Gửi lên Đoàn trường");
     expect(render([sent, bonus([PLAN, REPORT], { code: "DT5" })], true)).toContain("Gửi lên Đoàn trường");
     expect(render([bonus([])])).toContain("Chưa gửi");
+  });
+
+  it("đã gửi thì có nút rút; không rút được thì thay nút bằng lý do; chưa gửi thì không có gì", () => {
+    const sent = bonus([PLAN, REPORT], { status: "submitted", submittedScore: 7, closedReason: "Mục này đã nộp rồi." });
+    expect(render([sent], true)).toMatch(/<button[^>]*>.*Rút hồ sơ<\/button>/);
+    expect(render([sent], true, "Đã hết hạn nộp nên không rút được hồ sơ.")).toContain("không rút được hồ sơ");
+    expect(render([sent], true, "Đã hết hạn nộp nên không rút được hồ sơ.")).not.toContain("<button");
+    expect(render([bonus([])])).not.toContain("Rút hồ sơ");
   });
 
   it("có dòng điểm thưởng Đoàn trường chấm, chỉ khi có mục đó", () => {

@@ -10,6 +10,7 @@ const saveDeclaration = vi.fn();
 const saveScores = vi.fn();
 const submitDossier = vi.fn();
 const resendDossier = vi.fn();
+const withdrawDossier = vi.fn();
 const refresh = vi.fn();
 class AccessError extends Error {}
 class DraftError extends Error {}
@@ -23,8 +24,11 @@ vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./draft-storage", () => ({ DraftError, saveDeclaration, saveScores, UnseenScoresError }));
 vi.mock("./submit-dossier", () => ({ submitDossier }));
 vi.mock("./feedback/resend-dossier", () => ({ resendDossier }));
+vi.mock("./withdraw-dossier", () => ({ withdrawDossier }));
 
-const { resendDossierAction, saveDeclarationAction, saveScoresAction, submitDossierAction } = await import("./actions");
+const { resendDossierAction, saveDeclarationAction, saveScoresAction, submitDossierAction, withdrawDossierAction } = await import(
+  "./actions"
+);
 
 const EMPTY = { activities: [], links: [] };
 const PLAN = { url: "https://drive.google.com/file/d/ke-hoach/view", evidenceNames: ["approved_plan"] };
@@ -40,14 +44,16 @@ beforeEach(() => {
   saveScores.mockResolvedValue(undefined);
   submitDossier.mockResolvedValue({ round: 1, itemCount: 1 });
   resendDossier.mockResolvedValue({ round: 2, itemCount: 1 });
+  withdrawDossier.mockResolvedValue(undefined);
 });
 
-/** Cột cuối là số lần tải lại màn khi bị từ chối: chỉ phần gửi tải lại, để hiện điểm người khác vừa lưu. */
+/** Cột cuối là số lần tải lại màn khi bị từ chối: chỉ phần gửi và rút tải lại, để hiện hồ sơ người khác vừa đổi. */
 const SAVES = [
   ["saveDeclarationAction", () => saveDeclarationAction("TC1.ND3.3", { ...EMPTY, links: [PLAN] }), saveDeclaration, 0],
   ["saveScoresAction", () => saveScoresAction({ "TC1.ND1.1": "" }), saveScores, 0],
   ["submitDossierAction", () => submitDossierAction(SELF_SCORING), submitDossier, 1],
   ["resendDossierAction", () => resendDossierAction(SELF_SCORING), resendDossier, 1],
+  ["withdrawDossierAction", () => withdrawDossierAction({ round: 1, reason: "Dán nhầm link" }), withdrawDossier, 1],
 ] as const;
 
 describe.each(SAVES)("%s", (_name, run, save, refreshCount) => {
@@ -106,6 +112,13 @@ describe("lưu nháp và gửi", () => {
     });
   });
 
+  it("rút hồ sơ của đơn vị đang đăng nhập; chưa có lý do thì từ chối", async () => {
+    expect(await withdrawDossierAction({ round: 1, reason: " " })).toEqual({ ok: false, error: "Nhập lý do rút hồ sơ." });
+    expect(withdrawDossier).not.toHaveBeenCalled();
+    expect(await withdrawDossierAction({ round: 1, reason: " Dán nhầm link ", unitId: "khoa-b" })).toEqual({ ok: true });
+    expect(withdrawDossier.mock.calls).toEqual([["db", OWNER, { round: 1, reason: "Dán nhầm link" }]]);
+  });
+
   it("dữ liệu sai dạng thì từ chối", async () => {
     const malformed = { ok: false, error: expect.stringMatching(/không đúng dạng/) };
     expect(await saveDeclarationAction("TC1.ND3.3", { links: "x" })).toEqual(malformed);
@@ -113,6 +126,8 @@ describe("lưu nháp và gửi", () => {
     expect(saveDeclaration).not.toHaveBeenCalled();
     expect(await submitDossierAction({ scores: {} })).toEqual(malformed);
     expect(await resendDossierAction({ scores: {} })).toEqual(malformed);
+    expect(await withdrawDossierAction({ reason: "Sửa" })).toEqual(malformed);
+    expect(withdrawDossier).not.toHaveBeenCalled();
     expect(saveScores).not.toHaveBeenCalled();
     expect(submitDossier).not.toHaveBeenCalled();
     expect(resendDossier).not.toHaveBeenCalled();

@@ -2,6 +2,7 @@ import { recordChange } from "@/modules/audit";
 import type { db as appDb } from "@/prisma/db";
 
 import { type DraftContext, DraftError, type DraftOwner, runOnDossier, UnseenScoresError, writeEntry } from "./draft-storage";
+import type { Transaction } from "./open-dossier";
 import { checkSelfScoring, checkSendable, checkUnseenScores, isScorable, type ScoreSubmission, type SelfScoring } from "./self-scoring";
 import type { Condition } from "./types";
 
@@ -68,6 +69,14 @@ export async function sendItems(
   return { round, itemCount: items.length };
 }
 
+/** Lần nộp gần nhất của một mục, kể cả lần đã rút. */
+export function findLastSent(tx: Transaction, entryId: string) {
+  return tx.orm.public.EntrySubmission.where({ entryId })
+    .where((row) => row.dossierSubmissionId.isNotNull())
+    .orderBy((row) => row.round.desc())
+    .first();
+}
+
 async function submitEntry(
   context: DraftContext,
   item: Condition,
@@ -77,10 +86,7 @@ async function submitEntry(
   const { tx, accountId } = context;
   const { DossierEntry, EntrySubmission } = tx.orm.public;
   const { entryId, entrySubmissionId } = await writeEntry(context, item, { ...item.entry, selfScore });
-  const previous = await EntrySubmission.where({ entryId })
-    .where((row) => row.dossierSubmissionId.isNotNull())
-    .orderBy((row) => row.round.desc())
-    .first();
+  const previous = await findLastSent(tx, entryId);
 
   await EntrySubmission.where({ id: entrySubmissionId }).updateFirst({ dossierSubmissionId });
   await DossierEntry.where({ id: entryId }).updateFirst({ status: "submitted" });

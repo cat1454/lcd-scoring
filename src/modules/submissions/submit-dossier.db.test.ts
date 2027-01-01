@@ -12,6 +12,7 @@ import { saveDeclaration, saveScores } from "./draft-storage";
 import { createScoreDraft } from "./self-scoring";
 import { submitDossier } from "./submit-dossier";
 import type { Condition } from "./types";
+import { withdrawDossier } from "./withdraw-dossier";
 
 /** Chỉ chạy khi có TEST_DATABASE_URL (xem README). */
 const adminUrl = process.env.TEST_DATABASE_URL;
@@ -76,15 +77,6 @@ const setPeriodDeadline = (submissionDeadline: Date) =>
   db.orm.public.EvaluationPeriod.where({ id: year.period.id }).updateFirst({ submissionDeadline });
 const setItemDeadline = (code: string, submissionDeadline: Date) =>
   db.orm.public.ScoringItem.where({ criteriaSetId: year.criteriaSet.id, code }).updateFirst({ submissionDeadline });
-
-/** Rút lần gửi gần nhất, như #91 sẽ làm. */
-async function withdraw() {
-  const dossierId = year.dossiers.cntt.id;
-  await db.orm.public.DossierSubmission.where({ dossierId }).updateAll({
-    withdrawnAt: new Date(), withdrawnById: accountIds[UNIT], withdrawalReason: "Sửa minh chứng",
-  });
-  await db.orm.public.DossierEntry.where({ dossierId }).updateAll({ status: "not_submitted" });
-}
 
 describe.skipIf(!adminUrl)("gửi hồ sơ", () => {
   beforeEach(async () => {
@@ -269,7 +261,7 @@ describe.skipIf(!adminUrl)("gửi nhiều lần", () => {
 
   it("đã rút rồi gửi lại thì giữ nguyên lần đã gửi, nhật ký có điểm cũ", async () => {
     await submit({ [FIRST]: "3" });
-    await withdraw();
+    await withdrawDossier(db, owner(UNIT), { round: 1, reason: "Sửa minh chứng" });
     expect(await read()).toMatchObject({ status: "not_submitted" });
     expect((await readItem(FIRST)).submittedScore).toBeUndefined();
 

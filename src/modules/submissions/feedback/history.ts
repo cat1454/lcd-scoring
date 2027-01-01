@@ -16,11 +16,13 @@ type PastStep = HistoryStep & { at: Date };
 
 const byTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime() - b.at.getTime();
 
+/** Rút hồ sơ là rút mọi lần gửi cùng một lúc, nên chỉ là một bước. */
 function listSendings(sendings: DossierSending[]): PastStep[] {
-  return sendings.flatMap(({ round, submittedAt, withdrawnAt }): PastStep[] => [
-    { actor: "lcd", at: submittedAt, label: `Gửi hồ sơ lần ${round}` },
-    ...(withdrawnAt ? [{ actor: "lcd" as const, at: withdrawnAt, label: "Rút hồ sơ" }] : []),
-  ]);
+  const withdrawals = new Set(sendings.flatMap(({ withdrawnAt }) => withdrawnAt?.getTime() ?? []));
+  return [
+    ...sendings.map(({ round, submittedAt }): PastStep => ({ actor: "lcd", at: submittedAt, label: `Gửi hồ sơ lần ${round}` })),
+    ...[...withdrawals].map((time): PastStep => ({ actor: "lcd", at: new Date(time), label: "Rút hồ sơ" })),
+  ];
 }
 
 /** Các mục trả lại trong cùng một ngày là một bước, trừ khi ở giữa đã có lần gửi. */
