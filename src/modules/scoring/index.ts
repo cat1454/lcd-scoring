@@ -41,3 +41,5 @@ export type {
   ValidationResult,
 } from "./types";
 export { validateScoringParams } from "./validate-rules";
+export { checkScoringParamsWarnings, checkTierTable } from "./tier-warnings";
+export type { ScoringRange, ScoringWarning, ScoringWarningKind, TierCheckOptions } from "./tier-warnings";
