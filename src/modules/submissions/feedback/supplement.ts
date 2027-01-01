@@ -61,9 +61,17 @@ export function summarizeSupplements(states: SupplementState[]): SupplementSumma
   };
 }
 
-/** Còn mục bổ sung hoặc gửi lại được, tức chưa quá hạn hết. */
-export function hasOpenSupplement({ pending, supplemented }: SupplementSummary): boolean {
-  return pending + supplemented > 0;
+/** Số mục còn hạn mà Liên chi đoàn còn phải bổ sung hoặc gửi lại. */
+export function countOpenSupplements({ pending, supplemented }: SupplementSummary): number {
+  return pending + supplemented;
+}
+
+/** Các việc còn phải làm, ví dụ "1 mục chưa bổ sung, 2 mục chờ gửi lại"; rỗng là không còn việc nào. */
+export function describeOpenSupplements({ pending, supplemented }: SupplementSummary): string {
+  const parts = [];
+  if (pending > 0) parts.push(`${pending} mục chưa bổ sung`);
+  if (supplemented > 0) parts.push(`${supplemented} mục chờ gửi lại`);
+  return parts.join(", ");
 }
 
 /** Lý do chưa gửi lại được; undefined là gửi được. Mới bổ sung một phần vẫn gửi lại được. */

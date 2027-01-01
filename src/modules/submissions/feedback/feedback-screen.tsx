@@ -8,10 +8,11 @@ import { buildHistory } from "./history";
 import { getFeedback } from "./queries";
 import { ResendPanel } from "./resend-panel";
 import {
+  countOpenSupplements,
+  describeOpenSupplements,
   type FeedbackItem,
   getLastReturn,
   getSupplementState,
-  hasOpenSupplement,
   isSupplemented,
   summarizeSupplements,
   type SupplementSummary,
@@ -24,6 +25,7 @@ export async function FeedbackScreen() {
   const returned = items.filter(({ condition }) => condition.status === "needs_supplement");
   const others = items.filter((item) => !returned.includes(item));
   const summary = summarizeSupplements(returned.map(getSupplementState));
+  const openSupplements = describeOpenSupplements(summary);
   const history = buildHistory(sendings, items);
 
   return (
@@ -31,9 +33,7 @@ export async function FeedbackScreen() {
       <PageHeader
         title="Phản hồi từ Đoàn trường"
         description={
-          hasOpenSupplement(summary)
-            ? `Hồ sơ được trả lại để bổ sung · ${summary.pending} mục chưa bổ sung`
-            : "Không có mục nào cần bổ sung"
+          openSupplements ? `Hồ sơ được trả lại để bổ sung · ${openSupplements}` : "Không có mục nào cần bổ sung"
         }
       />
       {returned.length > 0 && <ReturnNotice items={returned} summary={summary} />}
@@ -65,7 +65,7 @@ function ReturnNotice({ items, summary }: { items: FeedbackItem[]; summary: Supp
         </p>
       )}
       <p className="mt-1">
-        {hasOpenSupplement(summary)
+        {countOpenSupplements(summary) > 0
           ? "Bổ sung các mục bên dưới, xem lại điểm tự chấm rồi bấm Gửi lại hồ sơ. Các mục khác giữ nguyên."
           : "Các mục bên dưới đã hết hạn bổ sung nên không gửi lại được."}
       </p>

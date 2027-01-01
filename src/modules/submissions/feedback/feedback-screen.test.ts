@@ -35,11 +35,19 @@ describe("màn Phản hồi", () => {
     expect(html).not.toContain("Điểm tự chấm điều kiện 2.1");
     expect(html).toContain("đã họp xét điểm tự chấm");
     expect(html).toContain("Còn 1 mục chưa bổ sung");
+    expect(html).toContain("Hồ sơ được trả lại để bổ sung · 1 mục chưa bổ sung, 1 mục chờ gửi lại");
     expect(html).toContain("Quá hạn mà chưa gửi lại thì phần đã sửa không được tính");
+  });
+
+  it("đã bổ sung hết thì tiêu đề nhắc còn phải gửi lại", async () => {
+    const html = await render(supplemented);
+    expect(html).toContain("Hồ sơ được trả lại để bổ sung · 1 mục chờ gửi lại");
+    expect(html).not.toContain("0 mục");
   });
 
   it("chưa bổ sung mục nào thì nói rõ, chưa có nút gửi lại", async () => {
     const html = await render(pending);
+    expect(html).not.toContain("chờ gửi lại");
     expect(html).toContain("Chưa bổ sung mục nào");
     expect(html).not.toContain("<button");
   });

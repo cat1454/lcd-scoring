@@ -2,7 +2,7 @@ import type { Role } from "@/config/navigation";
 
 import type { DossierSending } from "../types";
 import { formatDay } from "./format";
-import { type FeedbackItem, getSupplementState, hasOpenSupplement, summarizeSupplements } from "./supplement";
+import { countOpenSupplements, type FeedbackItem, getSupplementState, summarizeSupplements } from "./supplement";
 
 export interface HistoryStep {
   /** Bên thực hiện, quyết định màu của bước. */
@@ -56,6 +56,6 @@ function listSupplements(items: FeedbackItem[]): PastStep[] {
 
 export function buildHistory(sendings: DossierSending[], items: FeedbackItem[]): HistoryStep[] {
   const past = [...listSendings(sendings), ...listReturns(items, sendings), ...listSupplements(items)].sort(byTime);
-  const canSupplement = hasOpenSupplement(summarizeSupplements(items.map(getSupplementState)));
+  const canSupplement = countOpenSupplements(summarizeSupplements(items.map(getSupplementState))) > 0;
   return canSupplement ? [...past, { actor: "lcd", label: "Gửi lại hồ sơ" }] : past;
 }

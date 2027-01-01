@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createCondition } from "../test-data";
 import type { Condition, ItemReview } from "../types";
-import { createReturn } from "./test-data";
+import { createReturn, DRAFTED, OVERDUE } from "./test-data";
 
 const getDossierContents = vi.fn();
 vi.mock("../queries", () => ({ getDossierContents }));
@@ -14,10 +14,10 @@ const quiet = createCondition({ code: "TC1.ND2.2" });
 const bonus = createCondition({ ...RETURNED, code: "DT4", kind: "bonus", number: "4" });
 const SENDINGS = [{ round: 1, submittedAt: new Date("2026-12-18T02:00:00Z") }];
 
-function contentsOf(items: Condition[]) {
+function contentsOf(items: Condition[], conditions = [condition, quiet]) {
   const review: ItemReview = { feedbacks: [createReturn()], sentAt: SENDINGS[0].submittedAt };
   return {
-    criteria: [{ code: "TC1", number: 1, title: "", sections: [{ code: "TC1.ND2", number: 2, title: "", conditions: [condition, quiet] }] }],
+    criteria: [{ code: "TC1", number: 1, title: "", sections: [{ code: "TC1.ND2", number: 2, title: "", conditions }] }],
     bonus: { items: [bonus], cap: 168 },
     reviews: new Map(items.map(({ code }) => [code, review])),
     sendings: SENDINGS,
@@ -42,8 +42,16 @@ describe("getFeedback", () => {
     expect(await countPendingSupplements("khoa-a")).toBe(0);
   });
 
-  it("số trên menu chỉ đếm mục còn phải bổ sung", async () => {
-    getDossierContents.mockResolvedValue(contentsOf([condition, bonus]));
-    expect(await countPendingSupplements("khoa-a")).toBe(2);
+  it("số trên menu đếm cả mục đã bổ sung mà chưa gửi lại, không đếm mục quá hạn", async () => {
+    const evidence = { url: "https://drive.google.com/tong-hop", evidenceNames: ["completion_summary"] };
+    const supplemented = { ...RETURNED, ...DRAFTED, entry: { links: [evidence], activities: [] } };
+    const conditions = [
+      condition,
+      createCondition({ ...supplemented, code: "TC1.ND2.3" }),
+      createCondition({ ...RETURNED, ...OVERDUE, code: "TC1.ND2.4" }),
+      createCondition({ code: "TC1.ND2.5", status: "submitted" }),
+    ];
+    getDossierContents.mockResolvedValue(contentsOf([...conditions, bonus], conditions));
+    expect(await countPendingSupplements("khoa-a")).toBe(3);
   });
 });

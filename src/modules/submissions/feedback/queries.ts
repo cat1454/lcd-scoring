@@ -3,7 +3,7 @@ import type { DossierContents } from "../dossier-contents";
 import { getItemHeading } from "../item-label";
 import { getDossierContents } from "../queries";
 import type { Condition, DossierSending } from "../types";
-import { type FeedbackItem, getSupplementState, summarizeSupplements } from "./supplement";
+import { countOpenSupplements, type FeedbackItem, getSupplementState, summarizeSupplements } from "./supplement";
 
 export interface DossierFeedback {
   /** Các mục có phản hồi, theo thứ tự bộ tiêu chí, mục thưởng ở cuối. */
@@ -30,8 +30,8 @@ function describePlace({ criteria }: DossierContents, condition: Condition): str
   return `${group} · ${getItemHeading(condition)}`;
 }
 
-/** Số mục còn phải bổ sung, hiện trên menu. */
+/** Số mục còn phải bổ sung hoặc đã bổ sung mà chưa gửi lại, hiện trên menu. */
 export async function countPendingSupplements(unitId: string): Promise<number> {
   const { items } = await getFeedback(unitId);
-  return summarizeSupplements(items.map(getSupplementState)).pending;
+  return countOpenSupplements(summarizeSupplements(items.map(getSupplementState)));
 }
