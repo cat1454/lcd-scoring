@@ -14,7 +14,7 @@ export interface SelfScoring {
 
 /** Dữ liệu màn Tự chấm gửi lên khi gửi hồ sơ. */
 export interface ScoreSubmission extends SelfScoring {
-  /** Điểm đang lưu mà màn đã đọc, để biết có ai lưu điểm khác từ đó tới nay. */
+  /** Điểm đang lưu mà người gửi đã thấy, để biết có ai lưu điểm khác từ đó tới nay. */
   openedScores: ScoreDraft;
 }
 
@@ -56,6 +56,17 @@ export function pickChangedScores(conditions: Condition[], edits: ScoreDraft): S
   return Object.fromEntries(
     Object.entries(createScoreDraft(conditions, edits)).filter(([code, text]) => text.trim() !== saved[code]),
   );
+}
+
+/**
+ * Điểm đang lưu lúc bắt đầu sửa của từng ô trong `edits`. Ô đã nhớ thì giữ nguyên dù màn tải lại: ô đang sửa không
+ * hiện điểm người khác vừa lưu, nên lấy điểm mới làm điểm đã thấy thì lần gửi sẽ đè lên mà không báo.
+ */
+export function keepOpenedScores(conditions: Condition[], edits: ScoreDraft, opened: ScoreDraft): ScoreDraft {
+  const added = Object.keys(edits).filter((code) => !(code in opened));
+  if (added.length === 0) return opened;
+  const saved = createScoreDraft(conditions);
+  return { ...opened, ...Object.fromEntries(added.map((code) => [code, saved[code] ?? ""])) };
 }
 
 export function validateScores(conditions: Condition[], scores: ScoreDraft): ScoreErrors {
@@ -102,17 +113,23 @@ export function checkSendable(conditions: Condition[], isSubmitted: boolean): st
 
 /**
  * Lý do lần gửi sẽ đè lên điểm mà người gửi chưa thấy; undefined là không đè. Cả Ban Chấp hành dùng chung
- * một tài khoản, nên có thể có người lưu điểm khác sau lúc màn này mở.
+ * một tài khoản, nên có thể có người lưu điểm khác sau lúc màn này mở. Nêu đủ mọi mục kèm điểm đang lưu, mỗi mục
+ * một dòng, vì lần gửi sau coi như người gửi đã biết các điểm đó.
  */
 export function checkUnseenScores(
   conditions: Condition[],
   { scores, openedScores }: Pick<ScoreSubmission, "scores" | "openedScores">,
 ): string | undefined {
   const saved = createScoreDraft(conditions);
-  const unseen = conditions.find(
+  const unseen = conditions.filter(
     ({ code }) => code in saved && saved[code] !== (openedScores[code] ?? "") && saved[code] !== scores[code]?.trim(),
   );
-  return unseen && `${getItemHeading(unseen)}: điểm vừa được sửa ở nơi khác. Xem lại điểm trên màn rồi gửi lại.`;
+  if (unseen.length === 0) return undefined;
+  const lines = unseen.map((condition) => {
+    const score = saved[condition.code];
+    return `${getItemHeading(condition)}: nơi khác vừa ${score ? `lưu ${score} điểm` : "xóa điểm"}.`;
+  });
+  return [...lines, "Xem lại ô điểm trên màn. Bấm gửi lần nữa là nộp điểm đang hiện ở đó."].join("\n");
 }
 
 /**

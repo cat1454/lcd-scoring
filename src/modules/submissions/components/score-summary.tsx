@@ -153,7 +153,9 @@ function ResultNotice({ lastAction }: Pick<ScoreSummaryProps, "lastAction">) {
   return (
     <div aria-live="polite">
       {result?.ok && <p className="rounded-lg bg-info-soft px-4 py-3 text-info">{describeSuccess(lastAction!)}</p>}
-      {result && !result.ok && <FieldError className="rounded-lg bg-danger-soft px-4 py-3">{result.error}</FieldError>}
+      {result && !result.ok && (
+        <FieldError className="rounded-lg bg-danger-soft px-4 py-3 whitespace-pre-line">{result.error}</FieldError>
+      )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   checkUnseenScores,
   createScoreDraft,
   isScorable,
+  keepOpenedScores,
   parseSelfScoring,
   pickChangedScores,
   type ScoreDraft,
@@ -176,14 +177,48 @@ describe("checkSelfScoring", () => {
   });
 });
 
+describe("keepOpenedScores", () => {
+  const withScore = (selfScore: number) => [makeCondition("1.7", {}, { selfScore })];
+
+  it("ô vừa sửa thì nhớ điểm đang lưu lúc đó, màn tải lại cũng không đổi theo điểm người khác lưu", () => {
+    const edits = { "TC1.ND1.7": "3" };
+    const opened = keepOpenedScores(withScore(1), edits, {});
+    expect(opened).toEqual({ "TC1.ND1.7": "1" });
+    expect(keepOpenedScores(withScore(2), edits, opened)).toBe(opened);
+  });
+
+  it("bị từ chối rồi thì nhớ lại từ điểm vừa tải", () => {
+    expect(keepOpenedScores(withScore(2), { "TC1.ND1.7": "3" }, {})).toEqual({ "TC1.ND1.7": "2" });
+  });
+
+  it("ô chưa có điểm hoặc đang khóa thì nhớ là trống", () => {
+    expect(keepOpenedScores([ready, submitted], { [ready.code]: "3", [submitted.code]: "1" }, {})).toEqual({
+      [ready.code]: "", [submitted.code]: "",
+    });
+  });
+});
+
 describe("checkUnseenScores", () => {
   const saved = makeCondition("1.7", {}, { selfScore: 4 });
   const check = (scores: ScoreDraft, openedScores: ScoreDraft) => checkUnseenScores([ready, saved], { scores, openedScores });
 
   it("từ chối khi lần gửi đè lên điểm người khác vừa lưu, vừa xóa hoặc vừa nhập cho mục mới", () => {
-    expect(check({ "TC1.ND1.7": "2" }, { "TC1.ND1.7": "2" })).toMatch(/^Điều kiện 1.7: .*vừa được sửa/);
-    expect(check({ "TC1.ND1.1": "3", "TC1.ND1.7": "4" }, { "TC1.ND1.1": "3", "TC1.ND1.7": "4" })).toMatch(/^Điều kiện 1.1: /);
-    expect(check({}, {})).toMatch(/^Điều kiện 1.7: /);
+    expect(check({ "TC1.ND1.7": "2" }, { "TC1.ND1.7": "2" })).toMatch(/^Điều kiện 1.7: nơi khác vừa lưu 4 điểm\.\n/);
+    expect(check({ "TC1.ND1.1": "3", "TC1.ND1.7": "4" }, { "TC1.ND1.1": "3", "TC1.ND1.7": "4" })).toMatch(
+      /^Điều kiện 1.1: nơi khác vừa xóa điểm\.\n/,
+    );
+    expect(check({}, {})).toMatch(/^Điều kiện 1.7: nơi khác vừa lưu 4 điểm/);
+  });
+
+  it("nhiều mục cùng bị trùng thì nêu đủ từng mục kèm điểm đang lưu, vì lần gửi sau không báo lại", () => {
+    const zero = makeCondition("1.8", {}, { selfScore: 0 });
+    const scores = { "TC1.ND1.1": "3", "TC1.ND1.7": "2", "TC1.ND1.8": "1" };
+    expect(checkUnseenScores([ready, saved, zero], { scores, openedScores: { "TC1.ND1.1": "5" } })?.split("\n")).toEqual([
+      "Điều kiện 1.1: nơi khác vừa xóa điểm.",
+      "Điều kiện 1.7: nơi khác vừa lưu 4 điểm.",
+      "Điều kiện 1.8: nơi khác vừa lưu 0 điểm.",
+      "Xem lại ô điểm trên màn. Bấm gửi lần nữa là nộp điểm đang hiện ở đó.",
+    ]);
   });
 
   it("cho gửi điểm vừa sửa trên màn, và khi điểm mới lưu trùng với điểm đang gửi", () => {

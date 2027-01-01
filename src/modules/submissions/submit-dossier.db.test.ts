@@ -180,10 +180,13 @@ describe.skipIf(!adminUrl)("từ chối gửi thì không lưu gì", () => {
   });
 
   it("người khác vừa lưu điểm mới sau lúc mở màn thì không gửi đè điểm cũ", async () => {
-    await saveScores(db, owner(UNIT), { [FIRST]: "2" });
+    await declare(SECOND);
+    await saveScores(db, owner(UNIT), { [FIRST]: "2", [SECOND]: "4" });
 
     const opened = { [FIRST]: "", [SECOND]: "" };
-    await expect(submit({ [FIRST]: "3", [SECOND]: "5" }, { openedScores: opened })).rejects.toThrow(/^Điều kiện 1.1: .*vừa được sửa/);
+    await expect(submit({ [FIRST]: "3", [SECOND]: "5" }, { openedScores: opened })).rejects.toThrow(
+      /^Điều kiện 1.1: nơi khác vừa lưu 2 điểm\.\n.*: nơi khác vừa lưu 4 điểm\./,
+    );
     expect(await listSubmissions()).toEqual([]);
     expect(await readItem(FIRST)).toMatchObject({ status: "not_submitted", entry: { selfScore: 2 } });
   });
