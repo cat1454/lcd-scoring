@@ -229,6 +229,15 @@ describe.skipIf(!adminUrl)("hạn nộp", () => {
     expect((await readItem(SECOND)).status).toBe("submitted");
   });
 
+  it("quá hạn của kỳ thì không tạo lần gửi trống dù còn mục có hạn riêng chưa kê khai đủ", async () => {
+    await setPeriodDeadline(PAST);
+    await setItemDeadline(SECOND, new Date("2999-01-01T00:00:00Z"));
+    await declare(SECOND, { links: [] });
+
+    await expect(submit({})).rejects.toThrow(/^Đã hết hạn nộp hồ sơ/);
+    expect(await listSubmissions()).toEqual([]);
+  });
+
   it("mục đã hết hạn riêng thì bỏ lại, các mục khác vẫn gửi được", async () => {
     await setItemDeadline(SECOND, PAST);
 

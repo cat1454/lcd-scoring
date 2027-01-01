@@ -1,8 +1,8 @@
 import type { db as appDb } from "@/prisma/db";
 
 import { DraftError, type DraftOwner, runOnDossier } from "../draft-storage";
-import { checkSentScores, checkUnseenScores, type ScoreSubmission } from "../self-scoring";
-import { sendItems, type SubmittedDossier } from "../submit-dossier";
+import { checkSentScores, type ScoreSubmission } from "../self-scoring";
+import { rejectUnseenScores, sendItems, type SubmittedDossier } from "../submit-dossier";
 import { checkResend, getReturnState, isSupplemented, summarizeSupplements } from "./supplement";
 
 /**
@@ -17,10 +17,10 @@ export function resendDossier(
   return runOnDossier(db, owner, async (context) => {
     const returned = context.items.filter(({ status }) => status === "needs_supplement");
     const ready = returned.filter(isSupplemented);
-    const error =
-      checkResend(summarizeSupplements(returned.map(getReturnState))) ??
-      checkUnseenScores(ready, selfScoring) ??
-      checkSentScores(ready, selfScoring);
+    const blockedReason = checkResend(summarizeSupplements(returned.map(getReturnState)));
+    if (blockedReason) throw new DraftError(blockedReason);
+    rejectUnseenScores(ready, selfScoring);
+    const error = checkSentScores(ready, selfScoring);
     if (error) throw new DraftError(error);
     return sendItems(context, ready, selfScoring);
   });

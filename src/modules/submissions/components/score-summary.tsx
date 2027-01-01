@@ -26,6 +26,7 @@ export type LastAction =
 
 interface ScoreSummaryProps {
   status: DossierStatus;
+  isPastDeadline: boolean;
   groups: ScoreGroup[];
   scores: ScoreDraft;
   /** Số mục chưa nhập điểm hoặc điểm sai. */
@@ -40,10 +41,10 @@ interface ScoreSummaryProps {
   onSubmit: () => void;
 }
 
-export function ScoreSummary({ status, groups, scores, ...props }: ScoreSummaryProps) {
+export function ScoreSummary({ status, isPastDeadline, groups, scores, ...props }: ScoreSummaryProps) {
   const titleId = useId();
   const items = groups.flatMap((group) => group.items);
-  const blockedReason = checkSendable(items, status !== "not_submitted");
+  const blockedReason = checkSendable(items, { isSubmitted: status !== "not_submitted", isPastDeadline });
   return (
     <section aria-labelledby={titleId} className="space-y-4 rounded-xl border px-5 py-5 text-sm lg:sticky lg:top-6">
       <DossierStatusLine status={status} />
@@ -63,7 +64,7 @@ export function ScoreSummary({ status, groups, scores, ...props }: ScoreSummaryP
   );
 }
 
-type SendControlsProps = Omit<ScoreSummaryProps, "status" | "groups" | "scores">;
+type SendControlsProps = Omit<ScoreSummaryProps, "status" | "isPastDeadline" | "groups" | "scores">;
 
 function SendControls({ invalidCount, showsErrors, lastAction, isPending, ...props }: SendControlsProps) {
   const pendingAction = isPending ? lastAction?.action : undefined;

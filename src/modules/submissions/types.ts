@@ -125,4 +125,6 @@ export interface ActivityPeriod {
 export interface DossierPeriod extends ActivityPeriod {
   /** Hạn nộp chung của kỳ. */
   submissionDeadline: Date;
+  /** Đã quá hạn nộp chung; mục có hạn riêng thì có thể vẫn còn hạn. */
+  isPastDeadline: boolean;
 }

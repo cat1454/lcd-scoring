@@ -22,6 +22,9 @@ export interface DraftOwner {
 /** Lý do không lưu được; thông báo hiện thẳng cho người dùng. */
 export class DraftError extends Error {}
 
+/** Điểm người khác vừa lưu sẽ bị đè; câu báo đã nêu đủ các điểm đó. */
+export class UnseenScoresError extends DraftError {}
+
 export interface DraftContext {
   tx: Transaction;
   dossier: OpenedDossier;
@@ -29,6 +32,8 @@ export interface DraftContext {
   items: Condition[];
   /** Hồ sơ có ít nhất một lần gửi chưa rút. */
   isSubmitted: boolean;
+  /** Đã quá hạn nộp chung của kỳ. */
+  isPastDeadline: boolean;
   accountId: string;
 }
 
@@ -82,7 +87,8 @@ export function runOnDossier<T>(
     const contents = dossier && (await readDossierContents(tx, unitId));
     if (!contents) throw new DraftError(CRITERIA_NOT_READY);
     const isSubmitted = contents.status !== "not_submitted";
-    return task({ tx, dossier, items: listItems(contents), isSubmitted, accountId });
+    const { isPastDeadline } = contents.period;
+    return task({ tx, dossier, items: listItems(contents), isSubmitted, isPastDeadline, accountId });
   });
 }
 

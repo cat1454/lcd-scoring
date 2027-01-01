@@ -64,11 +64,11 @@ export function ResendPanel({ summary, items }: ResendPanelProps) {
     }
     startTransition(async () => {
       const input = { scores, openedScores: { ...mergeScores(items), ...keptScores }, boardConfirmed: draft.boardConfirmed };
-      const reply = await receiveReply(resendDossierAction(input));
+      const reply: SubmitResult = await receiveReply(resendDossierAction(input));
       startTransition(() => {
         setResult(reply);
-        // Bị từ chối vì trùng thì câu báo đã nêu điểm đang lưu, nên lần gửi sau so với điểm màn vừa tải.
-        setOpenedScores({});
+        // Câu báo trùng đã nêu điểm đang lưu, nên lần gửi sau so với điểm màn vừa tải. Lỗi khác thì người gửi chưa biết.
+        if (reply.ok || reply.hasUnseenScores) setOpenedScores({});
         if (!reply.ok) return;
         // Lần gửi nào cũng phải xác nhận lại.
         setDraft(NEW_DRAFT);

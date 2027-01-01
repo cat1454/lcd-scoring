@@ -25,6 +25,7 @@ export const BOARD_CONFIRMATION_ERROR = "Cần xác nhận Ban Chấp hành đã
 
 const NOTHING_NEW =
   "Hồ sơ đã gửi, không có mục nào mới để gửi. Kê khai đủ thêm mục nào thì gửi tiếp được mục đó trước hạn nộp.";
+const PAST_DEADLINE = "Đã hết hạn nộp hồ sơ. Mục có hạn riêng thì kê khai đủ rồi mới gửi được.";
 const SCORE_MISMATCH = "Điểm gửi lên không khớp với phần đã kê khai. Tải lại trang rồi thử lại.";
 
 /**
@@ -110,15 +111,26 @@ export function checkScoreDraft(conditions: Condition[], scores: ScoreDraft): st
   return describeFirstError(conditions, validateFilledScores(conditions, scores));
 }
 
+export interface SendingState {
+  /** Hồ sơ có ít nhất một lần gửi chưa rút. */
+  isSubmitted: boolean;
+  /** Đã quá hạn nộp chung của kỳ. */
+  isPastDeadline: boolean;
+}
+
 /**
- * Lý do không có gì để gửi; undefined là gửi được. Lần đầu gửi được cả khi chưa mục nào đủ minh chứng,
- * các lần sau phải có mục mới.
+ * Lý do không có gì để gửi; undefined là gửi được. Trước hạn của kỳ thì lần đầu gửi được cả khi chưa mục nào
+ * đủ minh chứng; các lần sau, hoặc đã quá hạn, thì phải có mục để nộp.
  */
-export function checkSendable(conditions: Condition[], isSubmitted: boolean): string | undefined {
+export function checkSendable(
+  conditions: Condition[],
+  { isSubmitted, isPastDeadline }: SendingState,
+): string | undefined {
   if (conditions.some(isScorable)) return undefined;
   const unsent = conditions.filter(({ requiresDeclaration, status }) => requiresDeclaration && status === "not_submitted");
   if (unsent.length > 0 && unsent.every(({ closedReason }) => closedReason)) return unsent[0].closedReason;
-  return isSubmitted ? NOTHING_NEW : undefined;
+  if (isSubmitted) return NOTHING_NEW;
+  return isPastDeadline ? PAST_DEADLINE : undefined;
 }
 
 /**

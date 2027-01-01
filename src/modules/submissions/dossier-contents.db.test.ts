@@ -132,6 +132,7 @@ describe.skipIf(!adminUrl)("nội dung bộ tiêu chí", () => {
     expect((await readDossierContents(db, "lcd-xaydung"))!.period).toEqual({
       startsOn: `${startYear}-09-01`, endsOn: `${startYear + 1}-07-31`,
       submissionDeadline: new Date(`${startYear + 1}-08-07T16:59:59Z`),
+      isPastDeadline: false,
     });
   });
 });

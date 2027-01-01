@@ -1,7 +1,7 @@
 import { recordChange } from "@/modules/audit";
 import type { db as appDb } from "@/prisma/db";
 
-import { type DraftContext, DraftError, type DraftOwner, runOnDossier, writeEntry } from "./draft-storage";
+import { type DraftContext, DraftError, type DraftOwner, runOnDossier, UnseenScoresError, writeEntry } from "./draft-storage";
 import { checkSelfScoring, checkSendable, checkUnseenScores, isScorable, type ScoreSubmission, type SelfScoring } from "./self-scoring";
 import type { Condition } from "./types";
 
@@ -27,13 +27,21 @@ export function submitDossier(
   selfScoring: ScoreSubmission,
 ): Promise<SubmittedDossier> {
   return runOnDossier(db, owner, async (context) => {
-    const { items, isSubmitted } = context;
+    const { items } = context;
     const ready = items.filter(isScorable);
-    const error =
-      checkSendable(items, isSubmitted) ?? checkUnseenScores(ready, selfScoring) ?? checkSelfScoring(items, selfScoring);
+    const blockedReason = checkSendable(items, context);
+    if (blockedReason) throw new DraftError(blockedReason);
+    rejectUnseenScores(ready, selfScoring);
+    const error = checkSelfScoring(items, selfScoring);
     if (error) throw new DraftError(error);
     return sendItems(context, ready, selfScoring);
   });
+}
+
+/** Báo lỗi khi gửi các mục này sẽ đè điểm người khác vừa lưu mà người gửi chưa thấy. */
+export function rejectUnseenScores(items: Condition[], submission: ScoreSubmission): void {
+  const error = checkUnseenScores(items, submission);
+  if (error) throw new UnseenScoresError(error);
 }
 
 /** Tạo lần gửi gồm các mục này. Nơi gọi đã xét điểm, xác nhận và hạn. */

@@ -13,13 +13,14 @@ const resendDossier = vi.fn();
 const refresh = vi.fn();
 class AccessError extends Error {}
 class DraftError extends Error {}
+class UnseenScoresError extends DraftError {}
 
 // Vitest không nạp được next-auth; ở đây chỉ cần biết người dùng có quyền hay không.
 vi.mock("@/modules/auth", () => ({ AccessError, requireUser }));
 vi.mock("@/prisma/db", () => ({ db: "db" }));
 vi.mock("next/cache", () => ({ refresh }));
 // Phần lưu và gửi có test riêng với CSDL thật ở draft-storage.db.test.ts và submit-dossier.db.test.ts.
-vi.mock("./draft-storage", () => ({ DraftError, saveDeclaration, saveScores }));
+vi.mock("./draft-storage", () => ({ DraftError, saveDeclaration, saveScores, UnseenScoresError }));
 vi.mock("./submit-dossier", () => ({ submitDossier }));
 vi.mock("./feedback/resend-dossier", () => ({ resendDossier }));
 
@@ -93,6 +94,16 @@ describe("lưu nháp và gửi", () => {
     expect(await send({ ...SELF_SCORING, unitId: "khoa-b" })).toEqual({ ok: true, itemCount: 1 });
     expect(task.mock.calls).toEqual([["db", OWNER, SELF_SCORING]]);
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["gửi", submitDossierAction, submitDossier],
+    ["gửi lại", resendDossierAction, resendDossier],
+  ])("%s mà điểm vừa bị người khác đổi thì đánh dấu là câu báo đã nêu điểm đó", async (_case, send, task) => {
+    task.mockRejectedValue(new UnseenScoresError("Điều kiện 1.1: nơi khác vừa lưu 2 điểm."));
+    expect(await send(SELF_SCORING)).toEqual({
+      ok: false, error: "Điều kiện 1.1: nơi khác vừa lưu 2 điểm.", hasUnseenScores: true,
+    });
   });
 
   it("dữ liệu sai dạng thì từ chối", async () => {
