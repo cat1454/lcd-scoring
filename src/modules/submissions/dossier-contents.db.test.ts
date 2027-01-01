@@ -116,7 +116,7 @@ describe.skipIf(!adminUrl)("nội dung bộ tiêu chí", () => {
     );
     expect(contents!.bonus.items).toEqual([{
       code: "DT4", kind: "bonus", number: "4", title: "Giấy khen", maxPoints: 9, requiresDeclaration: true,
-      requiredEvidence: ["certificate"], countsActivityOnce: false, entry: EMPTY_ENTRY,
+      requiredEvidence: ["certificate"], countsActivityOnce: false, status: "not_submitted", entry: EMPTY_ENTRY,
     }]);
   });
 
@@ -155,6 +155,28 @@ describe.skipIf(!adminUrl)("phần kê khai", () => {
       selfScore: 2,
     });
     expect(conditions[PASS_FAIL].entry).toEqual(EMPTY_ENTRY);
+  });
+
+  it("điểm đã nộp lấy ở lần gửi, không lấy ở bản đang sửa", async () => {
+    const contents = await readDossierContents(db, "lcd-cntt");
+    expect(contents!.status).toBe("submitted");
+    expect(conditionsOf(contents)[PARTICIPATION_MODE]).toMatchObject({ status: "submitted", submittedScore: 1 });
+    expect((await readDossierContents(db, "lcd-dien"))!.status).toBe("not_submitted");
+  });
+
+  it("nhãn hồ sơ xét cả mục thưởng đã nộp, bỏ qua điểm Đoàn trường tự nhập", async () => {
+    const bonus = await addBonus();
+    const entry = await db.orm.public.DossierEntry.create({ ...entryInput(year, "cntt", PASS_FAIL), itemId: bonus.id });
+    const { DossierSubmission, EntrySubmission, Feedback } = db.orm.public;
+    const submission = await DossierSubmission.where({ dossierId: year.dossiers.cntt.id }).first();
+    const statusOf = async () => (await readDossierContents(db, "lcd-cntt"))!.status;
+
+    await Feedback.create({ entryId: entry.id, authorId: schoolUnionId, content: "Đã xem" });
+    expect(await statusOf()).toBe("submitted");
+    await EntrySubmission.create({
+      entryId: entry.id, dossierId: year.dossiers.cntt.id, round: 1, dossierSubmissionId: submission!.id, selfScore: points(9),
+    });
+    expect(await statusOf()).toBe("reviewing");
   });
 
   it.each(["lcd-dien", "lcd-xaydung"])("%s không đọc được hồ sơ của lcd-cntt", async (unitId) => {

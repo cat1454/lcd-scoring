@@ -69,14 +69,15 @@ const listDossiers = (unitId: string) => db.orm.public.Dossier.where({ periodId:
 const listSubmissions = () => db.orm.public.EntrySubmission.where({ dossierId: year.dossiers.cntt.id }).all();
 const listActivities = () => db.orm.public.Activity.where({ dossierId: year.dossiers.cntt.id }).all();
 
-/** Gửi mọi bản nháp của lcd-cntt, như #90 sẽ làm. */
-async function submitDrafts(status: "submitted" | "not_submitted") {
+/** Gửi mọi bản nháp của lcd-cntt mà không cần nhập điểm; `isWithdrawn` là gửi rồi rút. */
+async function submitDrafts({ isWithdrawn = false } = {}) {
   const dossierId = year.dossiers.cntt.id;
   const { id } = await db.orm.public.DossierSubmission.create({
     dossierId, round: 1, boardConfirmed: true, submittedById: accountIds[OPENED],
+    ...(isWithdrawn && { withdrawnAt: new Date(), withdrawnById: accountIds[OPENED], withdrawalReason: "Sửa minh chứng" }),
   });
   await db.orm.public.EntrySubmission.where({ dossierId }).updateAll({ dossierSubmissionId: id });
-  await db.orm.public.DossierEntry.where({ dossierId }).updateAll({ status });
+  await db.orm.public.DossierEntry.where({ dossierId }).updateAll({ status: isWithdrawn ? "not_submitted" : "submitted" });
 }
 
 describe.skipIf(!adminUrl)("mở hồ sơ", () => {
@@ -240,25 +241,23 @@ describe.skipIf(!adminUrl)("phần đã gửi", () => {
   });
 
   it("không sửa được minh chứng và điểm", async () => {
-    await submitDrafts("submitted");
+    await submitDrafts();
 
-    const reason = "Điều kiện 1.1 đã nộp hoặc đã được chấm nên không sửa được.";
-    await expect(declare(FIRST, { links: [] })).rejects.toThrow(reason);
-    await expect(score({ [FIRST]: "3" })).rejects.toThrow(reason);
+    await expect(declare(FIRST, { links: [] })).rejects.toThrow("Mục này đã nộp rồi.");
+    await expect(score({ [FIRST]: "3" })).rejects.toThrow(/không khớp với phần đã kê khai/);
     expect(await readEntry(FIRST)).toEqual(before);
   });
 
-  it("điểm không đổi của điều kiện đã nộp không chặn việc lưu điều kiện khác", async () => {
-    await score({ [FIRST]: "3" });
-    await submitDrafts("submitted");
+  it("điều kiện khác vẫn kê khai và nhập điểm được", async () => {
+    await submitDrafts();
     await declare(SECOND);
-    await score({ [FIRST]: "3", [SECOND]: "5" });
+    await score({ [SECOND]: "5" });
 
     expect((await readEntry(SECOND)).selfScore).toBe(5);
   });
 
   it("gắn hoạt động đã gửi vào điều kiện khác thì không đổi nội dung đã gửi", async () => {
-    await submitDrafts("submitted");
+    await submitDrafts();
     await declare(SECOND, { activities: [{ ...activity(), id: before.activities[0].id, postUrl: "https://facebook.com/1" }] });
 
     expect(await readEntry(FIRST)).toEqual(before);
@@ -266,7 +265,7 @@ describe.skipIf(!adminUrl)("phần đã gửi", () => {
   });
 
   it("rút về rồi sửa thì tạo lần nộp mới, giữ nguyên lần đã gửi", async () => {
-    await submitDrafts("not_submitted");
+    await submitDrafts({ isWithdrawn: true });
     await declare(FIRST, { links: [link("moi")], activities: [activity({ id: before.activities[0].id, name: "Tên mới" })] });
 
     const submissions = await listSubmissions();

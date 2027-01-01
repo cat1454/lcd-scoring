@@ -1,12 +1,20 @@
 import type { ScoringParams } from "@/modules/scoring";
 import type { db as appDb } from "@/prisma/db";
 
+import {
+  checkConditionSubmission,
+  type ConditionReview,
+  type DossierStatus,
+  type EntryStatus,
+  getDossierStatus,
+} from "./dossier-status";
 import type { BonusGroup, Condition, ConditionEntry, Criterion, DossierPeriod } from "./types";
 
 type Database = Pick<typeof appDb, "orm">;
 
 /** Bộ tiêu chí của một LCĐ kèm phần đã kê khai và tự chấm. */
 export interface DossierContents {
+  status: DossierStatus;
   criteria: Criterion[];
   bonus: BonusGroup;
   period: DossierPeriod;
@@ -27,9 +35,14 @@ export async function readDossierContents(db: Database, unitId: string): Promise
   if (!criteriaSet) return null;
 
   const { criteria, items, bonusCap } = criteriaSet;
-  const entries = dossier ? await readEntries(db, dossier.id) : new Map<string, ConditionEntry>();
-  const conditions = items.map((item) => ({ sectionId: item.sectionId, condition: toCondition(item, entries.get(item.id)) }));
+  const entries = dossier ? await readEntries(db, dossier.id) : new Map<string, EntryRecord>();
+  const now = new Date();
+  const conditions = items.map((item) => ({
+    sectionId: item.sectionId,
+    condition: toCondition(item, entries.get(item.id), item.submissionDeadline ?? period.submissionDeadline, now),
+  }));
   return {
+    status: dossier ? await readDossierStatus(db, dossier.id, items, entries) : "not_submitted",
     criteria: criteria.map(({ code, title, sections }) => ({
       code, number: Number(getDisplayNumber(code)), title,
       sections: sections.map((section) => ({
@@ -72,9 +85,10 @@ function findLatestCriteriaSet(db: Database, periodId: string) {
 
 type ItemRow = NonNullable<Awaited<ReturnType<typeof findCriteriaSet>>>["items"][number];
 
-function toCondition(item: ItemRow, entry: ConditionEntry = { links: [], activities: [] }): Condition {
+function toCondition(item: ItemRow, record: EntryRecord | undefined, deadline: Date, now: Date): Condition {
   // Đã kiểm tra bằng validateScoringParams khi nhập file; kiểu JSON không giữ được interface.
   const params = item.scoringParams as unknown as ScoringParams;
+  const status = record?.status ?? getInitialStatus(item);
   return {
     code: item.code,
     kind: item.kind === "bonus" ? "bonus" : "condition",
@@ -90,8 +104,38 @@ function toCondition(item: ItemRow, entry: ConditionEntry = { links: [], activit
     resultRequirement: item.resultRequirement ?? undefined,
     evidenceRequirement: item.evidenceRequirement ?? undefined,
     scoringRuleText: item.scoringRuleText ?? undefined,
-    entry,
+    status,
+    closedReason: getClosedReason(status, deadline, now),
+    submittedScore: record?.submittedScore,
+    entry: record?.entry ?? { links: [], activities: [] },
   };
+}
+
+/** Trạng thái của mục chưa có bản ghi nào trong hồ sơ. */
+function getInitialStatus({ requiresDeclaration }: ItemRow): EntryStatus {
+  return requiresDeclaration ? "not_submitted" : "awaiting_score";
+}
+
+function getClosedReason(status: EntryStatus, deadline: Date, now: Date): string | undefined {
+  // Sửa mục bị trả lại làm ở #92, theo hạn bổ sung.
+  if (status === "needs_supplement") return "Đoàn trường đã trả lại mục này để bổ sung.";
+  return checkConditionSubmission({ status, isComplete: true }, deadline, now);
+}
+
+/** Xét mọi điều kiện, cùng các mục thưởng LCĐ đã nộp. */
+async function readDossierStatus(
+  db: Database,
+  dossierId: string,
+  items: readonly ItemRow[],
+  entries: Map<string, EntryRecord>,
+): Promise<DossierStatus> {
+  const submission = await db.orm.public.DossierSubmission.where({ dossierId, withdrawnAt: null }).first();
+  const conditions = items
+    .filter(({ id, kind }) => kind === "condition" || entries.get(id)?.isSubmittedByUnit)
+    .map((item): ConditionReview => entries.get(item.id) ?? {
+      status: getInitialStatus(item), isSubmittedByUnit: false, hasOfficialScore: false, hasFeedback: false,
+    });
+  return getDossierStatus({ isSubmitted: submission !== null, conditions });
 }
 
 function toModes(modes: Record<string, { evidence: string[] }>): Condition["modes"] {
@@ -103,28 +147,54 @@ function getDisplayNumber(code: string): string {
   return code.replace(/^.*(TC|ND|DT)/, "");
 }
 
-/** Bản kê khai hiện tại của từng mục, theo mã mục trong CSDL: lần có `round` lớn nhất, kể cả bản nháp. */
-export async function readEntries(db: Database, dossierId: string): Promise<Map<string, ConditionEntry>> {
+/** Phần của một mục trong hồ sơ. */
+interface EntryRecord extends ConditionReview {
+  /** Lần kê khai có `round` lớn nhất, kể cả bản nháp; không có là Đoàn trường mở mục này trước khi LCĐ kê khai. */
+  entry?: ConditionEntry;
+  submittedScore?: number;
+}
+
+/** Các mục đã có trong hồ sơ, theo mã mục trong CSDL. */
+export async function readEntries(db: Database, dossierId: string): Promise<Map<string, EntryRecord>> {
   const entries = await db.orm.public.DossierEntry.where({ dossierId })
+    .include("feedbacks", (feedbacks) => feedbacks.select("id"))
     .include("submissions", (submissions) =>
       submissions
         .orderBy((row) => row.round.desc())
+        .include("dossierSubmission")
         .include("links", (links) => links.orderBy((row) => row.id.asc()))
         .include("activities", (activities) => activities.orderBy((row) => row.activityId.asc()).include("activity")),
     )
     .all();
   return new Map(
-    entries.flatMap(({ itemId, submissions: [current] }) =>
-      current
-        ? [[itemId, {
-            participationMode: current.participationMode ?? undefined,
-            links: current.links.map(({ evidenceNames, url }) => ({ evidenceNames: [...evidenceNames], url })),
-            activities: current.activities.map(({ activity: { id, name, heldOn, postUrl } }) => ({
-              id, name, heldOn, postUrl: postUrl ?? undefined,
-            })),
-            selfScore: current.selfScore?.toNumber(),
-          }] as const]
-        : [],
-    ),
+    entries.map(({ itemId, status, officialScore, feedbacks, submissions }) => {
+      const sent = submissions.find(({ dossierSubmission }) => dossierSubmission && !dossierSubmission.withdrawnAt);
+      return [itemId, {
+        status,
+        isSubmittedByUnit: sent !== undefined,
+        hasOfficialScore: officialScore !== null,
+        hasFeedback: feedbacks.length > 0,
+        submittedScore: sent?.selfScore?.toNumber(),
+        entry: submissions[0] && toEntry(submissions[0]),
+      }];
+    }),
   );
+}
+
+interface EntrySubmissionRow {
+  participationMode: string | null;
+  selfScore: { toNumber(): number } | null;
+  links: readonly { evidenceNames: readonly string[]; url: string }[];
+  activities: readonly { activity: { id: string; name: string; heldOn: string; postUrl: string | null } }[];
+}
+
+function toEntry({ participationMode, selfScore, links, activities }: EntrySubmissionRow): ConditionEntry {
+  return {
+    participationMode: participationMode ?? undefined,
+    links: links.map(({ evidenceNames, url }) => ({ evidenceNames: [...evidenceNames], url })),
+    activities: activities.map(({ activity: { id, name, heldOn, postUrl } }) => ({
+      id, name, heldOn, postUrl: postUrl ?? undefined,
+    })),
+    selfScore: selfScore?.toNumber(),
+  };
 }

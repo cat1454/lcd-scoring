@@ -63,7 +63,7 @@ export function checkWithdrawal(
   return undefined;
 }
 
-/** Lý do một điều kiện không chuyển sang "Đã nộp" được; undefined là nộp được. Điều kiện bị trả lại theo hạn bổ sung. */
+/** Lý do một điều kiện hoặc mục thưởng không chuyển sang "Đã nộp" được; undefined là nộp được. Điều kiện bị trả lại theo hạn bổ sung. */
 export function checkConditionSubmission(
   condition: SubmittableCondition,
   submissionDeadline: Date,
@@ -74,16 +74,16 @@ export function checkConditionSubmission(
       if (now > submissionDeadline) return "Đã hết hạn nộp hồ sơ.";
       break;
     case "needs_supplement":
-      if (now > condition.supplementDeadline) return "Đã hết hạn bổ sung điều kiện này.";
+      if (now > condition.supplementDeadline) return "Đã hết hạn bổ sung mục này.";
       break;
     case "awaiting_score":
-      return "Điều kiện này do Đoàn trường tự chấm, Liên chi đoàn không cần nộp.";
+      return "Mục này do Đoàn trường tự chấm, Liên chi đoàn không cần nộp.";
     case "submitted":
-      return "Điều kiện này đã nộp rồi.";
+      return "Mục này đã nộp rồi.";
     case "scored":
     case "approved":
     case "locked":
-      return "Đoàn trường đã chấm điều kiện này nên không nộp được nữa.";
+      return "Đoàn trường đã chấm mục này nên không nộp được nữa.";
   }
-  return condition.isComplete ? undefined : "Điều kiện này chưa kê khai đủ.";
+  return condition.isComplete ? undefined : "Mục này chưa kê khai đủ.";
 }

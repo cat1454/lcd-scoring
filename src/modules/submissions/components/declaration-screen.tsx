@@ -50,7 +50,8 @@ export async function DeclarationScreen({ conditionCode }: DeclarationScreenProp
 
   return (
     <DeclarationForm
-      key={condition.code}
+      // Mục vừa bị khóa thì dựng lại form, bỏ phần đang sửa mà chưa lưu.
+      key={`${condition.code} ${condition.closedReason ?? ""}`}
       condition={condition}
       breadcrumb={breadcrumb}
       listHref={listHref}

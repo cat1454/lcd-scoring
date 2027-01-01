@@ -16,6 +16,7 @@ function condition(number: string, overrides: Partial<Condition> = {}): Conditio
     requiresDeclaration: true,
     requiredEvidence: ["fanpage_link"],
     countsActivityOnce: true,
+    status: "not_submitted",
     entry: { links: [], activities: [] },
     ...overrides,
   };

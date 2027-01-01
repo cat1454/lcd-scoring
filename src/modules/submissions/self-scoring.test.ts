@@ -4,10 +4,14 @@ import {
   checkScore,
   checkScoreDraft,
   checkSelfScoring,
+  checkSendable,
+  checkUnseenScores,
   createScoreDraft,
   isScorable,
+  keepOpenedScores,
   parseSelfScoring,
   pickChangedScores,
+  type ScoreDraft,
   sumScores,
   validateScores,
 } from "./self-scoring";
@@ -25,6 +29,7 @@ function makeCondition(number: string, changes: Partial<Condition> = {}, entry: 
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan"],
     countsActivityOnce: true,
+    status: "not_submitted",
     ...changes,
     entry: { links: [PLAN_LINK], activities: [], ...entry },
   };
@@ -36,6 +41,8 @@ const noEvidence = makeCondition("1.3", {}, { links: [] });
 const partial = makeCondition("1.4", { requiredEvidence: ["approved_plan", "summary_report"] });
 const schoolScored = makeCondition("1.5", { requiresDeclaration: false });
 const ALL = [ready, readyToo, noEvidence, partial, schoolScored];
+const submitted = makeCondition("1.8", { status: "submitted", submittedScore: 4, closedReason: "Mục này đã nộp rồi." }, { selfScore: 4 });
+const overdue = makeCondition("1.9", { closedReason: "Đã hết hạn nộp hồ sơ." }, { selfScore: 5 });
 
 describe("isScorable", () => {
   it.each([
@@ -43,6 +50,8 @@ describe("isScorable", () => {
     ["chưa có minh chứng", noEvidence, false],
     ["mới có một phần minh chứng", partial, false],
     ["Đoàn trường tự chấm", schoolScored, false],
+    ["đã nộp", submitted, false],
+    ["đã hết hạn nộp", overdue, false],
   ])("%s", (_case, condition, expected) => {
     expect(isScorable(condition)).toBe(expected);
   });
@@ -114,6 +123,10 @@ describe("sumScores", () => {
     expect(sumScores(ALL, scores)).toBe(7);
   });
 
+  it("mục đã nộp tính theo điểm đã gửi, mục hết hạn mà chưa nộp tính 0", () => {
+    expect(sumScores([ready, submitted, overdue], { "TC1.ND1.1": "1", "TC1.ND1.8": "0", "TC1.ND1.9": "5" })).toBe(5);
+  });
+
   it("ô trống và điểm vượt trần không được cộng", () => {
     expect(sumScores(ALL, { "TC1.ND1.1": "6", "TC1.ND1.2": "" })).toBe(0);
   });
@@ -150,13 +163,87 @@ describe("checkSelfScoring", () => {
     expect(checkSelfScoring([bonus], input)).toBe("Mục thưởng 2: Vượt điểm tối đa là 21.");
   });
 
+  it("bỏ qua điểm của mục vừa mất minh chứng hoặc đã nộp, không chặn cả lần gửi", () => {
+    const input = { scores: { ...scores, "TC1.ND1.3": "9", "TC1.ND1.8": "9" }, boardConfirmed: true };
+    expect(checkSelfScoring([...ALL, submitted], input)).toBeUndefined();
+  });
+
   it.each([
-    ["thiếu minh chứng", "TC1.ND1.3"],
     ["Đoàn trường tự chấm", "TC1.ND1.5"],
     ["không có thật", "TC9.ND9.9"],
   ])("từ chối điểm gửi cho điều kiện %s", (_case, code) => {
     const input = { scores: { ...scores, [code]: "1" }, boardConfirmed: true };
     expect(checkSelfScoring(ALL, input)).toMatch(/không khớp/);
+  });
+});
+
+describe("keepOpenedScores", () => {
+  const withScore = (selfScore: number) => [makeCondition("1.7", {}, { selfScore })];
+
+  it("ô vừa sửa thì nhớ điểm đang lưu lúc đó, màn tải lại cũng không đổi theo điểm người khác lưu", () => {
+    const edits = { "TC1.ND1.7": "3" };
+    const opened = keepOpenedScores(withScore(1), edits, {});
+    expect(opened).toEqual({ "TC1.ND1.7": "1" });
+    expect(keepOpenedScores(withScore(2), edits, opened)).toBe(opened);
+  });
+
+  it("bị từ chối rồi thì nhớ lại từ điểm vừa tải", () => {
+    expect(keepOpenedScores(withScore(2), { "TC1.ND1.7": "3" }, {})).toEqual({ "TC1.ND1.7": "2" });
+  });
+
+  it("ô chưa có điểm hoặc đang khóa thì nhớ là trống", () => {
+    expect(keepOpenedScores([ready, submitted], { [ready.code]: "3", [submitted.code]: "1" }, {})).toEqual({
+      [ready.code]: "", [submitted.code]: "",
+    });
+  });
+});
+
+describe("checkUnseenScores", () => {
+  const saved = makeCondition("1.7", {}, { selfScore: 4 });
+  const check = (scores: ScoreDraft, openedScores: ScoreDraft) => checkUnseenScores([ready, saved], { scores, openedScores });
+
+  it("từ chối khi lần gửi đè lên điểm người khác vừa lưu, vừa xóa hoặc vừa nhập cho mục mới", () => {
+    expect(check({ "TC1.ND1.7": "2" }, { "TC1.ND1.7": "2" })).toMatch(/^Điều kiện 1.7: nơi khác vừa lưu 4 điểm\.\n/);
+    expect(check({ "TC1.ND1.1": "3", "TC1.ND1.7": "4" }, { "TC1.ND1.1": "3", "TC1.ND1.7": "4" })).toMatch(
+      /^Điều kiện 1.1: nơi khác vừa xóa điểm\.\n/,
+    );
+    expect(check({}, {})).toMatch(/^Điều kiện 1.7: nơi khác vừa lưu 4 điểm/);
+  });
+
+  it("nhiều mục cùng bị trùng thì nêu đủ từng mục kèm điểm đang lưu, vì lần gửi sau không báo lại", () => {
+    const zero = makeCondition("1.8", {}, { selfScore: 0 });
+    const scores = { "TC1.ND1.1": "3", "TC1.ND1.7": "2", "TC1.ND1.8": "1" };
+    expect(checkUnseenScores([ready, saved, zero], { scores, openedScores: { "TC1.ND1.1": "5" } })?.split("\n")).toEqual([
+      "Điều kiện 1.1: nơi khác vừa xóa điểm.",
+      "Điều kiện 1.7: nơi khác vừa lưu 4 điểm.",
+      "Điều kiện 1.8: nơi khác vừa lưu 0 điểm.",
+      "Xem lại ô điểm trên màn. Bấm gửi lần nữa là nộp điểm đang hiện ở đó.",
+    ]);
+  });
+
+  it("cho gửi điểm vừa sửa trên màn, và khi điểm mới lưu trùng với điểm đang gửi", () => {
+    expect(check({ "TC1.ND1.1": "5", "TC1.ND1.7": "2" }, { "TC1.ND1.1": "", "TC1.ND1.7": "4" })).toBeUndefined();
+    expect(check({ "TC1.ND1.7": " 4 " }, { "TC1.ND1.7": "" })).toBeUndefined();
+  });
+
+  it("bỏ qua mục không nằm trong lần gửi", () => {
+    expect(checkUnseenScores([submitted, overdue], { scores: {}, openedScores: {} })).toBeUndefined();
+  });
+});
+
+describe("checkSendable", () => {
+  it("lần đầu gửi được kể cả khi chưa điều kiện nào đủ minh chứng", () => {
+    expect(checkSendable([noEvidence, partial], false)).toBeUndefined();
+  });
+
+  it("đã gửi rồi thì phải có mục mới kê khai đủ", () => {
+    expect(checkSendable([submitted, noEvidence], true)).toMatch(/không có mục nào mới/);
+    expect(checkSendable([submitted, ready], true)).toBeUndefined();
+  });
+
+  it("mọi mục chưa nộp đều hết hạn thì báo hết hạn; còn một mục còn hạn thì gửi được", () => {
+    expect(checkSendable([submitted, overdue, schoolScored], true)).toBe("Đã hết hạn nộp hồ sơ.");
+    expect(checkSendable([overdue, ready], false)).toBeUndefined();
   });
 });
 
@@ -174,16 +261,17 @@ describe("checkScoreDraft", () => {
 
 describe("parseSelfScoring", () => {
   it("đọc đúng dạng và bỏ trường lạ", () => {
-    const input = { scores: { a: "1" }, boardConfirmed: true };
+    const input = { scores: { a: "1" }, openedScores: { a: "" }, boardConfirmed: true };
     expect(parseSelfScoring({ ...input, unitId: "khoa-b" })).toEqual(input);
   });
 
   it.each([
     ["rỗng", null],
-    ["thiếu điểm", { boardConfirmed: true }],
-    ["điểm là mảng", { scores: ["1"], boardConfirmed: true }],
-    ["điểm không phải chữ", { scores: { a: 1 }, boardConfirmed: true }],
-    ["xác nhận không phải đúng hoặc sai", { scores: {}, boardConfirmed: "true" }],
+    ["thiếu điểm", { openedScores: {}, boardConfirmed: true }],
+    ["thiếu điểm lúc mở màn", { scores: {}, boardConfirmed: true }],
+    ["điểm là mảng", { scores: ["1"], openedScores: {}, boardConfirmed: true }],
+    ["điểm không phải chữ", { scores: { a: 1 }, openedScores: {}, boardConfirmed: true }],
+    ["xác nhận không phải đúng hoặc sai", { scores: {}, openedScores: {}, boardConfirmed: "true" }],
   ])("từ chối dữ liệu %s", (_case, input) => {
     expect(parseSelfScoring(input)).toBeNull();
   });

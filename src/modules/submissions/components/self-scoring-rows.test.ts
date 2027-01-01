@@ -20,6 +20,7 @@ function bonus(links: EvidenceLink[], overrides: Partial<Condition> = {}): Condi
     requiresDeclaration: true,
     requiredEvidence: ["approved_plan", "summary_report"],
     countsActivityOnce: true,
+    status: "not_submitted",
     entry: { links, activities: [] },
     ...overrides,
   };
@@ -40,19 +41,34 @@ describe("dòng nhập điểm", () => {
     expect(render(bonus([]))).toContain("Có thành tích thì kê khai để tính điểm.");
   });
 
+  it("mục đã nộp thì khóa ô điểm, hiện điểm đã gửi và vẫn mở xem được", () => {
+    const html = render(bonus([PLAN, REPORT], { status: "submitted", submittedScore: 7, closedReason: "Mục này đã nộp rồi." }));
+    expect(html).toContain("Đã nộp");
+    expect(html).toMatch(/>7<\/span> \/ 21/);
+    expect(html).toContain("Xem");
+    expect(html).not.toContain("<input");
+  });
+
+  it("mục hết hạn mà chưa nộp thì báo lý do, tính 0 điểm", () => {
+    const html = render(bonus([PLAN, REPORT], { closedReason: "Đã hết hạn nộp hồ sơ." }));
+    expect(html).toContain("Đã hết hạn nộp hồ sơ.");
+    expect(html).toMatch(/>0<\/span> \/ 21/);
+    expect(html).not.toContain("<input");
+  });
+
   it("mục Đoàn trường tự nhập thì không có đường dẫn kê khai", () => {
     expect(render(bonus([], { requiresDeclaration: false, requiredEvidence: [] }))).not.toContain("/lcd/ke-khai");
   });
 });
 
 describe("khung tổng", () => {
-  const render = (items: Condition[]) => {
+  const render = (items: Condition[], isSubmitted = false) => {
     const groups: ScoreGroup[] = [{ code: "DT", heading: "Điểm thưởng", items, cap: 168 }];
     const noop = () => {};
     return renderToStaticMarkup(
       createElement(ScoreSummary, {
-        groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
-        isPending: false, result: undefined, onConfirmChange: noop, onSave: noop, onSubmit: noop,
+        status: isSubmitted ? "submitted" : "not_submitted", groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
+        isPending: false, onConfirmChange: noop, onSave: noop, onSubmit: noop,
       }),
     );
   };
@@ -60,6 +76,15 @@ describe("khung tổng", () => {
   it("nhắc số mục thưởng khai dở, bỏ qua mục chưa khai", () => {
     expect(render([bonus([PLAN]), bonus([], { code: "DT5" })])).toContain("1 mục thưởng kê khai chưa đủ minh chứng");
     expect(render([bonus([PLAN, REPORT]), bonus([], { code: "DT5" })])).not.toContain("kê khai chưa đủ minh chứng");
+  });
+
+  it("hiện nhãn hồ sơ; không còn gì để gửi thì thay nút bằng lý do", () => {
+    const sent = bonus([PLAN, REPORT], { status: "submitted", submittedScore: 7, closedReason: "Mục này đã nộp rồi." });
+    expect(render([sent], true)).toContain("Đã gửi");
+    expect(render([sent], true)).toMatch(/không có mục nào mới/);
+    expect(render([sent], true)).not.toContain("Gửi lên Đoàn trường");
+    expect(render([sent, bonus([PLAN, REPORT], { code: "DT5" })], true)).toContain("Gửi lên Đoàn trường");
+    expect(render([bonus([])])).toContain("Chưa gửi");
   });
 
   it("có dòng điểm thưởng Đoàn trường chấm, chỉ khi có mục đó", () => {

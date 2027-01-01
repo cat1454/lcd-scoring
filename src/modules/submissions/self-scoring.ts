@@ -12,14 +12,24 @@ export interface SelfScoring {
   boardConfirmed: boolean;
 }
 
+/** Dữ liệu màn Tự chấm gửi lên khi gửi hồ sơ. */
+export interface ScoreSubmission extends SelfScoring {
+  /** Điểm đang lưu mà người gửi đã thấy, để biết có ai lưu điểm khác từ đó tới nay. */
+  openedScores: ScoreDraft;
+}
+
 /** Lỗi ô điểm theo mã điều kiện. */
 export type ScoreErrors = Record<string, string>;
 
 export const BOARD_CONFIRMATION_ERROR = "Cần xác nhận Ban Chấp hành đã họp xét trước khi gửi.";
 
-/** Chỉ điều kiện đủ minh chứng bắt buộc mới nhập điểm; điều kiện còn thiếu giữ 0 điểm. */
+const NOTHING_NEW =
+  "Hồ sơ đã gửi, không có mục nào mới để gửi. Kê khai đủ thêm mục nào thì gửi tiếp được mục đó trước hạn nộp.";
+const SCORE_MISMATCH = "Điểm gửi lên không khớp với phần đã kê khai. Tải lại trang rồi thử lại.";
+
+/** Mục nhập điểm và nộp được: đủ minh chứng bắt buộc, chưa nộp và còn hạn. Mục còn thiếu giữ 0 điểm. */
 export function isScorable(condition: Condition): boolean {
-  return getDeclarationState(condition).status === "complete";
+  return !condition.closedReason && getDeclarationState(condition).status === "complete";
 }
 
 /** Lý do không nhận điểm; undefined là hợp lệ. Muốn 0 điểm thì phải nhập 0. */
@@ -48,6 +58,17 @@ export function pickChangedScores(conditions: Condition[], edits: ScoreDraft): S
   );
 }
 
+/**
+ * Điểm đang lưu lúc bắt đầu sửa của từng ô trong `edits`. Ô đã nhớ thì giữ nguyên dù màn tải lại: ô đang sửa không
+ * hiện điểm người khác vừa lưu, nên lấy điểm mới làm điểm đã thấy thì lần gửi sẽ đè lên mà không báo.
+ */
+export function keepOpenedScores(conditions: Condition[], edits: ScoreDraft, opened: ScoreDraft): ScoreDraft {
+  const added = Object.keys(edits).filter((code) => !(code in opened));
+  if (added.length === 0) return opened;
+  const saved = createScoreDraft(conditions);
+  return { ...opened, ...Object.fromEntries(added.map((code) => [code, saved[code] ?? ""])) };
+}
+
 export function validateScores(conditions: Condition[], scores: ScoreDraft): ScoreErrors {
   const errors = conditions.filter(isScorable).flatMap(({ code, maxPoints }) => {
     const error = checkScore(scores[code] ?? "", maxPoints);
@@ -56,12 +77,13 @@ export function validateScores(conditions: Condition[], scores: ScoreDraft): Sco
   return Object.fromEntries(errors);
 }
 
-/** Tổng do hệ thống cộng; ô trống, ô sai và điều kiện đang khóa tính 0. */
+/** Tổng do hệ thống cộng: mục đã nộp lấy điểm đã gửi; ô trống, ô sai và mục đang khóa tính 0. */
 export function sumScores(conditions: Condition[], scores: ScoreDraft): number {
   const errors = validateScores(conditions, scores);
-  return conditions
-    .filter((condition) => isScorable(condition) && !(condition.code in errors))
-    .reduce((total, { code }) => total + Number(scores[code]), 0);
+  return conditions.reduce((total, condition) => {
+    if (!isScorable(condition)) return total + (condition.submittedScore ?? 0);
+    return condition.code in errors ? total : total + Number(scores[condition.code]);
+  }, 0);
 }
 
 /** Lỗi của các ô đã nhập, bỏ qua ô trống. */
@@ -73,15 +95,51 @@ export function validateFilledScores(conditions: Condition[], scores: ScoreDraft
 export function checkScoreDraft(conditions: Condition[], scores: ScoreDraft): string | undefined {
   const scorableCodes = conditions.filter(isScorable).map(({ code }) => code);
   if (Object.keys(scores).some((code) => !scorableCodes.includes(code))) {
-    return "Điểm gửi lên không khớp với phần đã kê khai. Tải lại trang rồi thử lại.";
+    return SCORE_MISMATCH;
   }
   return describeFirstError(conditions, validateFilledScores(conditions, scores));
 }
 
-/** Lý do chưa gửi được; undefined là gửi được. Còn thiếu minh chứng không phải là lỗi. */
+/**
+ * Lý do không có gì để gửi; undefined là gửi được. Lần đầu gửi được cả khi chưa mục nào đủ minh chứng,
+ * các lần sau phải có mục mới.
+ */
+export function checkSendable(conditions: Condition[], isSubmitted: boolean): string | undefined {
+  if (conditions.some(isScorable)) return undefined;
+  const unsent = conditions.filter(({ requiresDeclaration, status }) => requiresDeclaration && status === "not_submitted");
+  if (unsent.length > 0 && unsent.every(({ closedReason }) => closedReason)) return unsent[0].closedReason;
+  return isSubmitted ? NOTHING_NEW : undefined;
+}
+
+/**
+ * Lý do lần gửi sẽ đè lên điểm mà người gửi chưa thấy; undefined là không đè. Cả Ban Chấp hành dùng chung
+ * một tài khoản, nên có thể có người lưu điểm khác sau lúc màn này mở. Nêu đủ mọi mục kèm điểm đang lưu, mỗi mục
+ * một dòng, vì lần gửi sau coi như người gửi đã biết các điểm đó.
+ */
+export function checkUnseenScores(
+  conditions: Condition[],
+  { scores, openedScores }: Pick<ScoreSubmission, "scores" | "openedScores">,
+): string | undefined {
+  const saved = createScoreDraft(conditions);
+  const unseen = conditions.filter(
+    ({ code }) => code in saved && saved[code] !== (openedScores[code] ?? "") && saved[code] !== scores[code]?.trim(),
+  );
+  if (unseen.length === 0) return undefined;
+  const lines = unseen.map((condition) => {
+    const score = saved[condition.code];
+    return `${getItemHeading(condition)}: nơi khác vừa ${score ? `lưu ${score} điểm` : "xóa điểm"}.`;
+  });
+  return [...lines, "Xem lại ô điểm trên màn. Bấm gửi lần nữa là nộp điểm đang hiện ở đó."].join("\n");
+}
+
+/**
+ * Lý do điểm hoặc xác nhận chưa đạt để gửi; undefined là đạt. Còn thiếu minh chứng không phải là lỗi:
+ * điểm của mục vừa mất minh chứng hoặc đã nộp bị bỏ qua, mục đó không nằm trong lần gửi.
+ */
 export function checkSelfScoring(conditions: Condition[], { scores, boardConfirmed }: SelfScoring): string | undefined {
+  const declarableCodes = conditions.filter((condition) => condition.requiresDeclaration).map(({ code }) => code);
+  if (Object.keys(scores).some((code) => !declarableCodes.includes(code))) return SCORE_MISMATCH;
   return (
-    checkScoreDraft(conditions, scores) ??
     describeFirstError(conditions, validateScores(conditions, scores)) ??
     (boardConfirmed ? undefined : BOARD_CONFIRMATION_ERROR)
   );
@@ -93,10 +151,11 @@ function describeFirstError(conditions: Condition[], errors: ScoreErrors): strin
 }
 
 /** Đọc dữ liệu trình duyệt gửi lên; null là sai dạng, tức không đến từ màn này. */
-export function parseSelfScoring(value: unknown): SelfScoring | null {
+export function parseSelfScoring(value: unknown): ScoreSubmission | null {
   if (!isRecord(value) || typeof value.boardConfirmed !== "boolean") return null;
   const scores = parseScores(value.scores);
-  return scores && { scores, boardConfirmed: value.boardConfirmed };
+  const openedScores = parseScores(value.openedScores);
+  return scores && openedScores && { scores, openedScores, boardConfirmed: value.boardConfirmed };
 }
 
 /** Như trên, cho riêng phần điểm. */

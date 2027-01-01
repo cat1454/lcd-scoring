@@ -3,6 +3,8 @@
  * Tên theo src/prisma/contract.prisma; chỉ giữ các trường các màn này cần.
  */
 
+import type { EntryStatus } from "./dossier-status";
+
 /** Mã loại minh chứng, lấy từ cấu hình bộ tiêu chí nên không cố định trong code. */
 export type EvidenceCode = string;
 
@@ -59,6 +61,11 @@ export interface Condition {
   resultRequirement?: string;
   evidenceRequirement?: string;
   scoringRuleText?: string;
+  status: EntryStatus;
+  /** Lý do không kê khai, nhập điểm và nộp được nữa; không có là còn làm được. */
+  closedReason?: string;
+  /** Điểm tự chấm trong lần gửi gần nhất chưa rút; không có là chưa nộp. */
+  submittedScore?: number;
   entry: ConditionEntry;
 }
 

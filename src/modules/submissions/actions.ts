@@ -5,15 +5,16 @@ import { refresh } from "next/cache";
 import { AccessError, requireUser } from "@/modules/auth";
 import { db } from "@/prisma/db";
 
-import { listItems } from "./completeness";
 import { parseDeclaration } from "./declaration";
-import { CRITERIA_NOT_READY, DraftError, type DraftOwner, saveDeclaration, saveScores } from "./draft-storage";
-import { getDossierContents } from "./queries";
-import { checkSelfScoring, parseScores, parseSelfScoring } from "./self-scoring";
+import { DraftError, type DraftOwner, saveDeclaration, saveScores } from "./draft-storage";
+import { parseScores, parseSelfScoring } from "./self-scoring";
+import { submitDossier } from "./submit-dossier";
 import type { ConditionEntry } from "./types";
 
 export type ActionError = { ok: false; error: string };
-export type CheckResult = { ok: true } | ActionError;
+export type SaveScoresResult = { ok: true } | ActionError;
+/** `itemCount` là số điều kiện và mục thưởng đã nộp trong lần gửi. */
+export type SubmitResult = { ok: true; itemCount: number } | ActionError;
 export type SaveDeclarationResult = { ok: true; entry: ConditionEntry } | ActionError;
 
 const MALFORMED_INPUT = "Dữ liệu gửi lên không đúng dạng. Tải lại trang rồi thử lại.";
@@ -30,7 +31,7 @@ export async function saveDeclarationAction(conditionCode: string, input: unknow
 }
 
 /** Lưu nháp điểm tự chấm, cho phép còn ô trống. */
-export async function saveScoresAction(input: unknown): Promise<CheckResult> {
+export async function saveScoresAction(input: unknown): Promise<SaveScoresResult> {
   return runAsLcd("lưu điểm tự chấm", async (owner) => {
     const scores = parseScores(input);
     if (!scores) return { ok: false, error: MALFORMED_INPUT };
@@ -40,18 +41,18 @@ export async function saveScoresAction(input: unknown): Promise<CheckResult> {
   });
 }
 
-/**
- * Kiểm tra điểm tự chấm và xác nhận của Ban Chấp hành ở máy chủ, chưa gửi hồ sơ.
- * Phần gửi làm ở #90, sau bước kiểm tra này: xét thêm hạn nộp, ghi nhật ký,
- * và điều kiện thiếu minh chứng giữ "Chưa nộp" với 0 điểm.
- */
-export async function checkSelfScoringAction(input: unknown): Promise<CheckResult> {
-  return runAsLcd("kiểm tra điểm tự chấm", async ({ unitId }) => {
-    const contents = await getDossierContents(unitId);
-    if (!contents) return { ok: false, error: CRITERIA_NOT_READY };
+/** Gửi hồ sơ kèm điểm đang nhập; máy chủ xét lại điểm, xác nhận của Ban Chấp hành và hạn nộp. */
+export async function submitDossierAction(input: unknown): Promise<SubmitResult> {
+  return runAsLcd("gửi hồ sơ", async (owner) => {
     const selfScoring = parseSelfScoring(input);
-    const error = selfScoring ? checkSelfScoring(listItems(contents), selfScoring) : MALFORMED_INPUT;
-    return error ? { ok: false, error } : { ok: true };
+    if (!selfScoring) return { ok: false, error: MALFORMED_INPUT };
+    try {
+      const { itemCount } = await submitDossier(db, owner, selfScoring);
+      return { ok: true, itemCount };
+    } finally {
+      // Bị từ chối cũng tải lại, vì lý do thường là hồ sơ đã đổi so với màn đang mở.
+      refresh();
+    }
   });
 }
 

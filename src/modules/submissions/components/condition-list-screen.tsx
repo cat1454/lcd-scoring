@@ -15,15 +15,15 @@ interface ConditionListScreenProps {
 export async function ConditionListScreen({ criterionCode }: ConditionListScreenProps) {
   const user = await requirePageUser("lcd");
   const [contents, code] = await Promise.all([getDossierContents(user.unitId), criterionCode]);
-  const criteria = contents?.criteria ?? [];
-  const selected = findCriterion(criteria, code);
+  const selected = contents && findCriterion(contents.criteria, code);
   if (!selected) return <CriteriaNotReady />;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <ProgressPanel
-        progress={countProgress(criteria.flatMap(listConditions))}
-        criteria={criteria}
+        status={contents.status}
+        progress={countProgress(contents.criteria.flatMap(listConditions))}
+        criteria={contents.criteria}
         selectedCode={selected.code}
       />
       <ConditionList criterion={selected} />

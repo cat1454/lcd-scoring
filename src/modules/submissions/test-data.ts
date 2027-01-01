@@ -11,6 +11,7 @@ export function createCondition(overrides: Partial<Condition> = {}): Condition {
     requiresDeclaration: true,
     requiredEvidence: ["completion_summary"],
     countsActivityOnce: true,
+    status: "not_submitted",
     entry: { links: [], activities: [] },
     ...overrides,
   };
