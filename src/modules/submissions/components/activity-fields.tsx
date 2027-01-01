@@ -60,7 +60,8 @@ export function ActivityFields({ activities, usages, onChange, ...props }: Activ
       <ol className="mt-3 space-y-4">
         {activities.map((activity, index) => (
           <ActivityRow
-            key={activity.id}
+            // Không dùng mã: dòng đang gõ dở đổi sang mã thật khi lưu xong, dựng lại dòng thì mất con trỏ.
+            key={index}
             {...rowProps}
             index={index}
             activity={activity}

@@ -2,7 +2,7 @@ import type { db as appDb } from "@/prisma/db";
 
 import { DraftError, type DraftOwner, runOnDossier } from "../draft-storage";
 import { checkSentScores, type ScoreSubmission } from "../self-scoring";
-import { rejectUnseenScores, sendItems, type SubmittedDossier } from "../submit-dossier";
+import { rejectUnseenChanges, sendItems, type SubmittedDossier } from "../submit-dossier";
 import { checkResend, getReturnState, isSupplemented, summarizeSupplements } from "./supplement";
 
 /**
@@ -19,7 +19,7 @@ export function resendDossier(
     const ready = returned.filter(isSupplemented);
     const blockedReason = checkResend(summarizeSupplements(returned.map(getReturnState)));
     if (blockedReason) throw new DraftError(blockedReason);
-    rejectUnseenScores(ready, selfScoring);
+    rejectUnseenChanges(returned, selfScoring, isSupplemented);
     const error = checkSentScores(ready, selfScoring);
     if (error) throw new DraftError(error);
     return sendItems(context, ready, selfScoring);

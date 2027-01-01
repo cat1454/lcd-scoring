@@ -7,8 +7,9 @@ import { createAccounts, createTestDatabase, createYear, type Database, type Yea
 
 import { listItems } from "../completeness";
 import type { ActivityDraft } from "../declaration";
+import { getDeclarationVersion, getDeclarationVersions } from "../declaration-version";
 import { readDossierContents } from "../dossier-contents";
-import { saveDeclaration } from "../draft-storage";
+import { type DraftOwner, saveDeclaration } from "../draft-storage";
 import { submitDossier } from "../submit-dossier";
 import type { Condition } from "../types";
 import { resendDossier } from "./resend-dossier";
@@ -26,7 +27,8 @@ const PAST = new Date("2020-01-01T00:00:00Z");
 let db: Database;
 let dropDatabase: (() => Promise<void>) | undefined;
 let schoolUnionId: string;
-let owner: { unitId: string; accountId: string };
+let accountId: string;
+let owner: DraftOwner;
 /** Mỗi test một năm học riêng, năm sau lớn hơn năm trước nên luôn là năm mới nhất. */
 let startYear = 2100;
 let year: Year;
@@ -35,7 +37,7 @@ beforeAll(async () => {
   if (!adminUrl) return;
   ({ db, drop: dropDatabase } = await createTestDatabase(adminUrl));
   schoolUnionId = await createAccounts(db);
-  owner = { unitId: UNIT, accountId: (await db.orm.public.Account.where({ username: UNIT }).first())!.id };
+  accountId = (await db.orm.public.Account.where({ username: UNIT }).first())!.id;
 }, SETUP_TIMEOUT_MS);
 
 afterAll(() => dropDatabase?.(), SETUP_TIMEOUT_MS);
@@ -45,25 +47,34 @@ beforeEach(async () => {
   if (!adminUrl) return;
   startYear += 1;
   year = await createYear(db, startYear);
+  owner = { unitId: UNIT, accountId, schoolYear: year.period.schoolYear };
   await db.orm.public.CriteriaSet.where({ id: year.criteriaSet.id }).updateFirst({
     finalizedAt: new Date(), finalizedById: schoolUnionId,
   });
   await declare(FIRST, "lan-dau");
   await declare(SECOND, "lan-dau");
   const scores = { [FIRST]: "3", [SECOND]: "5" };
-  await submitDossier(db, owner, { scores, openedScores: {}, boardConfirmed: true });
+  await submitDossier(db, owner, { scores, openedScores: {}, openedDeclarations: await readVersions(), boardConfirmed: true });
 });
 
-const declare = (code: string, name: string, activities: ActivityDraft[] = []) =>
+const declare = async (code: string, name: string, activities: ActivityDraft[] = []) =>
   saveDeclaration(db, owner, code, {
     links: [{ url: `https://drive.google.com/${name}`, evidenceNames: ["Báo cáo tổng kết"] }], activities,
+    openedVersion: getDeclarationVersion((await readItem(code)).entry),
   });
 /** Mặc định như vừa mở màn rồi gửi ngay. */
-const resend = (scores: Record<string, string>, { boardConfirmed = true, openedScores = {} } = {}) =>
-  resendDossier(db, owner, { scores, openedScores: { [FIRST]: "3", [SECOND]: "5", ...openedScores }, boardConfirmed });
+const resend = async (
+  scores: Record<string, string>,
+  { boardConfirmed = true, openedScores = {}, openedDeclarations = {} } = {},
+) =>
+  resendDossier(db, owner, {
+    scores, openedScores: { [FIRST]: "3", [SECOND]: "5", ...openedScores },
+    openedDeclarations: { ...(await readVersions()), ...openedDeclarations }, boardConfirmed,
+  });
 
 const read = async () => (await readDossierContents(db, UNIT))!;
 const readItem = async (code: string): Promise<Condition> => listItems(await read()).find((item) => item.code === code)!;
+const readVersions = async () => getDeclarationVersions(listItems(await read()));
 const countSendings = async () => (await read()).sendings.length;
 
 async function findEntry(code: string) {
@@ -155,7 +166,7 @@ describe.skipIf(!adminUrl)("gửi lại hồ sơ", () => {
 
   it("gửi từ màn Tự chấm không kéo theo mục đang bổ sung", async () => {
     await declare(THIRD, "muc-moi");
-    const input = { scores: { [THIRD]: "1" }, openedScores: {}, boardConfirmed: true };
+    const input = { scores: { [THIRD]: "1" }, openedScores: {}, openedDeclarations: await readVersions(), boardConfirmed: true };
     expect(await submitDossier(db, owner, input)).toMatchObject({ itemCount: 1 });
     expect((await readItem(FIRST)).status).toBe("needs_supplement");
   });
@@ -181,6 +192,7 @@ describe.skipIf(!adminUrl)("từ chối gửi lại thì không lưu gì", () =>
     ["điểm vượt trần", { [FIRST]: "4" }, {}, "Điều kiện 1.1: Vượt điểm tối đa là 3."],
     ["điểm lẻ", { [FIRST]: "1.5" }, {}, /Điểm phải là số nguyên/],
     ["điểm đang lưu khác lúc mở màn", { [FIRST]: "1" }, { openedScores: { [FIRST]: "2" } }, /^Điều kiện 1.1: nơi khác vừa lưu 3 điểm/],
+    ["link khác lúc mở màn", { [FIRST]: "1" }, { openedDeclarations: { [FIRST]: "ban-cu" } }, /^Điều kiện 1.1: nơi khác vừa sửa phần kê khai/],
   ])("%s", async (_case, scores, options, reason) => {
     await declare(FIRST, "da-sua");
     await expect(resend(scores, options)).rejects.toThrow(reason);

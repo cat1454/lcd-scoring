@@ -18,7 +18,9 @@ const supplemented = createFeedback({ ...DRAFTED, code: "TC1.ND2.2", number: "2.
 const overdue = createFeedback({ ...OVERDUE, code: "TC1.ND2.3" });
 
 async function render(...items: FeedbackItem[]) {
-  getFeedback.mockResolvedValue({ items, sendings: [{ round: 1, submittedAt: new Date("2026-12-18T02:00:00Z") }] });
+  getFeedback.mockResolvedValue({
+    items, sendings: [{ round: 1, submittedAt: new Date("2026-12-18T02:00:00Z") }], schoolYear: "2026-2027",
+  });
   return renderToStaticMarkup(await FeedbackScreen());
 }
 

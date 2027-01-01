@@ -1,4 +1,5 @@
 import { getDeclarationState } from "./completeness";
+import { getDeclarationVersion } from "./declaration-version";
 import { isRecord, isText } from "./declaration";
 import { getItemHeading } from "./item-label";
 import type { Condition } from "./types";
@@ -16,6 +17,8 @@ export interface SelfScoring {
 export interface ScoreSubmission extends SelfScoring {
   /** Điểm đang lưu mà người gửi đã thấy, để biết có ai lưu điểm khác từ đó tới nay. */
   openedScores: ScoreDraft;
+  /** Như trên cho phần kê khai: `getDeclarationVersion` theo mã mục. */
+  openedDeclarations: Record<string, string>;
 }
 
 /** Lỗi ô điểm theo mã điều kiện. */
@@ -134,24 +137,37 @@ export function checkSendable(
 }
 
 /**
- * Lý do lần gửi các mục này sẽ đè lên điểm mà người gửi chưa thấy; undefined là không đè. Cả Ban Chấp hành dùng chung
- * một tài khoản, nên có thể có người lưu điểm khác sau lúc màn này mở. Nêu đủ mọi mục kèm điểm đang lưu, mỗi mục
- * một dòng, vì lần gửi sau coi như người gửi đã biết các điểm đó.
+ * Lý do lần gửi này sẽ đè lên điểm, hoặc nộp phần kê khai, mà người gửi chưa thấy; undefined là không có. Cả Ban Chấp
+ * hành dùng chung một tài khoản, nên có thể có người sửa sau lúc màn này mở. Nêu đủ mọi chỗ đổi, mỗi chỗ một dòng,
+ * vì lần gửi sau coi như người gửi đã biết. `isReady` chọn các mục nằm trong lần gửi.
  */
-export function checkUnseenScores(
+export function checkUnseenChanges(
   items: Condition[],
+  submission: Omit<ScoreSubmission, "boardConfirmed">,
+  isReady: (condition: Condition) => boolean,
+): string | undefined {
+  const ready = items.filter(isReady);
+  // Mục người gửi định nộp mà vừa mất minh chứng thì bị bỏ lại, nên cũng phải báo.
+  const expected = items.filter((item) => isReady(item) || (item.code in submission.scores && !item.closedReason));
+  const scoreLines = ready.flatMap((item) => describeUnseenScore(item, submission) ?? []);
+  const declarationLines = expected
+    .filter(({ code, entry }) => getDeclarationVersion(entry) !== submission.openedDeclarations[code])
+    .map((item) => `${getItemHeading(item)}: nơi khác vừa sửa phần kê khai.`);
+  if (scoreLines.length + declarationLines.length === 0) return undefined;
+  const advice =
+    declarationLines.length > 0
+      ? "Xem lại phần kê khai đó và ô điểm trên màn. Bấm gửi lần nữa là nộp nội dung đang lưu kèm điểm đang hiện ở đó."
+      : "Xem lại ô điểm trên màn. Bấm gửi lần nữa là nộp điểm đang hiện ở đó.";
+  return [...scoreLines, ...declarationLines, advice].join("\n");
+}
+
+function describeUnseenScore(
+  item: Condition,
   { scores, openedScores }: Pick<ScoreSubmission, "scores" | "openedScores">,
 ): string | undefined {
-  const saved = mergeScores(items);
-  const unseen = items.filter(
-    ({ code }) => saved[code] !== (openedScores[code] ?? "") && saved[code] !== scores[code]?.trim(),
-  );
-  if (unseen.length === 0) return undefined;
-  const lines = unseen.map((condition) => {
-    const score = saved[condition.code];
-    return `${getItemHeading(condition)}: nơi khác vừa ${score ? `lưu ${score} điểm` : "xóa điểm"}.`;
-  });
-  return [...lines, "Xem lại ô điểm trên màn. Bấm gửi lần nữa là nộp điểm đang hiện ở đó."].join("\n");
+  const saved = item.entry.selfScore?.toString() ?? "";
+  if (saved === (openedScores[item.code] ?? "") || saved === scores[item.code]?.trim()) return undefined;
+  return `${getItemHeading(item)}: nơi khác vừa ${saved ? `lưu ${saved} điểm` : "xóa điểm"}.`;
 }
 
 /** Lý do điểm của các mục sắp gửi hoặc xác nhận chưa đạt; undefined là đạt. */
@@ -179,7 +195,10 @@ export function parseSelfScoring(value: unknown): ScoreSubmission | null {
   if (!isRecord(value) || typeof value.boardConfirmed !== "boolean") return null;
   const scores = parseScores(value.scores);
   const openedScores = parseScores(value.openedScores);
-  return scores && openedScores && { scores, openedScores, boardConfirmed: value.boardConfirmed };
+  // Cùng dạng với điểm: chữ theo mã mục.
+  const openedDeclarations = parseScores(value.openedDeclarations);
+  if (!scores || !openedScores || !openedDeclarations) return null;
+  return { scores, openedScores, openedDeclarations, boardConfirmed: value.boardConfirmed };
 }
 
 /** Như trên, cho riêng phần điểm. */

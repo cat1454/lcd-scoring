@@ -12,10 +12,11 @@ import { cn } from "@/lib/utils";
 import { saveDeclarationAction, type SaveDeclarationResult } from "../actions";
 import { type ActivityUsage, getActivityWarnings } from "../activity-warnings";
 import { getDeclarationState } from "../completeness";
-import { createBlankActivity, type DeclarationDraft, getDeclarationFields, toEntry, validateDeclaration } from "../declaration";
+import { adoptSavedIds, createBlankActivity, type DeclarationDraft, getDeclarationFields, toEntry, validateDeclaration } from "../declaration";
+import { getDeclarationVersion } from "../declaration-version";
 import { checkDriveLink } from "../evidence-link";
 import { receiveReply } from "../server-reply";
-import type { ActivityPeriod, Condition, ConditionEntry, EvidenceCode } from "../types";
+import type { Condition, ConditionEntry, DossierPeriod, EvidenceCode } from "../types";
 import { ActivityFields } from "./activity-fields";
 import { DeclarationBadge } from "./declaration-badge";
 import { type DriveFolder, DriveFolderCard } from "./drive-folder-card";
@@ -29,7 +30,7 @@ interface DeclarationFormProps {
   listHref: string;
   evidenceLabels: Record<EvidenceCode, string>;
   usages: ActivityUsage[];
-  period: ActivityPeriod;
+  period: DossierPeriod;
   driveFolder: DriveFolder;
   /** Khung yêu cầu của điều kiện, dựng ở máy chủ. */
   children: ReactNode;
@@ -38,7 +39,11 @@ interface DeclarationFormProps {
 const PENDING_LINK_ERROR = "Link này chưa được thêm. Bấm Thêm, hoặc xóa trống ô này.";
 
 export function DeclarationForm({ condition, usages, period, ...props }: DeclarationFormProps) {
+  const loadedVersion = getDeclarationVersion(condition.entry);
+  const [seenVersion, setSeenVersion] = useState(loadedVersion);
   const [draft, setDraft] = useState(() => createDraft(condition, condition.entry));
+  /** Bản đang lưu mà phần đang nhập dựa vào. CSDL đã khác bản này thì máy chủ từ chối lưu. */
+  const [opened, setOpened] = useState({ version: loadedVersion, draft });
   const [pendingUrl, setPendingUrl] = useState("");
   const [pendingError, setPendingError] = useState<string>();
   const [showsErrors, setShowsErrors] = useState(false);
@@ -50,6 +55,16 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
   const errors = showsErrors ? validateDeclaration(condition, draft) : {};
   // Kết quả chỉ đúng với bản đã lưu; sửa tiếp thì bỏ.
   const result = saved?.draft === draft ? saved.result : undefined;
+
+  // Màn vừa tải lại với bản mới hơn: chưa sửa gì thì hiện luôn bản mới, đang sửa dở thì giữ và để máy chủ báo.
+  if (loadedVersion !== seenVersion) {
+    setSeenVersion(loadedVersion);
+    if (loadedVersion !== opened.version && draft === opened.draft) {
+      const loadedDraft = createDraft(condition, condition.entry);
+      setDraft(loadedDraft);
+      setOpened({ version: loadedVersion, draft: loadedDraft });
+    }
+  }
 
   // Next giữ màn này khi sang màn khác; rời màn thì bỏ thông báo cũ, nhưng giữ phần đang nhập.
   useLayoutEffect(() => () => setSaved(undefined), []);
@@ -81,11 +96,17 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
       return;
     }
     startTransition(async () => {
-      const reply = await receiveReply(saveDeclarationAction(condition.code, draft));
+      const input = { ...draft, openedVersion: opened.version };
+      const reply = await receiveReply(saveDeclarationAction(period.schoolYear, condition.code, input));
       if (!reply.ok) return setSaved({ draft, result: reply });
-      // Hiện bản đã lưu, để hoạt động mới có mã thật; người dùng đã sửa tiếp trong lúc chờ thì giữ phần đang sửa.
-      const savedDraft = createDraft(condition, reply.entry);
-      setDraft((current) => (current === draft ? savedDraft : current));
+      // Hiện bản đã lưu, để hoạt động mới có mã thật; đã sửa tiếp trong lúc chờ thì giữ phần đang sửa, chỉ đổi mã.
+      const { entry } = reply;
+      const savedDraft = createDraft(condition, entry);
+      setDraft((current) => {
+        if (current === draft) return savedDraft;
+        return { ...current, activities: adoptSavedIds(current.activities, draft.activities, entry.activities) };
+      });
+      setOpened({ version: getDeclarationVersion(entry), draft: savedDraft });
       setSaved({ draft: savedDraft, result: reply });
     });
   };

@@ -6,8 +6,9 @@ import { listChanges } from "@/modules/audit";
 import { createAccounts, createTestDatabase, createYear, type Database, points, type Year } from "@/prisma/test-database";
 
 import { listItems } from "./completeness";
+import { getDeclarationVersion, getDeclarationVersions } from "./declaration-version";
 import { readDossierContents } from "./dossier-contents";
-import { saveDeclaration } from "./draft-storage";
+import { type DraftOwner, saveDeclaration } from "./draft-storage";
 import { submitDossier } from "./submit-dossier";
 import type { Condition } from "./types";
 import { withdrawDossier } from "./withdraw-dossier";
@@ -28,7 +29,8 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 let db: Database;
 let dropDatabase: (() => Promise<void>) | undefined;
 let schoolUnionId: string;
-let owner: { unitId: string; accountId: string };
+let accountId: string;
+let owner: DraftOwner;
 /** Mỗi test một năm học riêng, năm sau lớn hơn năm trước nên luôn là năm mới nhất. */
 let startYear = 2100;
 let year: Year;
@@ -37,7 +39,7 @@ beforeAll(async () => {
   if (!adminUrl) return;
   ({ db, drop: dropDatabase } = await createTestDatabase(adminUrl));
   schoolUnionId = await createAccounts(db);
-  owner = { unitId: UNIT, accountId: (await db.orm.public.Account.where({ username: UNIT }).first())!.id };
+  accountId = (await db.orm.public.Account.where({ username: UNIT }).first())!.id;
 }, SETUP_TIMEOUT_MS);
 
 afterAll(() => dropDatabase?.(), SETUP_TIMEOUT_MS);
@@ -47,6 +49,7 @@ beforeEach(async () => {
   if (!adminUrl) return;
   startYear += 1;
   year = await createYear(db, startYear);
+  owner = { unitId: UNIT, accountId, schoolYear: year.period.schoolYear };
   await db.orm.public.CriteriaSet.where({ id: year.criteriaSet.id }).updateFirst({
     finalizedAt: new Date(), finalizedById: schoolUnionId,
   });
@@ -55,15 +58,19 @@ beforeEach(async () => {
   await submit({ [FIRST]: "3", [SECOND]: "5" });
 });
 
-const declare = (code: string, name = "bao-cao") =>
+const declare = async (code: string, name = "bao-cao") =>
   saveDeclaration(db, owner, code, {
     links: [{ url: `https://drive.google.com/${name}`, evidenceNames: ["Báo cáo tổng kết"] }], activities: [],
+    openedVersion: getDeclarationVersion((await readItem(code)).entry),
   });
 const submit = async (scores: Record<string, string>) => {
+  const items = listItems(await read());
   const openedScores = Object.fromEntries(
-    listItems(await read()).map(({ code, entry }) => [code, entry.selfScore?.toString() ?? ""]),
+    items.map(({ code, entry }) => [code, entry.selfScore?.toString() ?? ""]),
   );
-  return submitDossier(db, owner, { scores, openedScores, boardConfirmed: true });
+  return submitDossier(db, owner, {
+    scores, openedScores, openedDeclarations: getDeclarationVersions(items), boardConfirmed: true,
+  });
 };
 const withdraw = (round = 1) => withdrawDossier(db, owner, { round, reason: REASON });
 

@@ -1,9 +1,9 @@
 import { recordChange } from "@/modules/audit";
 import type { db as appDb } from "@/prisma/db";
 
-import { type DraftContext, DraftError, type DraftOwner, runOnDossier, UnseenScoresError, writeEntry } from "./draft-storage";
+import { type DraftContext, DraftError, type DraftOwner, runOnDossier, UnseenChangesError, writeEntry } from "./draft-storage";
 import type { Transaction } from "./open-dossier";
-import { checkSelfScoring, checkSendable, checkUnseenScores, isScorable, type ScoreSubmission, type SelfScoring } from "./self-scoring";
+import { checkSelfScoring, checkSendable, checkUnseenChanges, isScorable, type ScoreSubmission, type SelfScoring } from "./self-scoring";
 import type { Condition } from "./types";
 
 export interface SubmittedDossier {
@@ -32,17 +32,17 @@ export function submitDossier(
     const ready = items.filter(isScorable);
     const blockedReason = checkSendable(items, context);
     if (blockedReason) throw new DraftError(blockedReason);
-    rejectUnseenScores(ready, selfScoring);
+    rejectUnseenChanges(items, selfScoring, isScorable);
     const error = checkSelfScoring(items, selfScoring);
     if (error) throw new DraftError(error);
     return sendItems(context, ready, selfScoring);
   });
 }
 
-/** Báo lỗi khi gửi các mục này sẽ đè điểm người khác vừa lưu mà người gửi chưa thấy. */
-export function rejectUnseenScores(items: Condition[], submission: ScoreSubmission): void {
-  const error = checkUnseenScores(items, submission);
-  if (error) throw new UnseenScoresError(error);
+/** Báo lỗi khi người khác vừa đổi điểm hoặc phần kê khai sắp gửi mà người gửi chưa thấy. */
+export function rejectUnseenChanges(...args: Parameters<typeof checkUnseenChanges>): void {
+  const error = checkUnseenChanges(...args);
+  if (error) throw new UnseenChangesError(error);
 }
 
 /** Tạo lần gửi gồm các mục này. Nơi gọi đã xét điểm, xác nhận và hạn. */

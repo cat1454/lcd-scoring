@@ -21,7 +21,7 @@ import {
 /** Màn Phản hồi từ Đoàn trường (wireframe 12). Đặt trong Suspense vì phải chờ phiên đăng nhập. */
 export async function FeedbackScreen() {
   const user = await requirePageUser("lcd");
-  const { items, sendings } = await getFeedback(user.unitId);
+  const { items, sendings, schoolYear } = await getFeedback(user.unitId);
   const returned = items.filter(({ condition }) => condition.status === "needs_supplement");
   const others = items.filter((item) => !returned.includes(item));
   const summary = summarizeSupplements(returned.map(getSupplementState));
@@ -43,7 +43,15 @@ export async function FeedbackScreen() {
         </p>
       )}
       <FeedbackSection title="Mục bị trả lại" items={returned} />
-      <ResendPanel summary={summary} items={returned.map(({ condition }) => condition).filter(isSupplemented)} />
+      {schoolYear && (
+        <ResendPanel
+          // Sang năm học mới thì bỏ phần đang nhập của năm cũ.
+          key={schoolYear}
+          schoolYear={schoolYear}
+          summary={summary}
+          items={returned.map(({ condition }) => condition).filter(isSupplemented)}
+        />
+      )}
       <FeedbackSection title="Phản hồi khác" items={others} />
       {history.length > 0 && <DossierHistory steps={history} />}
       {returned.length > 0 && (

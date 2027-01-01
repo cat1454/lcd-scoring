@@ -76,6 +76,7 @@ export async function readDossierContents(db: Database, unitId: string): Promise
       cap: bonusCap.toNumber(),
     },
     period: {
+      schoolYear: period.schoolYear,
       startsOn: period.activityStartsOn, endsOn: period.activityEndsOn, submissionDeadline: period.submissionDeadline,
       isPastDeadline: now > period.submissionDeadline,
     },
