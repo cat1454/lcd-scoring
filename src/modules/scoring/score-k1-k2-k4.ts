@@ -1,3 +1,5 @@
+import { validateTypedParams } from "./score-helpers";
+import { evaluateRatioInput } from "./score-k3-k5-k6";
 import type {
   CountTiersInput,
   ParticipationModeInput,
@@ -6,32 +8,11 @@ import type {
   ScoreResult,
 } from "./score-types";
 import { resolveTierPoints } from "./tier-lookup";
-import type { K1Params, K2Params, K4Params, ScoringParams } from "./types";
+import type { K1Params, K2Params, K4Params, PassFailMode, RatioTiersMode } from "./types";
 import { isPlainObject } from "./validate-helpers";
-import { validateScoringParams } from "./validate-rules";
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MS_PER_DAY = 86_400_000;
-
-function validateTypedParams<T extends ScoringParams>(
-  params: unknown,
-  expectedType: T["type"],
-): { ok: true; params: T } | ScoreFailure {
-  const validation = validateScoringParams(params);
-  if (!validation.valid) {
-    const details = validation.errors
-      .map((item) => (item.path ? `${item.path}: ${item.message}` : item.message))
-      .join("; ");
-    return { ok: false, error: `Tham số quy tắc không hợp lệ (${details})` };
-  }
-  if (validation.data.type !== expectedType) {
-    return {
-      ok: false,
-      error: `Sai kiểu quy tắc chấm điểm: mong đợi ${expectedType}, nhận được ${validation.data.type}.`,
-    };
-  }
-  return { ok: true, params: validation.data as T };
-}
 
 function parseIsoDateUtcMs(value: unknown): number | null {
   if (typeof value !== "string") return null;
@@ -156,7 +137,46 @@ export function scoreCountTiers(params: K2Params, input: CountTiersInput): Score
   return { ok: true, points: Math.min(rawPoints, checked.params.maxPoints) };
 }
 
-/** Tính điểm cho quy tắc K4 (Theo hình thức tham gia). */
+function scorePassFailModeRule(
+  modeRule: PassFailMode,
+  maxPoints: number,
+  rawInput: Record<string, unknown>,
+): ScoreResult {
+  if (
+    rawInput.numerator !== undefined ||
+    rawInput.denominator !== undefined ||
+    rawInput.rounds !== undefined
+  ) {
+    return { ok: false, error: "Hình thức con kiểu PASS_FAIL không nhận dữ liệu tỷ lệ." };
+  }
+  if (typeof rawInput.passed !== "boolean") {
+    return { ok: false, error: "Trường passed phải là giá trị boolean (true/false)." };
+  }
+  return { ok: true, points: rawInput.passed ? Math.min(modeRule.points, maxPoints) : 0 };
+}
+
+function scoreRatioTiersModeRule(
+  modeRule: RatioTiersMode,
+  maxPoints: number,
+  rawInput: Record<string, unknown>,
+): ScoreResult {
+  if (rawInput.passed !== undefined) {
+    return {
+      ok: false,
+      error: "Hình thức con kiểu RATIO_TIERS không nhận trường passed; cần truyền dữ liệu tỷ lệ.",
+    };
+  }
+  const effectiveMaxPoints =
+    modeRule.maxPoints !== undefined ? Math.min(modeRule.maxPoints, maxPoints) : maxPoints;
+  return evaluateRatioInput(
+    modeRule.tiers,
+    effectiveMaxPoints,
+    modeRule.roundAggregation,
+    rawInput,
+  );
+}
+
+/** Tính điểm cho quy tắc K4 (Theo hình thức tham gia), hỗ trợ cả nhánh con K1 và K3. */
 export function scoreParticipationMode(
   params: K4Params,
   input: ParticipationModeInput,
@@ -179,14 +199,7 @@ export function scoreParticipationMode(
     return { ok: false, error: "Hình thức tham gia không tồn tại trong cấu hình quy tắc." };
   }
   if (modeRule.type === "RATIO_TIERS") {
-    return {
-      ok: false,
-      error: "Hình thức con kiểu RATIO_TIERS chưa được hỗ trợ trong hàm này (xử lý ở quy tắc K3).",
-    };
+    return scoreRatioTiersModeRule(modeRule, checked.params.maxPoints, input);
   }
-  if (typeof input.passed !== "boolean") {
-    return { ok: false, error: "Trường passed phải là giá trị boolean (true/false)." };
-  }
-  const points = input.passed ? Math.min(modeRule.points, checked.params.maxPoints) : 0;
-  return { ok: true, points };
+  return scorePassFailModeRule(modeRule, checked.params.maxPoints, input);
 }

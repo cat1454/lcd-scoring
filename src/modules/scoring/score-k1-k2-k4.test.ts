@@ -466,7 +466,7 @@ test.each(K4_STANDARD_SNAPSHOT_CASES)(
   },
 );
 
-test("K4 TC2.ND6.3: tự tổ chức đạt 12 điểm, nhánh participation (RATIO_TIERS) trả lỗi rõ ràng", () => {
+test("K4 TC2.ND6.3: tự tổ chức đạt 12đ, nhánh participation (RATIO_TIERS) tính đúng và từ chối passed", () => {
   const params: K4Params = {
     type: "PARTICIPATION_MODE",
     maxPoints: 12,
@@ -501,9 +501,15 @@ test("K4 TC2.ND6.3: tự tổ chức đạt 12 điểm, nhánh participation (RA
     ok: true,
     points: 0,
   });
+  expect(
+    scoreParticipationMode(params, { mode: "participation", numerator: 20, denominator: 20 }),
+  ).toEqual({ ok: true, points: 12 });
+  expect(
+    scoreParticipationMode(params, { mode: "participation", numerator: 25, denominator: 20 }),
+  ).toEqual({ ok: true, points: 10 });
   expect(scoreParticipationMode(params, { mode: "participation", passed: true })).toEqual({
     ok: false,
-    error: "Hình thức con kiểu RATIO_TIERS chưa được hỗ trợ trong hàm này (xử lý ở quy tắc K3).",
+    error: "Hình thức con kiểu RATIO_TIERS không nhận trường passed; cần truyền dữ liệu tỷ lệ.",
   });
 });
 
@@ -601,4 +607,23 @@ test.each([
 ] as const)("K4 từ chối đầu vào không hợp lệ: %s", (_label, rawInput) => {
   const result = scoreParticipationMode(VALID_K4, rawInput as unknown as ParticipationModeInput);
   expect(result.ok).toBe(false);
+});
+
+test.each([
+  [
+    "truyền kèm numerator và denominator",
+    { mode: "self_organized", passed: true, numerator: 10, denominator: 10 },
+  ],
+  ["chỉ truyền numerator và denominator", { mode: "self_organized", numerator: 10, denominator: 10 }],
+  [
+    "truyền kèm rounds",
+    { mode: "self_organized", passed: true, rounds: [{ numerator: 10, denominator: 10 }] },
+  ],
+] as const)("K4 nhánh PASS_FAIL từ chối khi truyền kèm dữ liệu tỷ lệ: %s", (_label, rawInput) => {
+  expect(
+    scoreParticipationMode(VALID_K4, rawInput as unknown as ParticipationModeInput),
+  ).toEqual({
+    ok: false,
+    error: "Hình thức con kiểu PASS_FAIL không nhận dữ liệu tỷ lệ.",
+  });
 });
