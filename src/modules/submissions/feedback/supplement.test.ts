@@ -1,45 +1,59 @@
 import { describe, expect, it } from "vitest";
 
-import { checkResend, getSupplementState, summarizeSupplements } from "./supplement";
-import { createFeedback, DEADLINE, DRAFTED } from "./test-data";
+import { checkResend, getMessages, getSupplementState, summarizeSupplements } from "./supplement";
+import { createFeedback, createNote, createReturn, DRAFTED, OVERDUE } from "./test-data";
 
-const NOW = new Date("2026-12-30T00:00:00Z");
+const NO_EVIDENCE = { entry: { links: [], activities: [] } };
 
 describe("getSupplementState", () => {
-  it("chưa sửa sau khi bị trả lại là chưa bổ sung, dù bản đã gửi có đủ minh chứng", () => {
-    expect(getSupplementState(createFeedback(), NOW)).toBe("pending");
+  it.each([
+    ["chưa sửa là chưa bổ sung, dù bản đã gửi có đủ minh chứng", {}, "pending"],
+    ["đã sửa và đủ minh chứng là đã bổ sung", DRAFTED, "supplemented"],
+    ["đã sửa nhưng còn thiếu minh chứng vẫn là chưa bổ sung", { ...DRAFTED, ...NO_EVIDENCE }, "pending"],
+    ["hết hạn thì là quá hạn dù đã sửa xong", { ...DRAFTED, ...OVERDUE }, "overdue"],
+  ] as const)("%s", (_case, condition, expected) => {
+    expect(getSupplementState(createFeedback(condition))).toBe(expected);
   });
 
-  it("đã sửa và đủ minh chứng là đã bổ sung", () => {
-    expect(getSupplementState(createFeedback(DRAFTED), NOW)).toBe("supplemented");
+  it("đã nộp sau lần trả lại là đã gửi lại, kể cả khi Đoàn trường đã chấm", () => {
+    const resent = { sentAt: new Date("2026-12-25T02:00:00Z") };
+    expect(getSupplementState(createFeedback({ status: "submitted" }, resent))).toBe("resent");
+    expect(getSupplementState(createFeedback({ status: "scored" }, resent))).toBe("resent");
   });
 
-  it("đã sửa nhưng còn thiếu minh chứng vẫn là chưa bổ sung", () => {
-    expect(getSupplementState(createFeedback(DRAFTED, []), NOW)).toBe("pending");
+  it("quá hạn chưa gửi lại mà Đoàn trường đã chấm thì không phải là đã gửi lại", () => {
+    expect(getSupplementState(createFeedback({ status: "scored" }))).toBe("not_resent");
   });
 
-  it("đúng lúc hết hạn vẫn bổ sung được, sau đó là quá hạn dù đã sửa xong", () => {
-    expect(getSupplementState(createFeedback(DRAFTED), DEADLINE)).toBe("supplemented");
-    expect(getSupplementState(createFeedback(DRAFTED), new Date(DEADLINE.getTime() + 1))).toBe("overdue");
+  it("phản hồi không có hạn viết sau lần trả lại không che mất lần trả lại", () => {
+    const feedbacks = [createReturn(), createNote("2026-12-23T02:00:00Z")];
+    expect(getSupplementState(createFeedback(DRAFTED, { feedbacks }))).toBe("supplemented");
+    expect(getSupplementState(createFeedback({ status: "scored" }, { feedbacks }))).toBe("not_resent");
   });
 
-  it("đã gửi lại thì không còn chờ bổ sung, kể cả khi đã qua hạn", () => {
-    const resent = createFeedback({ status: "submitted" });
-    expect(getSupplementState(resent, new Date(DEADLINE.getTime() + 1))).toBe("resent");
+  it("chưa từng bị trả lại thì phản hồi chỉ để đọc", () => {
+    const feedbacks = [createNote("2026-12-23T02:00:00Z")];
+    expect(getSupplementState(createFeedback({ status: "submitted" }, { feedbacks }))).toBe("note");
+  });
+});
+
+describe("getMessages", () => {
+  it("lấy từ lần trả lại mới nhất, kèm phản hồi viết sau đó", () => {
+    const last = createReturn("2026-12-26T02:00:00Z");
+    const note = createNote("2026-12-27T02:00:00Z");
+    expect(getMessages([createReturn(), createNote("2026-12-23T02:00:00Z"), last, note])).toEqual([last, note]);
   });
 
-  it("phản hồi không có hạn bổ sung chỉ để đọc", () => {
-    expect(getSupplementState(createFeedback({ status: "submitted", supplementDeadline: undefined }), NOW)).toBe("note");
+  it("chưa từng bị trả lại thì lấy mọi phản hồi", () => {
+    const notes = [createNote("2026-12-23T02:00:00Z"), createNote("2026-12-24T02:00:00Z")];
+    expect(getMessages(notes)).toEqual(notes);
   });
 });
 
 describe("summarizeSupplements", () => {
-  it("đếm điều kiện đang bị trả lại, không đếm phản hồi chỉ để đọc và điều kiện đã gửi lại", () => {
-    expect(summarizeSupplements(["pending", "supplemented", "overdue", "note", "resent", "pending"])).toEqual({
-      returned: 4,
-      pending: 2,
-      supplemented: 1,
-    });
+  it("đếm mục đang bị trả lại, không đếm mục chỉ có phản hồi để đọc, đã gửi lại hoặc đã chấm", () => {
+    const states = ["pending", "supplemented", "overdue", "note", "resent", "not_resent", "pending"] as const;
+    expect(summarizeSupplements([...states])).toEqual({ returned: 4, pending: 2, supplemented: 1 });
   });
 
   it("chưa có phản hồi nào thì mọi số là 0", () => {
@@ -48,23 +62,13 @@ describe("summarizeSupplements", () => {
 });
 
 describe("checkResend", () => {
-  it("cho gửi lại khi đã bổ sung hết", () => {
-    expect(checkResend({ returned: 2, pending: 0, supplemented: 2 })).toBeUndefined();
-  });
-
-  it("cho gửi lại phần đã bổ sung khi còn điều kiện chưa bổ sung", () => {
-    expect(checkResend({ returned: 2, pending: 1, supplemented: 1 })).toBeUndefined();
-  });
-
-  it("không cho gửi lại khi chưa bổ sung điều kiện nào", () => {
-    expect(checkResend({ returned: 2, pending: 2, supplemented: 0 })).toMatch(/chưa bổ sung điều kiện nào/i);
-  });
-
-  it("không cho gửi lại khi mọi điều kiện đã quá hạn", () => {
-    expect(checkResend({ returned: 1, pending: 0, supplemented: 0 })).toMatch(/hết hạn bổ sung/);
-  });
-
-  it("không cho gửi lại khi không có điều kiện nào bị trả lại", () => {
-    expect(checkResend({ returned: 0, pending: 0, supplemented: 0 })).toMatch(/không có điều kiện nào/i);
+  it.each([
+    ["đã bổ sung hết thì gửi lại được", { returned: 2, pending: 0, supplemented: 2 }, undefined],
+    ["còn mục chưa bổ sung vẫn gửi lại được", { returned: 2, pending: 1, supplemented: 1 }, undefined],
+    ["chưa bổ sung mục nào", { returned: 2, pending: 2, supplemented: 0 }, "Chưa bổ sung mục nào. Bổ sung ít nhất một mục rồi gửi lại."],
+    ["mọi mục đã quá hạn", { returned: 1, pending: 0, supplemented: 0 }, "Đã hết hạn bổ sung nên không gửi lại được."],
+    ["không có mục nào bị trả lại", { returned: 0, pending: 0, supplemented: 0 }, "Không có mục nào cần gửi lại."],
+  ])("%s", (_case, summary, expected) => {
+    expect(checkResend(summary)).toBe(expected);
   });
 });

@@ -7,6 +7,7 @@ import { requirePageUser } from "@/modules/auth";
 import { listActivityUsages } from "../activity-warnings";
 import { findCondition, getRequiredEvidence, listItems } from "../completeness";
 import { getEvidenceLabel } from "../evidence-labels";
+import { ReturnNote } from "../feedback/return-note";
 import { getItemHeading } from "../item-label";
 import { getDossierContents, getDriveFolderUrl } from "../queries";
 import type { Condition, Criterion } from "../types";
@@ -42,6 +43,7 @@ export async function DeclarationScreen({ conditionCode }: DeclarationScreenProp
   const condition = items.find((item) => item.code === code);
   if (!condition) return <NothingToDeclare message="Không tìm thấy điều kiện này trong bộ tiêu chí." listHref="/lcd" />;
 
+  const review = contents.reviews.get(condition.code);
   const { breadcrumb, listHref } = describePlace(criteria, condition);
   if (!condition.requiresDeclaration) {
     const message = `${getItemHeading(condition)} do Đoàn trường tự chấm, Liên chi đoàn không cần kê khai.`;
@@ -60,7 +62,12 @@ export async function DeclarationScreen({ conditionCode }: DeclarationScreenProp
       period={period}
       driveFolder={{ unitName: user.displayName, url: driveFolderUrl }}
     >
-      <RequirementPanel condition={condition} />
+      <div className="space-y-6">
+        {condition.status === "needs_supplement" && review && (
+          <ReturnNote feedbacks={review.feedbacks} isOverdue={Boolean(condition.closedReason)} />
+        )}
+        <RequirementPanel condition={condition} />
+      </div>
     </DeclarationForm>
   );
 }

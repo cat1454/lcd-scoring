@@ -91,7 +91,7 @@ interface ScoreFieldProps extends Omit<ConditionScoreRowProps, "condition"> {
   maxPoints: number;
 }
 
-function ScoreField({ label, maxPoints, score, error, onScoreChange }: ScoreFieldProps) {
+export function ScoreField({ label, maxPoints, score, error, onScoreChange }: ScoreFieldProps) {
   const inputId = useId();
   const errorId = useId();
   return (

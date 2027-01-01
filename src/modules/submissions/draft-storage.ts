@@ -22,6 +22,9 @@ export interface DraftOwner {
 /** Lý do không lưu được; thông báo hiện thẳng cho người dùng. */
 export class DraftError extends Error {}
 
+/** Điểm người khác vừa lưu sẽ bị đè; câu báo đã nêu đủ các điểm đó. */
+export class UnseenScoresError extends DraftError {}
+
 export interface DraftContext {
   tx: Transaction;
   dossier: OpenedDossier;
@@ -29,6 +32,8 @@ export interface DraftContext {
   items: Condition[];
   /** Hồ sơ có ít nhất một lần gửi chưa rút. */
   isSubmitted: boolean;
+  /** Đã quá hạn nộp chung của kỳ. */
+  isPastDeadline: boolean;
   accountId: string;
 }
 
@@ -82,7 +87,8 @@ export function runOnDossier<T>(
     const contents = dossier && (await readDossierContents(tx, unitId));
     if (!contents) throw new DraftError(CRITERIA_NOT_READY);
     const isSubmitted = contents.status !== "not_submitted";
-    return task({ tx, dossier, items: listItems(contents), isSubmitted, accountId });
+    const { isPastDeadline } = contents.period;
+    return task({ tx, dossier, items: listItems(contents), isSubmitted, isPastDeadline, accountId });
   });
 }
 
@@ -106,8 +112,8 @@ export async function writeEntry(
     (await DossierEntry.where(key).forUpdate().first()) ??
     (await DossierEntry.create({ ...key, criteriaSetId: dossier.criteriaSetId, status: "not_submitted" }));
   // Nơi gọi đã xét `closedReason`; ở đây chặn trường hợp Đoàn trường vừa đổi trạng thái sau lúc đọc.
-  if (status !== "not_submitted") {
-    throw new DraftError(`${getItemHeading(condition)} đã nộp hoặc đã được chấm nên không sửa được.`);
+  if (status !== condition.status) {
+    throw new DraftError(`${getItemHeading(condition)} vừa được Đoàn trường xử lý. Tải lại trang rồi thử lại.`);
   }
 
   const values = {

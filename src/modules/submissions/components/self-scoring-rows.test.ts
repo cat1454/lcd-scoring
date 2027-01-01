@@ -67,7 +67,7 @@ describe("khung tổng", () => {
     const noop = () => {};
     return renderToStaticMarkup(
       createElement(ScoreSummary, {
-        status: isSubmitted ? "submitted" : "not_submitted", groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
+        status: isSubmitted ? "submitted" : "not_submitted", isPastDeadline: false, groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
         isPending: false, onConfirmChange: noop, onSave: noop, onSubmit: noop,
       }),
     );

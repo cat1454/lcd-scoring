@@ -1,4 +1,5 @@
 import { useId } from "react";
+import Link from "next/link";
 import { Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export type LastAction =
 
 interface ScoreSummaryProps {
   status: DossierStatus;
+  isPastDeadline: boolean;
   groups: ScoreGroup[];
   scores: ScoreDraft;
   /** Số mục chưa nhập điểm hoặc điểm sai. */
@@ -39,13 +41,22 @@ interface ScoreSummaryProps {
   onSubmit: () => void;
 }
 
-export function ScoreSummary({ status, groups, scores, ...props }: ScoreSummaryProps) {
+export function ScoreSummary({ status, isPastDeadline, groups, scores, ...props }: ScoreSummaryProps) {
   const titleId = useId();
   const items = groups.flatMap((group) => group.items);
-  const blockedReason = checkSendable(items, status !== "not_submitted");
+  const blockedReason = checkSendable(items, { isSubmitted: status !== "not_submitted", isPastDeadline });
   return (
     <section aria-labelledby={titleId} className="space-y-4 rounded-xl border px-5 py-5 text-sm lg:sticky lg:top-6">
       <DossierStatusLine status={status} />
+      {status === "needs_supplement" && (
+        <p>
+          Mục bị trả lại nằm ở màn{" "}
+          <Link href="/lcd/phan-hoi" className="font-medium text-primary underline">
+            Phản hồi
+          </Link>
+          . Còn hạn bổ sung thì sửa điểm và gửi lại ở đó.
+        </p>
+      )}
       <ScoreTotals titleId={titleId} groups={groups} scores={scores} canSend={!blockedReason} />
       {blockedReason ? <p className="border-t pt-4 text-muted-foreground">{blockedReason}</p> : <SendControls {...props} />}
       <ResultNotice lastAction={props.lastAction} />
@@ -53,7 +64,7 @@ export function ScoreSummary({ status, groups, scores, ...props }: ScoreSummaryP
   );
 }
 
-type SendControlsProps = Omit<ScoreSummaryProps, "status" | "groups" | "scores">;
+type SendControlsProps = Omit<ScoreSummaryProps, "status" | "isPastDeadline" | "groups" | "scores">;
 
 function SendControls({ invalidCount, showsErrors, lastAction, isPending, ...props }: SendControlsProps) {
   const pendingAction = isPending ? lastAction?.action : undefined;
@@ -181,7 +192,7 @@ interface ConfirmationFieldProps {
   onChange: (checked: boolean) => void;
 }
 
-function ConfirmationField({ checked, error, onChange }: ConfirmationFieldProps) {
+export function ConfirmationField({ checked, error, onChange }: ConfirmationFieldProps) {
   const errorId = useId();
   return (
     <div>

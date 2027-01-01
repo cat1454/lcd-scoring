@@ -1,8 +1,8 @@
 import { recordChange } from "@/modules/audit";
 import type { db as appDb } from "@/prisma/db";
 
-import { type DraftContext, DraftError, type DraftOwner, runOnDossier, writeEntry } from "./draft-storage";
-import { checkSelfScoring, checkSendable, checkUnseenScores, isScorable, type ScoreSubmission } from "./self-scoring";
+import { type DraftContext, DraftError, type DraftOwner, runOnDossier, UnseenScoresError, writeEntry } from "./draft-storage";
+import { checkSelfScoring, checkSendable, checkUnseenScores, isScorable, type ScoreSubmission, type SelfScoring } from "./self-scoring";
 import type { Condition } from "./types";
 
 export interface SubmittedDossier {
@@ -27,30 +27,45 @@ export function submitDossier(
   selfScoring: ScoreSubmission,
 ): Promise<SubmittedDossier> {
   return runOnDossier(db, owner, async (context) => {
-    const { tx, dossier, items, isSubmitted, accountId } = context;
-    const error =
-      checkSendable(items, isSubmitted) ?? checkUnseenScores(items, selfScoring) ?? checkSelfScoring(items, selfScoring);
+    const { items } = context;
+    const ready = items.filter(isScorable);
+    const blockedReason = checkSendable(items, context);
+    if (blockedReason) throw new DraftError(blockedReason);
+    rejectUnseenScores(ready, selfScoring);
+    const error = checkSelfScoring(items, selfScoring);
     if (error) throw new DraftError(error);
-
-    const { DossierSubmission } = tx.orm.public;
-    const dossierId = dossier.id;
-    const latest = await DossierSubmission.where({ dossierId }).orderBy((row) => row.round.desc()).first();
-    const round = (latest?.round ?? 0) + 1;
-    const { id } = await DossierSubmission.create({
-      dossierId, round, boardConfirmed: selfScoring.boardConfirmed, submittedById: accountId,
-    });
-
-    const sent = items.filter(isScorable);
-    const reason = `Gửi hồ sơ lần ${round}`;
-    await recordChange(tx, {
-      actorId: accountId, action: "dossier.submit", entityType: "DossierSubmission", entityId: id,
-      oldValue: null, newValue: { round, itemCount: sent.length }, reason,
-    });
-    for (const item of sent) {
-      await submitEntry(context, item, Number(selfScoring.scores[item.code]), { dossierSubmissionId: id, reason });
-    }
-    return { round, itemCount: sent.length };
+    return sendItems(context, ready, selfScoring);
   });
+}
+
+/** Báo lỗi khi gửi các mục này sẽ đè điểm người khác vừa lưu mà người gửi chưa thấy. */
+export function rejectUnseenScores(items: Condition[], submission: ScoreSubmission): void {
+  const error = checkUnseenScores(items, submission);
+  if (error) throw new UnseenScoresError(error);
+}
+
+/** Tạo lần gửi gồm các mục này. Nơi gọi đã xét điểm, xác nhận và hạn. */
+export async function sendItems(
+  context: DraftContext,
+  items: Condition[],
+  { scores, boardConfirmed }: SelfScoring,
+): Promise<SubmittedDossier> {
+  const { tx, dossier, accountId } = context;
+  const { DossierSubmission } = tx.orm.public;
+  const dossierId = dossier.id;
+  const latest = await DossierSubmission.where({ dossierId }).orderBy((row) => row.round.desc()).first();
+  const round = (latest?.round ?? 0) + 1;
+  const { id } = await DossierSubmission.create({ dossierId, round, boardConfirmed, submittedById: accountId });
+
+  const reason = `Gửi hồ sơ lần ${round}`;
+  await recordChange(tx, {
+    actorId: accountId, action: "dossier.submit", entityType: "DossierSubmission", entityId: id,
+    oldValue: null, newValue: { round, itemCount: items.length }, reason,
+  });
+  for (const item of items) {
+    await submitEntry(context, item, Number(scores[item.code]), { dossierSubmissionId: id, reason });
+  }
+  return { round, itemCount: items.length };
 }
 
 async function submitEntry(

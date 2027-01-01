@@ -1,7 +1,8 @@
 import type { Role } from "@/config/navigation";
 
+import type { DossierSending } from "../types";
 import { formatDay } from "./format";
-import { type FeedbackItem, hasOpenSupplement, summarizeSupplements, type SupplementState } from "./supplement";
+import { type FeedbackItem, getSupplementState, hasOpenSupplement, summarizeSupplements } from "./supplement";
 
 export interface HistoryStep {
   /** Bên thực hiện, quyết định màu của bước. */
@@ -11,47 +12,48 @@ export interface HistoryStep {
   label: string;
 }
 
-export type ReviewedFeedback = Pick<FeedbackItem, "createdAt" | "supplementDeadline" | "draftedAt"> & {
-  state: SupplementState;
-};
-
 type PastStep = HistoryStep & { at: Date };
 
 const byTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime() - b.at.getTime();
 
-function listSendings(submittedAt: Date[]): PastStep[] {
-  return submittedAt
-    .map((at): PastStep => ({ actor: "lcd", at, label: "Gửi lại hồ sơ" }))
-    .sort(byTime)
-    .map((step, index) => (index === 0 ? { ...step, label: "Gửi hồ sơ lên Đoàn trường" } : step));
+function listSendings(sendings: DossierSending[]): PastStep[] {
+  return sendings.flatMap(({ round, submittedAt, withdrawnAt }): PastStep[] => [
+    { actor: "lcd", at: submittedAt, label: `Gửi hồ sơ lần ${round}` },
+    ...(withdrawnAt ? [{ actor: "lcd" as const, at: withdrawnAt, label: "Rút hồ sơ" }] : []),
+  ]);
 }
 
-/** Các điều kiện trả lại trong cùng một ngày là một bước. */
-function listReturns(feedback: ReviewedFeedback[]): PastStep[] {
-  const days = Map.groupBy(
-    feedback.filter(({ supplementDeadline }) => supplementDeadline).map(({ createdAt }) => createdAt),
-    formatDay,
+/** Các mục trả lại trong cùng một ngày là một bước, trừ khi ở giữa đã có lần gửi. */
+function listReturns(items: FeedbackItem[], sendings: DossierSending[]): PastStep[] {
+  const returns = items.flatMap(({ condition, feedbacks }) =>
+    feedbacks
+      .filter(({ supplementDeadline }) => supplementDeadline)
+      .map(({ createdAt }) => ({ code: condition.code, at: createdAt })),
   );
-  return [...days.values()].map((times) => ({
+  const groups = Map.groupBy(returns.sort(byTime), ({ at }) => {
+    const sentBefore = sendings.filter(({ submittedAt }) => submittedAt < at).length;
+    return `${formatDay(at)} ${sentBefore}`;
+  });
+  return [...groups.values()].map((group) => ({
     actor: "doan-truong",
-    at: times[0],
-    label: `Đoàn trường trả lại ${times.length} điều kiện`,
+    at: group[0].at,
+    label: `Đoàn trường trả lại ${new Set(group.map(({ code }) => code)).size} mục`,
   }));
 }
 
-/** Phần đã bổ sung mà chưa gửi lại, tính ở lần sửa gần nhất. */
-function listSupplements(feedback: ReviewedFeedback[]): PastStep[] {
-  const { returned, supplemented } = summarizeSupplements(feedback.map(({ state }) => state));
-  const [lastDraft] = feedback
-    .flatMap(({ state, draftedAt }) => (state === "supplemented" && draftedAt ? [{ at: draftedAt }] : []))
+/** Phần đã bổ sung mà chưa gửi lại, tính ở bản sửa mới nhất. */
+function listSupplements(items: FeedbackItem[]): PastStep[] {
+  const { returned, supplemented } = summarizeSupplements(items.map(getSupplementState));
+  const lastDraft = items
+    .filter((item) => getSupplementState(item) === "supplemented")
+    .flatMap(({ condition: { draftedAt } }) => (draftedAt ? [{ at: draftedAt }] : []))
     .sort(byTime)
-    .reverse();
-  return lastDraft ? [{ actor: "lcd", at: lastDraft.at, label: `Bổ sung ${supplemented} / ${returned} điều kiện` }] : [];
+    .at(-1);
+  return lastDraft ? [{ actor: "lcd", at: lastDraft.at, label: `Bổ sung ${supplemented} / ${returned} mục` }] : [];
 }
 
-/** `submittedAt` là các lần gửi chưa rút. */
-export function buildHistory(submittedAt: Date[], feedback: ReviewedFeedback[]): HistoryStep[] {
-  const past = [...listSendings(submittedAt), ...listReturns(feedback), ...listSupplements(feedback)].sort(byTime);
-  const canSupplement = hasOpenSupplement(summarizeSupplements(feedback.map(({ state }) => state)));
+export function buildHistory(sendings: DossierSending[], items: FeedbackItem[]): HistoryStep[] {
+  const past = [...listSendings(sendings), ...listReturns(items, sendings), ...listSupplements(items)].sort(byTime);
+  const canSupplement = hasOpenSupplement(summarizeSupplements(items.map(getSupplementState)));
   return canSupplement ? [...past, { actor: "lcd", label: "Gửi lại hồ sơ" }] : past;
 }

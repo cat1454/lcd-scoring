@@ -42,6 +42,7 @@ const partial = makeCondition("1.4", { requiredEvidence: ["approved_plan", "summ
 const schoolScored = makeCondition("1.5", { requiresDeclaration: false });
 const ALL = [ready, readyToo, noEvidence, partial, schoolScored];
 const submitted = makeCondition("1.8", { status: "submitted", submittedScore: 4, closedReason: "Mục này đã nộp rồi." }, { selfScore: 4 });
+const returned = makeCondition("1.10", { status: "needs_supplement", submittedScore: 2 }, { selfScore: 1 });
 const overdue = makeCondition("1.9", { closedReason: "Đã hết hạn nộp hồ sơ." }, { selfScore: 5 });
 
 describe("isScorable", () => {
@@ -52,6 +53,7 @@ describe("isScorable", () => {
     ["Đoàn trường tự chấm", schoolScored, false],
     ["đã nộp", submitted, false],
     ["đã hết hạn nộp", overdue, false],
+    ["bị trả lại, gửi lại ở màn Phản hồi", returned, false],
   ])("%s", (_case, condition, expected) => {
     expect(isScorable(condition)).toBe(expected);
   });
@@ -191,9 +193,11 @@ describe("keepOpenedScores", () => {
     expect(keepOpenedScores(withScore(2), { "TC1.ND1.7": "3" }, {})).toEqual({ "TC1.ND1.7": "2" });
   });
 
-  it("ô chưa có điểm hoặc đang khóa thì nhớ là trống", () => {
-    expect(keepOpenedScores([ready, submitted], { [ready.code]: "3", [submitted.code]: "1" }, {})).toEqual({
-      [ready.code]: "", [submitted.code]: "",
+  it("nhớ cả mục bị trả lại; ô chưa có điểm hoặc mục không còn trên màn thì nhớ là trống", () => {
+    const returned = makeCondition("1.6", { status: "needs_supplement" }, { selfScore: 4 });
+    const edits = { [ready.code]: "3", [returned.code]: "1", "TC1.ND9.9": "1" };
+    expect(keepOpenedScores([ready, returned], edits, {})).toEqual({
+      [ready.code]: "", [returned.code]: "4", "TC1.ND9.9": "",
     });
   });
 });
@@ -226,24 +230,33 @@ describe("checkUnseenScores", () => {
     expect(check({ "TC1.ND1.7": " 4 " }, { "TC1.ND1.7": "" })).toBeUndefined();
   });
 
-  it("bỏ qua mục không nằm trong lần gửi", () => {
-    expect(checkUnseenScores([submitted, overdue], { scores: {}, openedScores: {} })).toBeUndefined();
-  });
 });
 
 describe("checkSendable", () => {
   it("lần đầu gửi được kể cả khi chưa điều kiện nào đủ minh chứng", () => {
-    expect(checkSendable([noEvidence, partial], false)).toBeUndefined();
+    expect(checkSendable([noEvidence, partial], { isSubmitted: false, isPastDeadline: false })).toBeUndefined();
+  });
+
+  it("quá hạn của kỳ thì không gửi hồ sơ trống, kể cả khi còn mục có hạn riêng chưa kê khai đủ", () => {
+    const pastDeadline = { isSubmitted: false, isPastDeadline: true };
+    expect(checkSendable([overdue, noEvidence], pastDeadline)).toMatch(/^Đã hết hạn nộp hồ sơ\. .*hạn riêng/);
+    expect(checkSendable([overdue, ready], pastDeadline)).toBeUndefined();
+  });
+
+  it("còn hạn của kỳ thì mục đã hết hạn riêng không chặn lần gửi đầu", () => {
+    expect(checkSendable([overdue, noEvidence], { isSubmitted: false, isPastDeadline: false })).toBeUndefined();
   });
 
   it("đã gửi rồi thì phải có mục mới kê khai đủ", () => {
-    expect(checkSendable([submitted, noEvidence], true)).toMatch(/không có mục nào mới/);
-    expect(checkSendable([submitted, ready], true)).toBeUndefined();
+    const sent = { isSubmitted: true, isPastDeadline: false };
+    expect(checkSendable([submitted, noEvidence], sent)).toMatch(/không có mục nào mới/);
+    expect(checkSendable([submitted, returned], sent)).toMatch(/không có mục nào mới/);
+    expect(checkSendable([submitted, ready], sent)).toBeUndefined();
   });
 
   it("mọi mục chưa nộp đều hết hạn thì báo hết hạn; còn một mục còn hạn thì gửi được", () => {
-    expect(checkSendable([submitted, overdue, schoolScored], true)).toBe("Đã hết hạn nộp hồ sơ.");
-    expect(checkSendable([overdue, ready], false)).toBeUndefined();
+    expect(checkSendable([submitted, overdue, schoolScored], { isSubmitted: true, isPastDeadline: true })).toBe("Đã hết hạn nộp hồ sơ.");
+    expect(checkSendable([overdue, ready], { isSubmitted: false, isPastDeadline: false })).toBeUndefined();
   });
 });
 

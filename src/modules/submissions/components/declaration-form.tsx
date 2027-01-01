@@ -113,7 +113,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
           {condition.closedReason} Nội dung bên dưới chỉ để xem.
         </p>
       )}
-      <ResultNotice result={result} />
+      <ResultNotice result={result} isReturned={condition.status === "needs_supplement"} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {props.children}
         <fieldset
@@ -182,12 +182,20 @@ function createDraft(condition: Condition, entry: ConditionEntry): DeclarationDr
   };
 }
 
-function ResultNotice({ result }: { result: SaveDeclarationResult | undefined }) {
+function ResultNotice({ result, isReturned }: { result?: SaveDeclarationResult; isReturned: boolean }) {
   return (
     <div aria-live="polite">
       {result?.ok && (
         <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
           Đã lưu nháp. Phần này chưa được gửi lên Đoàn trường.
+          {isReturned && (
+            <>
+              {" "}
+              <Link href="/lcd/phan-hoi" className="font-semibold underline">
+                Xem lại điểm và gửi lại ở màn Phản hồi
+              </Link>
+            </>
+          )}
         </p>
       )}
       {result && !result.ok && (

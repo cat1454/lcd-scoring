@@ -26,10 +26,11 @@ const dropSaved = (edits: ScoreDraft, saved: ScoreDraft): ScoreDraft =>
 
 interface SelfScoringFormProps {
   status: DossierStatus;
+  isPastDeadline: boolean;
   groups: ScoreGroup[];
 }
 
-export function SelfScoringForm({ status, groups }: SelfScoringFormProps) {
+export function SelfScoringForm({ status, isPastDeadline, groups }: SelfScoringFormProps) {
   const items = groups.flatMap((group) => group.items);
   /** `scores` chỉ giữ ô đã sửa trên màn này. */
   const [draft, setDraft] = useState<SelfScoring>({ scores: {}, boardConfirmed: false });
@@ -92,8 +93,8 @@ export function SelfScoringForm({ status, groups }: SelfScoringFormProps) {
     startTransition(async () => {
       const result: SubmitResult = await receiveReply(submitDossierAction(submission));
       startTransition(() => {
-        // Bị từ chối vì trùng thì câu báo đã nêu điểm đang lưu, nên lần gửi sau so với điểm màn vừa tải.
-        setOpenedScores({});
+        // Câu báo trùng đã nêu điểm đang lưu, nên lần gửi sau so với điểm màn vừa tải. Lỗi khác thì người gửi chưa biết.
+        if (result.ok || result.hasUnseenScores) setOpenedScores({});
         if (!result.ok) return setLastAction({ action: "submit", draft, result });
         // Lần gửi nào cũng phải xác nhận lại.
         setDraft((current) => ({ scores: dropSaved(current.scores, draft.scores), boardConfirmed: false }));
@@ -117,6 +118,7 @@ export function SelfScoringForm({ status, groups }: SelfScoringFormProps) {
       />
       <ScoreSummary
         status={status}
+        isPastDeadline={isPastDeadline}
         groups={groups}
         scores={scores}
         invalidCount={Object.keys(errors).length}

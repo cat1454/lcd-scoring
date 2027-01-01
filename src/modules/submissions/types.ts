@@ -66,7 +66,33 @@ export interface Condition {
   closedReason?: string;
   /** Điểm tự chấm trong lần gửi gần nhất chưa rút; không có là chưa nộp. */
   submittedScore?: number;
+  /** Lúc bắt đầu bản kê khai chưa gửi; không có là chưa sửa gì từ lần gửi gần nhất. */
+  draftedAt?: Date;
   entry: ConditionEntry;
+}
+
+/** Một phản hồi của Đoàn trường cho một mục. */
+export interface Feedback {
+  content: string;
+  createdAt: Date;
+  /** Có là trả lại để bổ sung; không có là phản hồi chỉ để đọc. */
+  supplementDeadline?: Date;
+  /** Bản kê khai Đoàn trường đã xem khi phản hồi. */
+  reviewedEntry: ConditionEntry;
+}
+
+export interface ItemReview {
+  /** Từ cũ tới mới, có ít nhất một phản hồi. */
+  feedbacks: Feedback[];
+  /** Lần gửi gần nhất chưa rút có mục này; không có là chưa nộp. */
+  sentAt?: Date;
+}
+
+/** Một lần gửi hồ sơ. */
+export interface DossierSending {
+  round: number;
+  submittedAt: Date;
+  withdrawnAt?: Date;
 }
 
 export interface CriterionSection {
@@ -99,4 +125,6 @@ export interface ActivityPeriod {
 export interface DossierPeriod extends ActivityPeriod {
   /** Hạn nộp chung của kỳ. */
   submissionDeadline: Date;
+  /** Đã quá hạn nộp chung; mục có hạn riêng thì có thể vẫn còn hạn. */
+  isPastDeadline: boolean;
 }

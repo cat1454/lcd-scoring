@@ -6,7 +6,8 @@ import { AccessError, requireUser } from "@/modules/auth";
 import { db } from "@/prisma/db";
 
 import { parseDeclaration } from "./declaration";
-import { DraftError, type DraftOwner, saveDeclaration, saveScores } from "./draft-storage";
+import { DraftError, type DraftOwner, saveDeclaration, saveScores, UnseenScoresError } from "./draft-storage";
+import { resendDossier } from "./feedback/resend-dossier";
 import { parseScores, parseSelfScoring } from "./self-scoring";
 import { submitDossier } from "./submit-dossier";
 import type { ConditionEntry } from "./types";
@@ -14,7 +15,9 @@ import type { ConditionEntry } from "./types";
 export type ActionError = { ok: false; error: string };
 export type SaveScoresResult = { ok: true } | ActionError;
 /** `itemCount` là số điều kiện và mục thưởng đã nộp trong lần gửi. */
-export type SubmitResult = { ok: true; itemCount: number } | ActionError;
+export type SubmitResult = { ok: true; itemCount: number } | SubmitError;
+/** `hasUnseenScores`: bị từ chối vì người khác vừa lưu điểm, `error` đã nêu đủ các điểm đó. */
+type SubmitError = ActionError & { hasUnseenScores?: true };
 export type SaveDeclarationResult = { ok: true; entry: ConditionEntry } | ActionError;
 
 const MALFORMED_INPUT = "Dữ liệu gửi lên không đúng dạng. Tải lại trang rồi thử lại.";
@@ -43,12 +46,24 @@ export async function saveScoresAction(input: unknown): Promise<SaveScoresResult
 
 /** Gửi hồ sơ kèm điểm đang nhập; máy chủ xét lại điểm, xác nhận của Ban Chấp hành và hạn nộp. */
 export async function submitDossierAction(input: unknown): Promise<SubmitResult> {
-  return runAsLcd("gửi hồ sơ", async (owner) => {
+  return send("gửi hồ sơ", input, submitDossier);
+}
+
+/** Gửi lại các mục đã bổ sung kèm điểm đang nhập ở màn Phản hồi; máy chủ xét lại như trên, theo hạn bổ sung. */
+export async function resendDossierAction(input: unknown): Promise<SubmitResult> {
+  return send("gửi lại hồ sơ", input, resendDossier);
+}
+
+async function send(subject: string, input: unknown, task: typeof submitDossier): Promise<SubmitResult> {
+  return runAsLcd(subject, async (owner) => {
     const selfScoring = parseSelfScoring(input);
     if (!selfScoring) return { ok: false, error: MALFORMED_INPUT };
     try {
-      const { itemCount } = await submitDossier(db, owner, selfScoring);
+      const { itemCount } = await task(db, owner, selfScoring);
       return { ok: true, itemCount };
+    } catch (error) {
+      if (error instanceof UnseenScoresError) return { ok: false, error: error.message, hasUnseenScores: true };
+      throw error;
     } finally {
       // Bị từ chối cũng tải lại, vì lý do thường là hồ sơ đã đổi so với màn đang mở.
       refresh();
