@@ -2,6 +2,11 @@ import { findLogoPath, units } from "@/config/units";
 
 /** Bán kính ba quỹ đạo, từ trong ra ngoài. */
 export const RING_RADII_PX = [228, 302, 380] as const;
+/** Cỡ logo khoa trên từng quỹ đạo. */
+export const PLANET_SIZES_PX = [56, 60, 64] as const;
+export const SUN_SIZE_PX = 112;
+/** Tỉ lệ ép dọc vòng tròn thành elip, bằng cos(66 độ): quỹ đạo như nhìn chếch từ trên xuống. */
+export const ORBIT_SQUASH = 0.4067;
 
 const SCHOOL_UNIT_ID = "dhbk";
 const ANGLE_STEP_DEG = 360 / 9;

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { buildOrbitPlanets, RING_RADII_PX, schoolLogoPath, toMonogram, trailGradient } from "./orbit";
+import {
+  buildOrbitPlanets,
+  ORBIT_SQUASH,
+  PLANET_SIZES_PX,
+  RING_RADII_PX,
+  schoolLogoPath,
+  SUN_SIZE_PX,
+  toMonogram,
+  trailGradient,
+} from "./orbit";
 
 describe("toMonogram", () => {
   it("lấy chữ đầu của tên khoa, bỏ phần Liên chi đoàn khoa", () => {
@@ -44,6 +53,20 @@ describe("trailGradient", () => {
       const angles = [...gradient.matchAll(/ (-?[\d.]+)deg/g)].slice(1).map((match) => Number(match[1]));
       expect(angles).toEqual([...angles].sort((a, b) => a - b));
       expect(Math.min(...angles)).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe("kích thước quỹ đạo", () => {
+  it("logo khoa ở quỹ đạo trong không chạm logo trường khi đi qua phía trên, phía dưới", () => {
+    const innerHalfHeight = RING_RADII_PX[0] * ORBIT_SQUASH;
+    expect(innerHalfHeight).toBeGreaterThan(SUN_SIZE_PX / 2 + PLANET_SIZES_PX[0] / 2);
+  });
+
+  it("logo hai quỹ đạo kề nhau không chạm nhau ở hai đầu elip", () => {
+    for (let ring = 1; ring < RING_RADII_PX.length; ring++) {
+      const gap = RING_RADII_PX[ring] - RING_RADII_PX[ring - 1];
+      expect(gap).toBeGreaterThan((PLANET_SIZES_PX[ring] + PLANET_SIZES_PX[ring - 1]) / 2);
     }
   });
 });
