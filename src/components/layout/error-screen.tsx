@@ -33,7 +33,7 @@ export function ErrorScreen({ error, retry, homeHref }: ErrorScreenProps) {
     <StatusScreen
       icon={TriangleAlert}
       title="Chưa tải được trang"
-      description="Hệ thống đang gặp lỗi. Những gì bạn đã lưu trước đó không bị mất. Bạn thử lại sau ít phút; nếu vẫn lỗi, báo Đoàn trường kèm mã lỗi bên dưới."
+      description={`Hệ thống đang gặp lỗi. Dữ liệu đã lưu không bị mất. Bạn thử lại sau ít phút. Nếu vẫn lỗi, hãy báo Đoàn trường${digest ? " kèm mã lỗi bên dưới" : ""}.`}
       actions={
         <>
           <Button onClick={retry}>Thử lại</Button>
