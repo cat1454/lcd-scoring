@@ -25,7 +25,8 @@ deploy() {
   step="build"
   docker compose build --quiet
   step="sao lưu"
-  bash scripts/backup.sh
+  # Bản ngoài máy do lịch đêm lo; ở đây chỉ cần bản trong máy trước khi đổi bảng.
+  bash scripts/backup.sh --local-only
   step="cập nhật bảng"
   docker compose run --rm -T migrate
   step="chạy bản mới"

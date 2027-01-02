@@ -122,7 +122,28 @@ Kiểm tra xong, không cần CSDL cũ nữa thì xóa bằng `docker compose ex
 
 Bật lịch ở mục 6 thì máy tự sao lưu lúc 2 giờ 2 phút mỗi đêm và xóa bản quá 30 ngày.
 
-Bản sao lưu nằm cùng máy với CSDL thì mất máy là mất cả hai, nên chép thêm ra ngoài. File có dữ liệu tài khoản, chỉ để nơi Đoàn trường quản lý.
+### Chép ra ngoài máy
+
+Bản sao lưu nằm cùng máy với CSDL thì mất máy là mất cả hai. Khi `.env` có `OFFSITE_REMOTE`, lịch sao lưu đêm (mục 6) và mỗi lần chạy tay `bash scripts/backup.sh` sẽ chép file vừa tạo lên đó bằng rclone, rồi xóa các bản `lcd_*.dump` quá 30 ngày ngay trong thư mục đó. Chép lỗi thì script báo `LỖI`, bản trong máy vẫn giữ và bản cũ trong máy cũng chưa bị xóa. Không có `OFFSITE_REMOTE` thì chỉ sao lưu trong máy như trước. Lần sao lưu trước khi tự cập nhật chỉ giữ trong máy (`--local-only`), để Drive trục trặc không chặn việc cập nhật.
+
+File có bản băm mật khẩu và dữ liệu hồ sơ, nên lên Drive phải được mã hóa: dùng remote `crypt` của rclone bọc ngoài thư mục Drive. Làm một lần, bằng tài khoản chạy cron (cấu hình nằm ở `~/.config/rclone/rclone.conf` của tài khoản đó):
+
+1. Cài rclone: `sudo apt install -y rclone`.
+2. Trên Drive của Đoàn trường, tạo một thư mục riêng cho sao lưu, không chia sẻ cho LCĐ. Mã thư mục là phần sau `folders/` trên thanh địa chỉ.
+3. `rclone config`, tạo remote `lcd-drive`: loại `drive`, `scope` chọn `drive`, `root_folder_id` là mã thư mục ở bước 2. Máy chủ không có trình duyệt nên trả lời `n` ở câu hỏi dùng trình duyệt tự động, rồi chạy `rclone authorize "drive"` trên máy tính có trình duyệt, đăng nhập đúng tài khoản Drive của Đoàn trường và dán mã nhận được vào máy chủ.
+4. `rclone config` lần nữa, tạo remote `lcd-sao-luu`: loại `crypt`, `remote` là `lcd-drive:`, `filename_encryption` để `standard`, cho rclone sinh ngẫu nhiên cả hai mật khẩu. **Lưu hai mật khẩu này vào nơi Đoàn trường giữ mật khẩu**: mất máy chủ mà không có chúng thì không đọc được bản trên Drive.
+5. Thêm vào `.env`: `OFFSITE_REMOTE=lcd-sao-luu:`
+6. Thử: `bash scripts/backup.sh` phải in thêm dòng "Đã chép ra ngoài máy", và `rclone lsl lcd-sao-luu:` thấy file vừa tạo. Trên giao diện Drive, tên file đã bị mã hóa.
+
+Khôi phục từ bản trên Drive (ví dụ khi dựng lại máy): cài rclone, chép lại `rclone.conf` hoặc tạo lại hai remote với đúng hai mật khẩu đã lưu, rồi:
+
+```bash
+rclone lsl lcd-sao-luu:                                   # xem các bản đang có
+rclone copy lcd-sao-luu:<tên file>.dump backups/          # tải một bản về
+bash scripts/restore.sh backups/<tên file>.dump
+```
+
+Nên thử khôi phục từ Drive một lần sau khi cài, để chắc bản ngoài máy dùng được.
 
 ## 6. Cập nhật phiên bản
 
