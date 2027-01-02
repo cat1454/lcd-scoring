@@ -177,6 +177,49 @@ Bước nào lỗi thì các bước sau không chạy. Lỗi trước bước c
 
 Lần cập nhật sau, chạy `git switch develop` trước.
 
+## 7. Chuyển dữ liệu từ PostgreSQL 16 sang 18
+
+Chỉ cần cho máy đã có dữ liệu của bản 16 trong `data/postgres`. Bản 18 để dữ liệu ở `data/postgres-18` và không tự đọc dữ liệu cũ; cập nhật mà bỏ qua mục này thì web chạy trên CSDL trống. Web ngừng vài phút trong lúc chuyển.
+
+Làm hết trong cùng một cửa sổ lệnh. **Chạy bước 1 trước khi merge bản dùng PostgreSQL 18 vào `develop`**, để máy không tự cập nhật xen vào.
+
+1. Giữ khóa và xem phiên bản đang chạy:
+
+   ```bash
+   cd /opt/lcd-scoring
+   exec 9> .git/auto-update.lock && flock 9
+   git log -1 --format=%h                                  # ghi lại để quay lui
+   docker compose exec -T db postgres --version            # phải là 16
+   ```
+
+2. Merge, chờ CI trên `develop` xanh rồi lấy mã và build. Web vẫn đang chạy:
+
+   ```bash
+   git pull --ff-only && docker compose build
+   ```
+
+3. Dừng web để không ai ghi thêm, sao lưu, rồi khôi phục vào bản 18. Bước nào lỗi thì các bước sau không chạy:
+
+   ```bash
+   docker compose stop web \
+     && bash scripts/backup.sh \
+     && file=$(ls -t backups/*.dump | head -1) \
+     && docker compose up -d --wait db \
+     && docker compose exec -T db pg_restore -U lcd -d lcd --exit-on-error --single-transaction < "$file" \
+     && docker compose run --rm migrate \
+     && docker compose up -d --wait
+   ```
+
+4. Kiểm tra: `docker compose exec -T db postgres --version` phải là 18, rồi đăng nhập thử trên web. Dùng cách A ở mục 4 thì tạo lại Nginx như mục 6.
+
+Dữ liệu bản 16 vẫn nguyên trong `data/postgres`. Chỉ xóa khi đã dùng bản 18 ổn định và có bản sao lưu để ngoài máy.
+
+Để quay lui về bản 16, dùng mã đã ghi ở bước 1. Dữ liệu nhập sau khi chuyển sẽ không còn:
+
+```bash
+git switch --detach <mã đã ghi> && docker compose build && docker compose up -d --wait
+```
+
 ## Dừng
 
 `docker compose down` dừng dịch vụ và giữ dữ liệu trong `data/`. Đang bật tự động cập nhật thì tắt lịch trước, nếu không lần cập nhật sau sẽ báo lỗi vì CSDL đang tắt. Không xóa thư mục `data/`.
