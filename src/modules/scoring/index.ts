@@ -1,16 +1,30 @@
 export { scoreCountTiers, scoreParticipationMode, scorePassFail } from "./score-k1-k2-k4";
 export { scorePointsByOccurrence, scoreRatioTiers, scoreUnitSizeTiers } from "./score-k3-k5-k6";
+export {
+  capBonusTotal,
+  scoreAwardRank,
+  scoreCappedPerItem,
+  scoreManualEntry,
+  scoreQualitativeLevel,
+  scoreViolationDeduction,
+} from "./score-k7-k10";
 export type {
+  AwardRank,
+  AwardRankInput,
+  CappedPerItemInput,
   CountTiersInput,
+  ManualEntryInput,
   ParticipationModeInput,
   PassFailInput,
   PointsByOccurrenceInput,
+  QualitativeLevelInput,
   RatioRoundInput,
   RatioTiersInput,
   ScoreFailure,
   ScoreResult,
   ScoreSuccess,
   UnitSizeTiersInput,
+  ViolationDeductionInput,
 } from "./score-types";
 export { SCORING_TYPES } from "./types";
 export type {
