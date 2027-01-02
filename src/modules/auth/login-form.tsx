@@ -27,7 +27,6 @@ export function LoginForm() {
             name="username"
             key={state.username}
             defaultValue={state.username}
-            placeholder="Tên đăng nhập Đoàn trường cấp"
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
