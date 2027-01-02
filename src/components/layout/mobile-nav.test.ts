@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/lcd/ke-khai" }));
 
-const { MobileNav, mobileBarTitle } = await import("./mobile-nav");
+const { MobileNav, mobileBarTitle, lockPage } = await import("./mobile-nav");
 const { StepLine } = await import("./step-bar");
 
 describe("thanh đầu trang trên điện thoại", () => {
@@ -18,7 +18,8 @@ describe("thanh đầu trang trên điện thoại", () => {
   });
 
   it("nút mở menu trỏ tới ngăn kéo và báo đang đóng; ngăn kéo ẩn trên điện thoại khi đóng", () => {
-    const html = renderToStaticMarkup(createElement(MobileNav, { role: "lcd", logo: null, stepLine: null, children: "menu" }));
+    const props = { role: "lcd", logo: null, stepLine: null, children: "menu" } as const;
+    const html = renderToStaticMarkup(createElement(MobileNav, props));
     expect(html).toContain('aria-label="Mở menu"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('aria-controls="menu-chinh"');
@@ -36,4 +37,16 @@ describe("dòng bước thu gọn", () => {
   it("xong cả 5 bước thì báo đã xong", () => {
     expect(renderToStaticMarkup(StepLine({ currentStep: 6, viewerRole: "lcd" }))).toContain("Đã xong cả 5 bước");
   });
+});
+
+it("mở menu khóa nền, khi đóng hoặc đổi sang máy tính thì trả lại trạng thái cũ", () => {
+  const item = { inert: false };
+  const body = { style: { overflow: "auto" } };
+  const page = { body, querySelectorAll: () => [item] } as unknown as Document;
+  const restore = lockPage(page);
+  expect(item.inert).toBe(true);
+  expect(body.style.overflow).toBe("hidden");
+  restore();
+  expect(item.inert).toBe(false);
+  expect(body.style.overflow).toBe("auto");
 });

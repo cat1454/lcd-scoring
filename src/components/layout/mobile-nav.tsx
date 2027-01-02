@@ -25,36 +25,47 @@ interface MobileNavProps {
   children: ReactNode;
 }
 
-/**
- * Menu bên của khung. Từ màn `md` trở lên là cột cố định bên trái như cũ. Dưới `md` thu thành thanh đầu trang
- * có nút mở ngăn kéo, để nội dung trang nằm ngay dưới thanh thay vì dưới cả menu.
- */
-export function MobileNav({ role, logo, stepLine, children }: MobileNavProps) {
+/** Chặn cuộn và không để phím Tab đi vào nội dung phía sau ngăn kéo. */
+export function lockPage(page: Document) {
+  const previousOverflow = page.body.style.overflow;
+  const background = page.querySelectorAll<HTMLElement>("[data-menu-background]:not([inert])");
+  page.body.style.overflow = "hidden";
+  background.forEach((item) => (item.inert = true));
+  return () => {
+    page.body.style.overflow = previousOverflow;
+    background.forEach((item) => (item.inert = false));
+  };
+}
+
+function useDrawer() {
   const [open, setOpen] = useState(false);
   const openButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const title = mobileBarTitle(role, usePathname());
 
   useEffect(() => {
     if (!open) return;
+    const trigger = openButton.current;
     closeButton.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const onResize = () => setOpen(false);
+    desktop.addEventListener("change", onResize);
+    const restore = lockPage(document);
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
-      openButton.current?.focus();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", onResize);
+      restore();
+      trigger?.focus();
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
 
   function close() {
     setOpen(false);
-    openButton.current?.focus();
   }
 
   /** Bấm một liên kết trong ngăn kéo thì đóng lại, để trang mới hiện ngay. */
@@ -62,9 +73,19 @@ export function MobileNav({ role, logo, stepLine, children }: MobileNavProps) {
     if (open && event.target instanceof Element && event.target.closest("a")) setOpen(false);
   }
 
+  return { open, setOpen, openButton, closeButton, close, closeOnLink };
+}
+
+/**
+ * Menu bên của khung. Từ màn `md` trở lên là cột cố định bên trái như cũ. Dưới `md` thu thành thanh đầu trang
+ * có nút mở ngăn kéo, để nội dung trang nằm ngay dưới thanh thay vì dưới cả menu.
+ */
+export function MobileNav({ role, logo, stepLine, children }: MobileNavProps) {
+  const { open, setOpen, openButton, closeButton, close, closeOnLink } = useDrawer();
+  const title = mobileBarTitle(role, usePathname());
   return (
     <>
-      <div className="sticky top-0 z-30 border-b bg-background md:hidden">
+      <div data-menu-background="" className="sticky top-0 z-30 border-b bg-background md:hidden">
         <div className="flex h-14 items-center gap-2.5 px-3">
           {logo}
           <p className="min-w-0 flex-1 truncate font-bold">{title}</p>
@@ -86,6 +107,8 @@ export function MobileNav({ role, logo, stepLine, children }: MobileNavProps) {
       <aside
         id={DRAWER_ID}
         aria-label="Menu"
+        role={open ? "dialog" : undefined}
+        aria-modal={open || undefined}
         onClick={closeOnLink}
         className={cn(
           "flex flex-col gap-5 bg-background px-3.5 py-5 md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:overflow-y-auto",

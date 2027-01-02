@@ -37,8 +37,9 @@ export function AppShell({ role, accountName, unitId, years, currentStep, signOu
   return (
     <div className="flex flex-1 flex-col bg-canvas md:flex-row">
       <a
+        data-menu-background=""
         href="#noi-dung"
-        className="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+        className="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
         Bỏ qua menu, tới nội dung chính
       </a>
@@ -90,7 +91,7 @@ export function AppShell({ role, accountName, unitId, years, currentStep, signOu
           </div>
         </div>
       </MobileNav>
-      <main id="noi-dung" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8">
+      <main data-menu-background="" id="noi-dung" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8">
         <PageTrail role={role} />
         {children}
       </main>
