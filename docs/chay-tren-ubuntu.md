@@ -143,7 +143,7 @@ journalctl -t lcd-cap-nhat -t lcd-sao-luu --since today
 
 #### Nhánh và khung giờ
 
-Mặc định máy theo `develop`, tức mỗi PR vừa merge lên máy sau tối đa 5 phút. Máy dùng thật nên theo `main`, chỉ nhận bản đã phát hành bằng PR từ `develop` vào `main` (xem CONTRIBUTING.md):
+Mặc định máy theo `develop`, tức mỗi PR vừa merge lên máy sau tối đa 5 phút. Máy dùng thật nên theo `main`, chỉ nhận bản đã phát hành bằng PR từ `develop` vào `main` (xem CONTRIBUTING.md). Trước khi chuyển, phát hành một lần để `main` có ít nhất bản máy đang chạy: nếu `main` cũ hơn thì lệnh `git switch main` đưa mã trên máy về bản cũ, trong khi CSDL đã ở bản mới.
 
 ```bash
 echo 'UPDATE_BRANCH=main' >> .env
