@@ -54,15 +54,20 @@ const NO_SEATS: SeatAllocation = { winners: [], contested: [], openSeats: 0 };
 /**
  * Xếp danh hiệu và hạng cho mọi đơn vị trong kỳ.
  * Bằng tổng điểm thì cùng hạng, hạng sau bỏ cách (1, 2, 2, 4); riêng ở suất cuối của danh hiệu
- * giới hạn số suất, đơn vị được suất xếp trên.
+ * giới hạn số suất, đơn vị được suất xếp trên. Truyền `councilUnitIds` khi Hội đồng thi đua đã chọn
+ * các đơn vị được suất trong nhóm đồng điểm chờ xét.
  */
-export function rankUnits(units: readonly UnitScore[], awardTitles: readonly AwardTitleRule[]): RankingOutcome {
+export function rankUnits(
+  units: readonly UnitScore[],
+  awardTitles: readonly AwardTitleRule[],
+  councilUnitIds?: readonly string[],
+): RankingOutcome {
   const titles = [...awardTitles].sort((a, b) => a.position - b.position);
   assertSupported(titles);
 
   const limited = titles[0].quotaPercent === null ? null : titles[0];
   const unlimited = limited ? titles.slice(1) : titles;
-  const allocation = limited ? allocateSeats(units, limited) : NO_SEATS;
+  const allocation = resolveCouncil(limited ? allocateSeats(units, limited) : NO_SEATS, councilUnitIds);
   const { winners, contested, openSeats } = allocation;
 
   const titleOf = (unit: UnitScore): string | null => {
@@ -123,6 +128,26 @@ function splitAtLastSeat(units: readonly UnitScore[], seats: number, scoreOf: (u
   return tied.length === openSeats
     ? { winners: [...above, ...tied], contested: [], openSeats: 0 }
     : { winners: above, contested: tied, openSeats };
+}
+
+function resolveCouncil(allocation: SeatAllocation, councilUnitIds?: readonly string[]): SeatAllocation {
+  if (councilUnitIds === undefined) return allocation;
+  if (allocation.contested.length === 0) {
+    throw new RangeError("Không có nhóm đồng điểm chờ Hội đồng thi đua quyết định.");
+  }
+  if (new Set(councilUnitIds).size !== councilUnitIds.length) {
+    throw new RangeError("Danh sách Hội đồng thi đua chọn không được trùng Liên chi đoàn.");
+  }
+  if (councilUnitIds.length !== allocation.openSeats) {
+    throw new RangeError(`Hội đồng thi đua phải chọn đúng ${allocation.openSeats} Liên chi đoàn.`);
+  }
+  const contestedById = new Map(allocation.contested.map((unit) => [unit.unitId, unit]));
+  const chosen = councilUnitIds.map((unitId) => {
+    const unit = contestedById.get(unitId);
+    if (!unit) throw new RangeError("Liên chi đoàn Hội đồng thi đua chọn không thuộc nhóm đồng điểm.");
+    return unit;
+  });
+  return { winners: [...allocation.winners, ...chosen], contested: [], openSeats: 0 };
 }
 
 function rankOf(unit: UnitScore, units: readonly UnitScore[], { winners, contested, openSeats }: SeatAllocation): number | null {
