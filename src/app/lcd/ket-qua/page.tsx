@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PendingScreen } from "@/components/layout/pending-screen";
+import { UnitResultScreen } from "@/modules/ranking";
 
 export const metadata: Metadata = { title: "Kết quả" };
 
 export default function ResultPage() {
   return (
-    <>
-      <PageHeader title="Kết quả" />
-      <PendingScreen />
-    </>
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải kết quả…</p>}>
+      <UnitResultScreen />
+    </Suspense>
   );
 }

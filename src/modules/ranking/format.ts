@@ -1,4 +1,4 @@
-import type { QuotaSummaryView } from "./view-types";
+import type { AwardBadgeTone, QuotaSummaryView } from "./view-types";
 
 const TIME_ZONE = "Asia/Ho_Chi_Minh";
 const DECIMAL_PATTERN = /^([+-]?)(\d+)(?:\.(\d+))?$/;
@@ -31,6 +31,16 @@ export function formatScore(decimalText: string): string {
   const sign = rawSign === "-" && !isZero ? "-" : "";
 
   return fraction ? `${sign}${grouped},${fraction}` : `${sign}${grouped}`;
+}
+
+/** Chọn sắc thái nhãn theo cấu hình danh hiệu; không phụ thuộc BigNumber để dùng được ở trình duyệt. */
+export function getAwardTitleTone(title: {
+  minTotalScore: unknown | null;
+  quotaPercent: unknown | null;
+}): AwardBadgeTone {
+  if (title.quotaPercent !== null) return "info";
+  if (title.minTotalScore !== null) return "success";
+  return "neutral";
 }
 
 /** Sinh câu giải thích số suất tối đa từ cấu hình danh hiệu, không viết cứng ngưỡng hay phần trăm. */
