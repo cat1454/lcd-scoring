@@ -9,6 +9,8 @@ export interface DossierFeedback {
   /** Các mục có phản hồi, theo thứ tự bộ tiêu chí, mục thưởng ở cuối. */
   items: FeedbackItem[];
   sendings: DossierSending[];
+  /** Không có là Đoàn trường chưa chốt bộ tiêu chí. */
+  schoolYear?: string;
 }
 
 /** `unitId` lấy từ phiên đăng nhập, không nhận từ trình duyệt. */
@@ -19,7 +21,7 @@ export async function getFeedback(unitId: string): Promise<DossierFeedback> {
     const review = contents.reviews.get(condition.code);
     return review ? [{ ...review, condition, place: describePlace(contents, condition) }] : [];
   });
-  return { items, sendings: contents.sendings };
+  return { items, sendings: contents.sendings, schoolYear: contents.period.schoolYear };
 }
 
 function describePlace({ criteria }: DossierContents, condition: Condition): string {

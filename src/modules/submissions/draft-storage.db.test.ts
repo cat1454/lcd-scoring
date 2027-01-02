@@ -5,7 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createAccounts, createTestDatabase, createYear, type Database, points, type Year } from "@/prisma/test-database";
 
 import { listItems } from "./completeness";
-import type { ActivityDraft, DeclarationDraft } from "./declaration";
+import { type ActivityDraft, adoptSavedIds, type DeclarationDraft } from "./declaration";
+import { getDeclarationVersion } from "./declaration-version";
 import { readDossierContents } from "./dossier-contents";
 import { runOnDossier, saveDeclaration, saveScores, writeEntry } from "./draft-storage";
 import { pickChangedScores } from "./self-scoring";
@@ -45,7 +46,7 @@ beforeEach(async () => {
 });
 
 const finalization = () => ({ finalizedAt: new Date(), finalizedById: schoolUnionId });
-const owner = (unitId: string) => ({ unitId, accountId: accountIds[unitId] });
+const owner = (unitId: string) => ({ unitId, accountId: accountIds[unitId], schoolYear: year.period.schoolYear });
 /** lcd-cntt đã có hồ sơ, lcd-xaydung thì chưa. */
 const OPENED = "lcd-cntt";
 const UNOPENED = "lcd-xaydung";
@@ -56,8 +57,12 @@ const activity = (changes: Partial<ActivityDraft> = {}): ActivityDraft => ({
 });
 const draft = (changes: Partial<DeclarationDraft> = {}): DeclarationDraft => ({ links: [link("bao-cao")], activities: [], ...changes });
 
-const declare = (code: string, changes?: Partial<DeclarationDraft>, unitId = OPENED) =>
-  saveDeclaration(db, owner(unitId), code, draft(changes));
+/** Mặc định như vừa mở màn rồi lưu ngay. */
+const declare = async (code: string, changes?: Partial<DeclarationDraft>, unitId = OPENED) =>
+  declareFrom(await readEntry(code, unitId), code, changes, unitId);
+/** Lưu từ màn đang mở với bản kê khai `opened`. */
+const declareFrom = (opened: ConditionEntry, code: string, changes?: Partial<DeclarationDraft>, unitId = OPENED) =>
+  saveDeclaration(db, owner(unitId), code, { ...draft(changes), openedVersion: getDeclarationVersion(opened) });
 const score = (scores: Record<string, string>, unitId = OPENED) => saveScores(db, owner(unitId), scores);
 
 async function readEntry(code: string, unitId = OPENED): Promise<ConditionEntry> {
@@ -120,7 +125,7 @@ describe.skipIf(!adminUrl)("mở hồ sơ", () => {
 
   it("chưa chốt bộ tiêu chí thì từ chối kèm lý do", async () => {
     await db.orm.public.CriteriaSet.where({ id: year.criteriaSet.id }).updateFirst({ finalizedAt: null, finalizedById: null });
-    await expect(declare(FIRST, {}, UNOPENED)).rejects.toThrow(/chưa chốt bộ tiêu chí/);
+    await expect(declareFrom({ links: [], activities: [] }, FIRST, {}, UNOPENED)).rejects.toThrow(/chưa chốt bộ tiêu chí/);
   });
 });
 
@@ -167,6 +172,80 @@ describe.skipIf(!adminUrl)("lưu kê khai", () => {
 
     expect(mine.activities[0].id).not.toBe(theirs.id);
     expect((await readEntry(FIRST)).activities).toEqual([theirs]);
+  });
+});
+
+describe.skipIf(!adminUrl)("hai người cùng mở một điều kiện", () => {
+  let opened: ConditionEntry;
+
+  beforeEach(async () => {
+    opened = await declare(FIRST);
+  });
+
+  it("người lưu sau bị từ chối, phần người trước còn nguyên", async () => {
+    const saved = await declareFrom(opened, FIRST, { links: [link("bao-cao"), link("nguoi-truoc")], activities: [activity()] });
+
+    await expect(declareFrom(opened, FIRST, { links: [link("nguoi-sau")] })).rejects.toThrow(
+      /^Phần kê khai của điều kiện 1\.1 đã được sửa sau khi màn này mở.*tải lại trang/,
+    );
+    expect(await readEntry(FIRST)).toEqual(saved);
+  });
+
+  it("lưu cùng lúc thì chỉ một người lưu được, kể cả khi chưa có hồ sơ", async () => {
+    const blank = await readEntry(FIRST, UNOPENED);
+    for (const [from, unitId] of [[opened, OPENED], [blank, UNOPENED]] as const) {
+      const results = await Promise.allSettled(
+        ["a", "b"].map((name) => declareFrom(from, FIRST, { links: [link(name)] }, unitId)),
+      );
+      expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect((await readEntry(FIRST, unitId)).links).toHaveLength(1);
+    }
+  });
+
+  it("người kia chỉ lưu điểm hoặc sửa điều kiện khác thì vẫn lưu được", async () => {
+    await score({ [FIRST]: "2" });
+    await declare(SECOND);
+    await declareFrom(opened, FIRST, { links: [link("moi")] });
+
+    expect(await readEntry(FIRST)).toMatchObject({ links: [link("moi")], selfScore: 2 });
+  });
+
+  it("lưu được rồi mà mất trả lời của máy chủ thì bấm lưu lại không báo trùng, không tạo thêm hoạt động", async () => {
+    const changes = { links: [link("moi"), link("bao-cao")], activities: [activity()] };
+    const saved = await declareFrom(opened, FIRST, changes);
+
+    expect(await declareFrom(opened, FIRST, changes)).toEqual(saved);
+    expect(await listActivities()).toHaveLength(1);
+  });
+});
+
+describe.skipIf(!adminUrl)("màn mở từ năm học cũ", () => {
+  it("không lưu kê khai và điểm vào hồ sơ năm mới, kể cả khi năm mới chưa chốt bộ tiêu chí", async () => {
+    const oldOwner = owner(OPENED);
+    const oldEntry = await declare(FIRST);
+    startYear += 1;
+    year = await createYear(db, startYear);
+
+    const reason = `Màn này mở từ năm học ${oldOwner.schoolYear}, nay đã sang năm học ${year.period.schoolYear}. Tải lại trang rồi làm tiếp.`;
+    const input = { ...draft(), openedVersion: getDeclarationVersion(oldEntry) };
+    await expect(saveDeclaration(db, oldOwner, FIRST, input)).rejects.toThrow(reason);
+    await expect(saveScores(db, oldOwner, { [FIRST]: "3" })).rejects.toThrow(reason);
+    await db.orm.public.CriteriaSet.where({ id: year.criteriaSet.id }).updateFirst(finalization());
+    await expect(saveDeclaration(db, oldOwner, FIRST, input)).rejects.toThrow(reason);
+    expect(await listSubmissions()).toEqual([]);
+  });
+});
+
+describe.skipIf(!adminUrl)("sửa tiếp trong lúc đang lưu", () => {
+  it("lưu lại vẫn chỉ một hoạt động, kể cả khi đã gắn ở điều kiện khác", async () => {
+    const sent = [activity()];
+    const saved = await declare(FIRST, { activities: sent });
+    const edited = adoptSavedIds([activity({ postUrl: "https://facebook.com/1" })], sent, saved.activities);
+    await declare(SECOND, { activities: [activity({ id: saved.activities[0].id })] });
+
+    await declareFrom(saved, FIRST, { activities: edited });
+
+    expect(await listActivities()).toMatchObject([{ id: saved.activities[0].id, postUrl: "https://facebook.com/1" }]);
   });
 });
 

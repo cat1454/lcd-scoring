@@ -7,6 +7,7 @@ import { createAccounts, createTestDatabase, createYear, type Database, points, 
 
 import { listItems } from "./completeness";
 import type { DeclarationDraft } from "./declaration";
+import { getDeclarationVersion, getDeclarationVersions } from "./declaration-version";
 import { readDossierContents } from "./dossier-contents";
 import { saveDeclaration, saveScores } from "./draft-storage";
 import { createScoreDraft } from "./self-scoring";
@@ -54,17 +55,24 @@ beforeEach(async () => {
   });
 });
 
-const owner = (unitId: string) => ({ unitId, accountId: accountIds[unitId] });
+const owner = (unitId: string) => ({ unitId, accountId: accountIds[unitId], schoolYear: year.period.schoolYear });
 const link = (evidenceName: string) => ({ url: "https://drive.google.com/bao-cao", evidenceNames: [evidenceName] });
-const declare = (code: string, changes: Partial<DeclarationDraft> = {}, unitId = UNIT) =>
+const declare = async (code: string, changes: Partial<DeclarationDraft> = {}, unitId = UNIT) =>
   saveDeclaration(db, owner(unitId), code, {
     links: [link(code === BONUS ? "certificate" : "Báo cáo tổng kết")], activities: [], ...changes,
+    openedVersion: getDeclarationVersion((await readItem(code, unitId)).entry),
   });
 /** Mặc định như vừa mở màn rồi gửi ngay. */
-const submit = async (scores: Record<string, string>, { boardConfirmed = true, unitId = UNIT, openedScores = {} } = {}) =>
-  submitDossier(db, owner(unitId), {
-    scores, boardConfirmed, openedScores: { ...createScoreDraft(listItems(await read(unitId))), ...openedScores },
+const submit = async (
+  scores: Record<string, string>,
+  { boardConfirmed = true, unitId = UNIT, openedScores = {}, openedDeclarations = {} } = {},
+) => {
+  const items = listItems(await read(unitId));
+  return submitDossier(db, owner(unitId), {
+    scores, boardConfirmed, openedScores: { ...createScoreDraft(items), ...openedScores },
+    openedDeclarations: { ...getDeclarationVersions(items), ...openedDeclarations },
   });
+};
 
 const read = async (unitId = UNIT) => (await readDossierContents(db, unitId))!;
 async function readItem(code: string, unitId = UNIT): Promise<Condition> {
@@ -171,6 +179,28 @@ describe.skipIf(!adminUrl)("từ chối gửi thì không lưu gì", () => {
     expect(await countLogs()).toBe(logs);
   });
 
+  it("lỗi giữa chừng thì hủy cả lần gửi", async () => {
+    const logs = await countLogs();
+    const openedDeclarations = getDeclarationVersions(listItems(await read()));
+    // Mọi bước đã ghi xong, nhưng giao dịch hỏng ngay trước khi hoàn tất.
+    const broken = { transaction: (task: (tx: unknown) => unknown) => db.transaction(async (tx) => {
+      await task(tx);
+      throw new Error("mất kết nối");
+    }) } as unknown as Database;
+    await expect(submitDossier(broken, owner(UNIT), { scores: { [FIRST]: "3", [SECOND]: "5" }, openedScores: {}, openedDeclarations, boardConfirmed: true })).rejects.toThrow("mất kết nối");
+
+    expect(await listSubmissions()).toEqual([]);
+    expect(await readItem(FIRST)).toMatchObject({ status: "not_submitted" });
+    expect(await countLogs()).toBe(logs);
+  });
+});
+
+describe.skipIf(!adminUrl)("hồ sơ đã đổi so với màn đang mở", () => {
+  beforeEach(async () => {
+    await declare(FIRST);
+    await declare(SECOND);
+  });
+
   it("người khác vừa lưu điểm mới sau lúc mở màn thì không gửi đè điểm cũ", async () => {
     await declare(SECOND);
     await saveScores(db, owner(UNIT), { [FIRST]: "2", [SECOND]: "4" });
@@ -183,18 +213,21 @@ describe.skipIf(!adminUrl)("từ chối gửi thì không lưu gì", () => {
     expect(await readItem(FIRST)).toMatchObject({ status: "not_submitted", entry: { selfScore: 2 } });
   });
 
-  it("lỗi giữa chừng thì hủy cả lần gửi", async () => {
-    const logs = await countLogs();
-    // Mọi bước đã ghi xong, nhưng giao dịch hỏng ngay trước khi hoàn tất.
-    const broken = { transaction: (task: (tx: unknown) => unknown) => db.transaction(async (tx) => {
-      await task(tx);
-      throw new Error("mất kết nối");
-    }) } as unknown as Database;
-    await expect(submitDossier(broken, owner(UNIT), { scores: { [FIRST]: "3", [SECOND]: "5" }, openedScores: { [FIRST]: "", [SECOND]: "" }, boardConfirmed: true })).rejects.toThrow("mất kết nối");
+  it("người khác vừa thay link sau lúc mở màn thì không gửi khi chưa biết; mở lại màn thì gửi được", async () => {
+    const openedDeclarations = getDeclarationVersions(listItems(await read()));
+    await declare(FIRST, { links: [{ ...link("Báo cáo tổng kết"), url: "https://drive.google.com/khac" }] });
 
+    const scores = { [FIRST]: "3", [SECOND]: "5" };
+    await expect(submit(scores, { openedDeclarations })).rejects.toThrow(/^Điều kiện 1.1: nơi khác vừa sửa phần kê khai\.\nXem lại phần kê khai/);
     expect(await listSubmissions()).toEqual([]);
-    expect(await readItem(FIRST)).toMatchObject({ status: "not_submitted" });
-    expect(await countLogs()).toBe(logs);
+    expect(await submit(scores)).toMatchObject({ itemCount: 2 });
+  });
+
+  it("màn mở từ năm học cũ thì không gửi hồ sơ năm mới", async () => {
+    const oldOwner = { ...owner(UNIT), schoolYear: "2099-2100" };
+    const input = { scores: {}, openedScores: {}, openedDeclarations: {}, boardConfirmed: true };
+    await expect(submitDossier(db, oldOwner, input)).rejects.toThrow(/^Màn này mở từ năm học 2099-2100/);
+    expect(await listSubmissions()).toEqual([]);
   });
 });
 

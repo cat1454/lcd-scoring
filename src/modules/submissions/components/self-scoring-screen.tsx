@@ -11,5 +11,14 @@ export async function SelfScoringScreen() {
   const contents = await getDossierContents(user.unitId);
   if (!contents) return <CriteriaNotReady />;
   const { status, criteria, bonus, period, withdrawal } = contents;
-  return <SelfScoringForm status={status} period={period} withdrawal={withdrawal} groups={toScoreGroups(criteria, bonus)} />;
+  return (
+    <SelfScoringForm
+      // Sang năm học mới thì bỏ phần đang nhập của năm cũ.
+      key={period.schoolYear}
+      status={status}
+      period={period}
+      withdrawal={withdrawal}
+      groups={toScoreGroups(criteria, bonus)}
+    />
+  );
 }

@@ -4,10 +4,11 @@ import type { db as appDb } from "@/prisma/db";
 
 import { getSharedActivity, listActivityUsages } from "./activity-warnings";
 import { listItems } from "./completeness";
-import { type DeclarationDraft, toEntry, validateDeclaration } from "./declaration";
-import { readDossierContents, readEntries } from "./dossier-contents";
+import { type DeclarationSubmission, toEntry, validateDeclaration } from "./declaration";
+import { getDeclarationVersion, hasSameContent } from "./declaration-version";
+import { findLatestPeriod, readDossierContents, readEntries } from "./dossier-contents";
 import type { EntryStatus } from "./dossier-status";
-import { getItemHeading } from "./item-label";
+import { getItemHeading, getItemLabel } from "./item-label";
 import { openDossier, type OpenedDossier, type Transaction } from "./open-dossier";
 import { checkScoreDraft, type ScoreDraft } from "./self-scoring";
 import type { Activity, Condition, ConditionEntry, EvidenceLink } from "./types";
@@ -17,17 +18,19 @@ const CRITERIA_NOT_READY = "Đoàn trường chưa chốt bộ tiêu chí cho n�
 /** Liên chi đoàn chỉ ghi được mục ở các trạng thái này; mục đã nộp hoặc đã chấm thì giữ nguyên. */
 const WRITABLE_STATUSES: EntryStatus[] = ["not_submitted", "needs_supplement"];
 
-/** Lấy từ phiên đăng nhập, không nhận từ trình duyệt. */
+/** `unitId` và `accountId` lấy từ phiên đăng nhập, không nhận từ trình duyệt. */
 export interface DraftOwner {
   unitId: string;
   accountId: string;
+  /** Năm học của màn đang mở, do trình duyệt gửi lên; không còn là năm mới nhất thì từ chối. */
+  schoolYear: string;
 }
 
 /** Lý do không lưu được; thông báo hiện thẳng cho người dùng. */
 export class DraftError extends Error {}
 
-/** Điểm người khác vừa lưu sẽ bị đè; câu báo đã nêu đủ các điểm đó. */
-export class UnseenScoresError extends DraftError {}
+/** Người khác vừa đổi điểm hoặc phần kê khai sắp gửi; câu báo đã nêu đủ các chỗ đổi. */
+export class UnseenChangesError extends DraftError {}
 
 export interface DraftContext {
   tx: Transaction;
@@ -41,12 +44,15 @@ export interface DraftContext {
   accountId: string;
 }
 
-/** Lưu nháp phần kê khai của một mục, giữ điểm đã nhập. Trả về bản đã lưu, kèm mã thật của hoạt động mới. */
+/**
+ * Lưu nháp phần kê khai của một mục, giữ điểm đã nhập. Trả về bản đã lưu, kèm mã thật của hoạt động mới.
+ * Bản lưu thay cả bản cũ, nên bản cũ đã khác lúc mở màn thì từ chối để không xóa mất phần người khác vừa lưu.
+ */
 export function saveDeclaration(
   db: typeof appDb,
   owner: DraftOwner,
   conditionCode: string,
-  draft: DeclarationDraft,
+  draft: DeclarationSubmission,
 ): Promise<ConditionEntry> {
   return runOnDossier(db, owner, async (context) => {
     const condition = context.items.find(({ code }) => code === conditionCode);
@@ -57,10 +63,16 @@ export function saveDeclaration(
     const [error] = Object.values(validateDeclaration(condition, draft));
     if (error) throw new DraftError(error);
 
-    const { itemId } = await writeEntry(context, condition, {
-      ...toEntry(condition, draft),
-      selfScore: condition.entry.selfScore,
-    });
+    const entry = toEntry(condition, draft);
+    if (getDeclarationVersion(condition.entry) !== draft.openedVersion) {
+      // Lưu được rồi mà mất trả lời của máy chủ thì bấm lưu lại vẫn là đã lưu.
+      if (hasSameContent(condition.entry, entry)) return condition.entry;
+      throw new DraftError(
+        `Phần kê khai của ${getItemLabel(condition)} đã được sửa sau khi màn này mở, nên chưa lưu để không xóa mất phần đó. ` +
+          "Chép lại phần vừa nhập, tải lại trang rồi sửa tiếp.",
+      );
+    }
+    const { itemId } = await writeEntry(context, condition, { ...entry, selfScore: condition.entry.selfScore });
     return (await readEntries(context.tx, context.dossier.id)).get(itemId)!.entry!;
   });
 }
@@ -83,11 +95,17 @@ export function saveScores(db: typeof appDb, owner: DraftOwner, scores: ScoreDra
 /** Mở và khóa hồ sơ, đọc nội dung rồi chạy `task`, tất cả trong một giao dịch. */
 export function runOnDossier<T>(
   db: typeof appDb,
-  { unitId, accountId }: DraftOwner,
+  { unitId, accountId, schoolYear }: DraftOwner,
   task: (context: DraftContext) => Promise<T>,
 ): Promise<T> {
   return db.transaction(async (tx) => {
-    const dossier = await openDossier(tx, unitId);
+    const period = await findLatestPeriod(tx);
+    if (period && period.schoolYear !== schoolYear) {
+      throw new DraftError(
+        `Màn này mở từ năm học ${schoolYear}, nay đã sang năm học ${period.schoolYear}. Tải lại trang rồi làm tiếp.`,
+      );
+    }
+    const dossier = period && (await openDossier(tx, period.id, unitId));
     const contents = dossier && (await readDossierContents(tx, unitId));
     if (!contents) throw new DraftError(CRITERIA_NOT_READY);
     const isSubmitted = contents.status !== "not_submitted";

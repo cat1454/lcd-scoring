@@ -1,7 +1,7 @@
 import { isSameActivity } from "./activity-warnings";
 import { FANPAGE_LINK, getRequiredEvidence, LINK_OR_PHOTO } from "./completeness";
 import { checkDriveLink, checkPostLink } from "./evidence-link";
-import type { Condition, ConditionEntry, EvidenceCode, EvidenceLink } from "./types";
+import type { Activity, Condition, ConditionEntry, EvidenceCode, EvidenceLink } from "./types";
 
 /** Một dòng hoạt động đang nhập; ô chưa nhập là chuỗi rỗng. */
 export interface ActivityDraft {
@@ -15,6 +15,12 @@ export interface DeclarationDraft {
   participationMode?: string;
   activities: ActivityDraft[];
   links: EvidenceLink[];
+}
+
+/** Dữ liệu màn Kê khai gửi lên khi lưu. */
+export interface DeclarationSubmission extends DeclarationDraft {
+  /** `getDeclarationVersion` của bản đang lưu lúc mở màn, để không xóa mất phần người khác vừa lưu. */
+  openedVersion: string;
 }
 
 /** Lỗi theo ô, khóa dạng "activities.0.name", "links.1" hoặc "participationMode". */
@@ -52,6 +58,18 @@ const BLANK_ID = /^new-(\d+)$/;
 export function createBlankActivity(existing: Pick<ActivityDraft, "id">[]): ActivityDraft {
   const numbers = existing.map(({ id }) => Number(BLANK_ID.exec(id)?.[1] ?? 0));
   return { id: `new-${Math.max(0, ...numbers) + 1}`, name: "", heldOn: "", postUrl: "" };
+}
+
+/**
+ * Đổi mã của các dòng đã gửi đi lưu sang mã trong CSDL, giữ nguyên phần người dùng sửa tiếp trong lúc chờ.
+ * Không đổi thì lần lưu sau tạo thêm một hoạt động nữa.
+ */
+export function adoptSavedIds(rows: ActivityDraft[], sent: ActivityDraft[], saved: Activity[]): ActivityDraft[] {
+  return rows.map((row) => {
+    const sentRow = sent.find(({ id }) => id === row.id);
+    const savedRow = sentRow && saved.find((activity) => isSameActivity(activity, sentRow));
+    return savedRow ? { ...row, id: savedRow.id } : row;
+  });
 }
 
 const isBlank = ({ name, heldOn, postUrl }: ActivityDraft) => !name.trim() && !heldOn && !postUrl.trim();
@@ -138,9 +156,10 @@ function parseLink(value: unknown): EvidenceLink | null {
 }
 
 /** Đọc dữ liệu trình duyệt gửi lên; null là sai dạng, tức không đến từ form này. */
-export function parseDeclaration(value: unknown): DeclarationDraft | null {
+export function parseDeclaration(value: unknown): DeclarationSubmission | null {
   if (!isRecord(value) || !Array.isArray(value.activities) || !Array.isArray(value.links)) return null;
-  const { participationMode } = value;
+  const { participationMode, openedVersion } = value;
+  if (!isText(openedVersion)) return null;
   if (participationMode !== undefined && !isText(participationMode)) return null;
 
   const activities = value.activities.map(parseActivity);
@@ -150,5 +169,6 @@ export function parseDeclaration(value: unknown): DeclarationDraft | null {
     ...(participationMode !== undefined && { participationMode }),
     activities: activities.filter((activity) => activity !== null),
     links: links.filter((link) => link !== null),
+    openedVersion,
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   type ActivityDraft,
+  adoptSavedIds,
   createBlankActivity,
   type DeclarationDraft,
   getDeclarationFields,
@@ -174,20 +175,40 @@ describe("toEntry", () => {
   });
 });
 
+describe("adoptSavedIds", () => {
+  const added: ActivityDraft = { ...RUN, id: "new-1", name: " Giải chạy " };
+  const saved = { id: "ma-that", name: "Giải chạy", heldOn: RUN.heldOn };
+
+  it("dòng mới nhận mã thật nhưng giữ phần vừa sửa tiếp trong lúc chờ", () => {
+    const edited = { ...added, name: "Giải chạy mùa đông", postUrl: "" };
+    expect(adoptSavedIds([edited], [added], [saved])).toEqual([{ ...edited, id: "ma-that" }]);
+  });
+
+  it("dòng thêm trong lúc chờ, dòng trống lúc lưu và dòng đã có mã thật thì giữ nguyên", () => {
+    const rows = [RUN, { ...BLANK, id: "new-1", name: "Hội thao" }, { ...BLANK, id: "new-2" }];
+    expect(adoptSavedIds(rows, [RUN, { ...BLANK, id: "new-1" }], [{ ...saved, id: RUN.id }])).toEqual(rows);
+  });
+
+  it("hoạt động đã gửi bị sửa thì theo mã của bản sao vừa lưu", () => {
+    expect(adoptSavedIds([RUN], [RUN], [{ ...saved, id: "ban-sao" }])).toEqual([{ ...RUN, id: "ban-sao" }]);
+  });
+});
+
 describe("parseDeclaration", () => {
   it("nhận đúng dạng và bỏ trường lạ", () => {
     const valid = draft({ participationMode: "self_organized", activities: [RUN], links: [PLAN] });
-    expect(parseDeclaration({ ...valid, unitId: "khac" })).toEqual(valid);
-    expect(parseDeclaration(draft())).toEqual(draft());
+    expect(parseDeclaration({ ...valid, openedVersion: "v1", unitId: "khac" })).toEqual({ ...valid, openedVersion: "v1" });
+    expect(parseDeclaration({ ...draft(), openedVersion: "" })).toEqual({ ...draft(), openedVersion: "" });
   });
 
   it.each([
     ["null", null],
-    ["thiếu danh sách", {}],
-    ["hình thức không phải chữ", { ...draft(), participationMode: 1 }],
-    ["hoạt động thiếu ô", { ...draft(), activities: [{ id: "a1", name: "x" }] }],
-    ["link không phải chữ", { ...draft(), links: [{ evidenceNames: [], url: 1 }] }],
-    ["loại minh chứng không phải danh sách", { ...draft(), links: [{ evidenceNames: "approved_plan", url: "" }] }],
+    ["thiếu danh sách", { openedVersion: "" }],
+    ["thiếu bản kê khai lúc mở màn", draft()],
+    ["hình thức không phải chữ", { ...draft(), openedVersion: "", participationMode: 1 }],
+    ["hoạt động thiếu ô", { ...draft(), openedVersion: "", activities: [{ id: "a1", name: "x" }] }],
+    ["link không phải chữ", { ...draft(), openedVersion: "", links: [{ evidenceNames: [], url: 1 }] }],
+    ["loại minh chứng không phải danh sách", { ...draft(), openedVersion: "", links: [{ evidenceNames: "approved_plan", url: "" }] }],
   ])("từ chối %s", (_case, input) => {
     expect(parseDeclaration(input)).toBeNull();
   });

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { getDeclarationVersions } from "./declaration-version";
 import {
   checkScore,
   checkScoreDraft,
   checkSelfScoring,
   checkSendable,
-  checkUnseenScores,
+  checkUnseenChanges,
   createScoreDraft,
   isScorable,
   keepOpenedScores,
@@ -202,9 +203,11 @@ describe("keepOpenedScores", () => {
   });
 });
 
-describe("checkUnseenScores", () => {
+describe("checkUnseenChanges", () => {
   const saved = makeCondition("1.7", {}, { selfScore: 4 });
-  const check = (scores: ScoreDraft, openedScores: ScoreDraft) => checkUnseenScores([ready, saved], { scores, openedScores });
+  const openedDeclarations = getDeclarationVersions([ready, saved]);
+  const check = (scores: ScoreDraft, openedScores: ScoreDraft) =>
+    checkUnseenChanges([ready, saved], { scores, openedScores, openedDeclarations }, isScorable);
 
   it("từ chối khi lần gửi đè lên điểm người khác vừa lưu, vừa xóa hoặc vừa nhập cho mục mới", () => {
     expect(check({ "TC1.ND1.7": "2" }, { "TC1.ND1.7": "2" })).toMatch(/^Điều kiện 1.7: nơi khác vừa lưu 4 điểm\.\n/);
@@ -217,7 +220,10 @@ describe("checkUnseenScores", () => {
   it("nhiều mục cùng bị trùng thì nêu đủ từng mục kèm điểm đang lưu, vì lần gửi sau không báo lại", () => {
     const zero = makeCondition("1.8", {}, { selfScore: 0 });
     const scores = { "TC1.ND1.1": "3", "TC1.ND1.7": "2", "TC1.ND1.8": "1" };
-    expect(checkUnseenScores([ready, saved, zero], { scores, openedScores: { "TC1.ND1.1": "5" } })?.split("\n")).toEqual([
+    const submission = {
+      scores, openedScores: { "TC1.ND1.1": "5" }, openedDeclarations: getDeclarationVersions([ready, saved, zero]),
+    };
+    expect(checkUnseenChanges([ready, saved, zero], submission, isScorable)?.split("\n")).toEqual([
       "Điều kiện 1.1: nơi khác vừa xóa điểm.",
       "Điều kiện 1.7: nơi khác vừa lưu 4 điểm.",
       "Điều kiện 1.8: nơi khác vừa lưu 0 điểm.",
@@ -229,7 +235,34 @@ describe("checkUnseenScores", () => {
     expect(check({ "TC1.ND1.1": "5", "TC1.ND1.7": "2" }, { "TC1.ND1.1": "", "TC1.ND1.7": "4" })).toBeUndefined();
     expect(check({ "TC1.ND1.7": " 4 " }, { "TC1.ND1.7": "" })).toBeUndefined();
   });
+});
 
+describe("checkUnseenChanges, phần kê khai", () => {
+  const reply = (items: Condition[], scores: ScoreDraft, opened = [ready]) =>
+    checkUnseenChanges(
+      items,
+      { scores, openedScores: {}, openedDeclarations: getDeclarationVersions(opened) },
+      isScorable,
+    );
+  const changed = { ...ready, entry: { ...ready.entry, links: [{ ...ready.entry.links[0], url: "https://drive.google.com/khac" }] } };
+
+  it("từ chối khi nơi khác vừa thay link, và nhắc xem lại phần kê khai", () => {
+    expect(reply([changed], { "TC1.ND1.1": "3" })?.split("\n")).toEqual([
+      "Điều kiện 1.1: nơi khác vừa sửa phần kê khai.",
+      "Xem lại phần kê khai đó và ô điểm trên màn. Bấm gửi lần nữa là nộp nội dung đang lưu kèm điểm đang hiện ở đó.",
+    ]);
+  });
+
+  it("từ chối khi mục đang định nộp vừa mất minh chứng, hoặc mục khác vừa đủ minh chứng", () => {
+    const emptied = { ...ready, entry: noEvidence.entry };
+    expect(reply([emptied], { "TC1.ND1.1": "3" })).toMatch(/^Điều kiện 1.1: nơi khác vừa sửa phần kê khai\.\n/);
+    expect(reply([ready], {}, [emptied])).toMatch(/Điều kiện 1.1: nơi khác vừa sửa phần kê khai\./);
+  });
+
+  it("mục không nằm trong lần gửi thì không báo", () => {
+    expect(reply([{ ...changed, status: "submitted", closedReason: "Mục này đã nộp rồi." }], { "TC1.ND1.1": "3" })).toBeUndefined();
+    expect(reply([{ ...ready, entry: noEvidence.entry }], {})).toBeUndefined();
+  });
 });
 
 describe("checkSendable", () => {
@@ -274,17 +307,18 @@ describe("checkScoreDraft", () => {
 
 describe("parseSelfScoring", () => {
   it("đọc đúng dạng và bỏ trường lạ", () => {
-    const input = { scores: { a: "1" }, openedScores: { a: "" }, boardConfirmed: true };
+    const input = { scores: { a: "1" }, openedScores: { a: "" }, openedDeclarations: { a: "v1" }, boardConfirmed: true };
     expect(parseSelfScoring({ ...input, unitId: "khoa-b" })).toEqual(input);
   });
 
   it.each([
     ["rỗng", null],
-    ["thiếu điểm", { openedScores: {}, boardConfirmed: true }],
-    ["thiếu điểm lúc mở màn", { scores: {}, boardConfirmed: true }],
-    ["điểm là mảng", { scores: ["1"], openedScores: {}, boardConfirmed: true }],
-    ["điểm không phải chữ", { scores: { a: 1 }, openedScores: {}, boardConfirmed: true }],
-    ["xác nhận không phải đúng hoặc sai", { scores: {}, openedScores: {}, boardConfirmed: "true" }],
+    ["thiếu điểm", { openedScores: {}, openedDeclarations: {}, boardConfirmed: true }],
+    ["thiếu điểm lúc mở màn", { scores: {}, openedDeclarations: {}, boardConfirmed: true }],
+    ["thiếu phần kê khai lúc mở màn", { scores: {}, openedScores: {}, boardConfirmed: true }],
+    ["điểm là mảng", { scores: ["1"], openedScores: {}, openedDeclarations: {}, boardConfirmed: true }],
+    ["điểm không phải chữ", { scores: { a: 1 }, openedScores: {}, openedDeclarations: {}, boardConfirmed: true }],
+    ["xác nhận không phải đúng hoặc sai", { scores: {}, openedScores: {}, openedDeclarations: {}, boardConfirmed: "true" }],
   ])("từ chối dữ liệu %s", (_case, input) => {
     expect(parseSelfScoring(input)).toBeNull();
   });

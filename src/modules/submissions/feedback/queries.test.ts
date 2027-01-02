@@ -21,19 +21,21 @@ function contentsOf(items: Condition[], conditions = [condition, quiet]) {
     bonus: { items: [bonus], cap: 168 },
     reviews: new Map(items.map(({ code }) => [code, review])),
     sendings: SENDINGS,
+    period: { schoolYear: "2026-2027" },
   };
 }
 
 describe("getFeedback", () => {
   it("lấy cả điều kiện và mục thưởng có phản hồi, kèm vị trí trong bộ tiêu chí", async () => {
     getDossierContents.mockResolvedValue(contentsOf([bonus, condition]));
-    const { items, sendings } = await getFeedback("khoa-a");
+    const { items, sendings, schoolYear } = await getFeedback("khoa-a");
 
     expect(getDossierContents).toHaveBeenCalledWith("khoa-a");
     expect(items.map(({ place }) => place)).toEqual([
       "Tiêu chí 1 · Nội dung 2 · Điều kiện 2.1", "Điểm thưởng · Mục thưởng 4",
     ]);
     expect(sendings).toEqual(SENDINGS);
+    expect(schoolYear).toBe("2026-2027");
   });
 
   it("chưa có bộ tiêu chí thì không có phản hồi nào", async () => {

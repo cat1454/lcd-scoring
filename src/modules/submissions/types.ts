@@ -131,6 +131,8 @@ export interface ActivityPeriod {
 }
 
 export interface DossierPeriod extends ActivityPeriod {
+  /** Ví dụ "2026-2027". Màn gửi kèm khi lưu, để màn mở từ năm cũ không ghi vào hồ sơ năm mới. */
+  schoolYear: string;
   /** Hạn nộp chung của kỳ. */
   submissionDeadline: Date;
   /** Đã quá hạn nộp chung; mục có hạn riêng thì có thể vẫn còn hạn. */

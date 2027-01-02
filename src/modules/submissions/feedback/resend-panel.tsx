@@ -10,13 +10,12 @@ import { FieldError } from "@/components/ui/field";
 import { resendDossierAction, type SubmitResult } from "../actions";
 import { ScoreField } from "../components/condition-score-row";
 import { ConfirmationField } from "../components/score-summary";
+import { useOpenedDossier } from "../components/use-opened-dossier";
 import { getItemHeading, getItemLabel } from "../item-label";
 import {
   BOARD_CONFIRMATION_ERROR,
   findScoreErrors,
-  keepOpenedScores,
   mergeScores,
-  type ScoreDraft,
   type SelfScoring,
 } from "../self-scoring";
 import { receiveReply } from "../server-reply";
@@ -24,6 +23,8 @@ import type { Condition } from "../types";
 import { checkResend, countOpenSupplements, type SupplementSummary } from "./supplement";
 
 interface ResendPanelProps {
+  /** Năm học của màn đang mở. */
+  schoolYear: string;
   summary: SupplementSummary;
   /** Các mục đã bổ sung, sẽ nằm trong lần gửi lại. */
   items: Condition[];
@@ -32,11 +33,9 @@ interface ResendPanelProps {
 const NEW_DRAFT: SelfScoring = { scores: {}, boardConfirmed: false };
 
 /** Xem lại điểm, xác nhận rồi gửi lại. Gửi xong thì chỉ còn thông báo. */
-export function ResendPanel({ summary, items }: ResendPanelProps) {
+export function ResendPanel({ schoolYear, summary, items }: ResendPanelProps) {
   /** `scores` chỉ giữ ô đã sửa trên màn này. */
   const [draft, setDraft] = useState(NEW_DRAFT);
-  /** Điểm đang lưu lúc bắt đầu sửa từng ô; xóa đi là nhớ lại từ điểm màn vừa tải. */
-  const [openedScores, setOpenedScores] = useState<ScoreDraft>({});
   const [showsErrors, setShowsErrors] = useState(false);
   const [result, setResult] = useState<SubmitResult>();
   const [isPending, startTransition] = useTransition();
@@ -46,8 +45,7 @@ export function ResendPanel({ summary, items }: ResendPanelProps) {
   const scores = mergeScores(items, draft.scores);
   const errors = findScoreErrors(items, scores);
   const blockedReason = checkResend(summary);
-  const keptScores = keepOpenedScores(items, draft.scores, openedScores);
-  if (keptScores !== openedScores) setOpenedScores(keptScores);
+  const { opened, keepDeclarations, forgetAll } = useOpenedDossier(items, draft.scores);
 
   // Next giữ màn này khi sang màn khác; rời màn thì bỏ thông báo cũ, nhưng giữ điểm đang nhập.
   useLayoutEffect(() => () => setResult(undefined), []);
@@ -62,13 +60,14 @@ export function ResendPanel({ summary, items }: ResendPanelProps) {
       flushSync(() => setShowsErrors(true));
       return container.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     }
+    keepDeclarations();
+    const input = { ...draft, ...opened, scores };
     startTransition(async () => {
-      const input = { scores, openedScores: { ...mergeScores(items), ...keptScores }, boardConfirmed: draft.boardConfirmed };
-      const reply: SubmitResult = await receiveReply(resendDossierAction(input));
+      const reply: SubmitResult = await receiveReply(resendDossierAction(schoolYear, input));
       startTransition(() => {
         setResult(reply);
-        // Câu báo trùng đã nêu điểm đang lưu, nên lần gửi sau so với điểm màn vừa tải. Lỗi khác thì người gửi chưa biết.
-        if (reply.ok || reply.hasUnseenScores) setOpenedScores({});
+        // Câu báo trùng đã nêu các chỗ đổi, nên lần gửi sau so với bản màn vừa tải. Lỗi khác thì người gửi chưa biết.
+        if (reply.ok || reply.hasUnseenChanges) forgetAll();
         if (!reply.ok) return;
         // Lần gửi nào cũng phải xác nhận lại.
         setDraft(NEW_DRAFT);

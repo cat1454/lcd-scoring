@@ -52,8 +52,8 @@ export async function DeclarationScreen({ conditionCode }: DeclarationScreenProp
 
   return (
     <DeclarationForm
-      // Mục vừa bị khóa thì dựng lại form, bỏ phần đang sửa mà chưa lưu.
-      key={`${condition.code} ${condition.closedReason ?? ""}`}
+      // Mục vừa bị khóa, hoặc sang năm học mới, thì dựng lại form, bỏ phần đang sửa mà chưa lưu.
+      key={`${period.schoolYear} ${condition.code} ${condition.closedReason ?? ""}`}
       condition={condition}
       breadcrumb={breadcrumb}
       listHref={listHref}

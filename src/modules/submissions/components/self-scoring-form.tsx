@@ -16,7 +16,6 @@ import type { ScoreGroup } from "../score-groups";
 import {
   BOARD_CONFIRMATION_ERROR,
   createScoreDraft,
-  keepOpenedScores,
   pickChangedScores,
   type ScoreDraft,
   type ScoreErrors,
@@ -28,6 +27,7 @@ import { receiveReply } from "../server-reply";
 import type { DossierPeriod, WithdrawalState } from "../types";
 import { ScoreGroupTable } from "./score-group-table";
 import { type LastAction, ScoreSummary } from "./score-summary";
+import { useOpenedDossier } from "./use-opened-dossier";
 
 const dropSaved = (edits: ScoreDraft, saved: ScoreDraft): ScoreDraft =>
   Object.fromEntries(Object.entries(edits).filter(([code, text]) => text !== saved[code]));
@@ -44,8 +44,6 @@ export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScor
   const items = groups.flatMap((group) => group.items);
   /** `scores` chỉ giữ ô đã sửa trên màn này. */
   const [draft, setDraft] = useState<SelfScoring>({ scores: {}, boardConfirmed: false });
-  /** Điểm đang lưu lúc bắt đầu sửa từng ô; xóa đi là nhớ lại từ điểm màn vừa tải. */
-  const [openedScores, setOpenedScores] = useState<ScoreDraft>({});
   const [openCodes, setOpenCodes] = useState<string[]>([]);
   const [showsErrors, setShowsErrors] = useState(false);
   /** Có `draft` thì chỉ hiện khi bản đó chưa bị sửa tiếp. */
@@ -56,8 +54,7 @@ export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScor
   // Next giữ màn này khi sang màn khác, nên phần kê khai có thể đã đổi so với lúc nhập điểm.
   const scores = createScoreDraft(items, draft.scores);
   const errors = validateScores(items, scores);
-  const keptScores = keepOpenedScores(items, draft.scores, openedScores);
-  if (keptScores !== openedScores) setOpenedScores(keptScores);
+  const { opened, keepDeclarations, forgetScores, forgetAll } = useOpenedDossier(items, draft.scores);
 
   // Rời màn thì bỏ thông báo cũ, nhưng giữ điểm đang nhập.
   useLayoutEffect(() => () => setLastAction(undefined), []);
@@ -79,15 +76,18 @@ export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScor
     const wrongScores = validateFilledScores(items, scores);
     if (Object.keys(wrongScores).length > 0) return openErrors(wrongScores);
     setLastAction({ action: "save", draft });
+    keepDeclarations();
     startTransition(async () => {
-      const result: SaveScoresResult = await receiveReply(saveScoresAction(pickChangedScores(items, draft.scores)));
+      const result: SaveScoresResult = await receiveReply(
+        saveScoresAction(period.schoolYear, pickChangedScores(items, draft.scores)),
+      );
       if (!result.ok) return setLastAction({ action: "save", draft, result });
       // Ô đã lưu thì từ nay hiện theo điểm trong CSDL; ô vừa sửa tiếp trong lúc chờ thì giữ.
       const savedDraft = { ...draft, scores: {} };
       // Đổi cùng lúc với dữ liệu mới từ máy chủ, để ô không chớp về điểm cũ.
       startTransition(() => {
         setDraft((current) => (current === draft ? savedDraft : { ...current, scores: dropSaved(current.scores, draft.scores) }));
-        setOpenedScores({});
+        forgetScores();
         setLastAction({ action: "save", draft: savedDraft, result });
       });
     });
@@ -99,12 +99,13 @@ export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScor
       return openErrors(errors);
     }
     setLastAction({ action: "submit", draft });
-    const submission = { ...draft, scores, openedScores: { ...createScoreDraft(items), ...keptScores } };
+    keepDeclarations();
+    const submission = { ...draft, ...opened, scores };
     startTransition(async () => {
-      const result: SubmitResult = await receiveReply(submitDossierAction(submission));
+      const result: SubmitResult = await receiveReply(submitDossierAction(period.schoolYear, submission));
       startTransition(() => {
-        // Câu báo trùng đã nêu điểm đang lưu, nên lần gửi sau so với điểm màn vừa tải. Lỗi khác thì người gửi chưa biết.
-        if (result.ok || result.hasUnseenScores) setOpenedScores({});
+        // Câu báo trùng đã nêu các chỗ đổi, nên lần gửi sau so với bản màn vừa tải. Lỗi khác thì người gửi chưa biết.
+        if (result.ok || result.hasUnseenChanges) forgetAll();
         if (!result.ok) return setLastAction({ action: "submit", draft, result });
         // Lần gửi nào cũng phải xác nhận lại.
         setDraft((current) => ({ scores: dropSaved(current.scores, draft.scores), boardConfirmed: false }));
@@ -116,8 +117,11 @@ export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScor
   const withdraw = (reason: string) => {
     if (!withdrawal) return;
     setLastAction({ action: "withdraw" });
+    keepDeclarations();
     startTransition(async () => {
-      const result: WithdrawResult = await receiveReply(withdrawDossierAction({ round: withdrawal.round, reason }));
+      const result: WithdrawResult = await receiveReply(
+        withdrawDossierAction(period.schoolYear, { round: withdrawal.round, reason }),
+      );
       startTransition(() => {
         // Lần gửi sau khi rút cũng phải xác nhận lại.
         if (result.ok) setDraft((current) => ({ ...current, boardConfirmed: false }));
