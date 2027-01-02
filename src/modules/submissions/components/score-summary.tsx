@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 import type { SaveScoresResult, SubmitResult, WithdrawResult } from "../actions";
 import { countIncompleteBonus, countProgress } from "../completeness";
-import type { DossierStatus } from "../dossier-status";
+import { type DossierStatus, RESULTS_PUBLISHED } from "../dossier-status";
 import {
   BONUS_GROUP_CODE,
   getGroupMaxPoints,
@@ -30,6 +30,8 @@ export type LastAction =
 interface ScoreSummaryProps {
   status: DossierStatus;
   isPastDeadline: boolean;
+  /** Đoàn trường đã công bố xếp loại: chỉ còn xem. */
+  isPublished: boolean;
   submissionDeadline: Date;
   /** Không có là hồ sơ chưa gửi hoặc đã rút. */
   withdrawal?: WithdrawalState;
@@ -48,10 +50,14 @@ interface ScoreSummaryProps {
   onWithdraw: (reason: string) => void;
 }
 
-export function ScoreSummary({ status, isPastDeadline, groups, scores, withdrawal, ...props }: ScoreSummaryProps) {
+export function ScoreSummary({
+  status, isPastDeadline, isPublished, groups, scores, withdrawal, ...props
+}: ScoreSummaryProps) {
   const titleId = useId();
   const items = groups.flatMap((group) => group.items);
-  const blockedReason = checkSendable(items, { isSubmitted: status !== "not_submitted", isPastDeadline });
+  const blockedReason = isPublished
+    ? RESULTS_PUBLISHED
+    : checkSendable(items, { isSubmitted: status !== "not_submitted", isPastDeadline });
   return (
     <section aria-labelledby={titleId} className="surface space-y-4 px-5 py-5 text-sm lg:sticky lg:top-6">
       <DossierStatusLine status={status} />
@@ -67,7 +73,7 @@ export function ScoreSummary({ status, isPastDeadline, groups, scores, withdrawa
       <ScoreTotals titleId={titleId} groups={groups} scores={scores} canSend={!blockedReason} />
       {blockedReason ? <p className="border-t pt-4 text-muted-foreground">{blockedReason}</p> : <SendControls {...props} />}
       <ResultNotice lastAction={props.lastAction} />
-      {withdrawal && (
+      {withdrawal && !isPublished && (
         <WithdrawPanel
           withdrawal={withdrawal}
           submissionDeadline={props.submissionDeadline}

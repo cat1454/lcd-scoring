@@ -11,6 +11,9 @@ export type EntryStatus =
 /** Nhãn của cả hồ sơ; không lưu trong CSDL. */
 export type DossierStatus = "not_submitted" | "needs_supplement" | "scored" | "reviewing" | "submitted";
 
+/** Lý do chặn mọi thao tác khi kết quả của kỳ đã công bố; Đoàn trường mở lại thì hết chặn. */
+export const RESULTS_PUBLISHED = "Đoàn trường đã công bố xếp loại nên hồ sơ đã khóa.";
+
 export interface ConditionReview {
   status: EntryStatus;
   /** Liên chi đoàn đã nộp điều kiện này trong một lần gửi chưa rút. */

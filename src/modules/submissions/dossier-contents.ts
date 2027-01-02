@@ -9,6 +9,7 @@ import {
   type DossierStatus,
   type EntryStatus,
   getDossierStatus,
+  RESULTS_PUBLISHED,
 } from "./dossier-status";
 import { getLastReturn } from "./feedback/supplement";
 import type {
@@ -60,7 +61,7 @@ export async function readDossierContents(db: Database, unitId: string): Promise
   const activeSending = sendings.findLast(({ withdrawnAt }) => !withdrawnAt);
   const conditions = items.map((item) => ({
     sectionId: item.sectionId,
-    condition: toCondition(item, entries.get(item.id), item.submissionDeadline ?? period.submissionDeadline, now),
+    condition: toCondition(item, entries.get(item.id), period, now),
   }));
   return {
     status: getDossierStatus(review),
@@ -115,9 +116,10 @@ function findLatestCriteriaSet(db: Database, periodId: string) {
     .first();
 }
 
+type PeriodRow = NonNullable<Awaited<ReturnType<typeof findLatestPeriod>>>;
 type ItemRow = NonNullable<Awaited<ReturnType<typeof findCriteriaSet>>>["items"][number];
 
-function toCondition(item: ItemRow, record: EntryRecord | undefined, deadline: Date, now: Date): Condition {
+function toCondition(item: ItemRow, record: EntryRecord | undefined, period: PeriodRow, now: Date): Condition {
   // Đã kiểm tra bằng validateScoringParams khi nhập file; kiểu JSON không giữ được interface.
   const params = item.scoringParams as unknown as ScoringParams;
   const status = record?.status ?? getInitialStatus(item);
@@ -137,7 +139,9 @@ function toCondition(item: ItemRow, record: EntryRecord | undefined, deadline: D
     evidenceRequirement: item.evidenceRequirement ?? undefined,
     scoringRuleText: item.scoringRuleText ?? undefined,
     status,
-    closedReason: getClosedReason(status, deadline, record, now),
+    closedReason: period.publishedAt
+      ? RESULTS_PUBLISHED
+      : getClosedReason(status, item.submissionDeadline ?? period.submissionDeadline, record, now),
     submittedScore: record?.submittedScore,
     draftedAt: record?.draftedAt,
     entry: record?.entry ?? { links: [], activities: [] },
