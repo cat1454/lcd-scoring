@@ -16,6 +16,7 @@ if [[ -n "\${KILL_ON:-}" && "$*" == *"$KILL_ON"* ]]; then kill -9 "$PPID"; exit 
 if [[ "$*" == "compose config --services" ]]; then echo "$SERVICES"; fi
 `;
 const FAKE_CURL = `#!/usr/bin/env bash
+if [[ "$*" == *--data-urlencode* ]]; then echo "notify $*" >> "$CALLS"; exit 0; fi
 echo "$CI_RESPONSE"
 `;
 const FAKE_BACKUP = `echo "backup" >> "$CALLS"
@@ -79,6 +80,7 @@ describe.skipIf(process.platform === "win32")("tự cập nhật web", () => {
     git(author, "switch", "-qC", "develop");
     mkdirSync(join(author, "scripts"));
     copyFileSync(SCRIPT, join(author, "scripts/auto-update.sh"));
+    copyFileSync(join(import.meta.dirname, "notify.sh"), join(author, "scripts/notify.sh"));
     writeFileSync(join(author, "scripts/backup.sh"), FAKE_BACKUP);
     pushNewVersion("v1");
     git(root, "clone", "-q", "origin.git", "server");
@@ -141,6 +143,14 @@ describe.skipIf(process.platform === "win32")("tự cập nhật web", () => {
     expect(status).not.toBe(0);
     expect(calls.some((call) => call.includes("up -d"))).toBe(false);
     expect(output).toContain(`LỖI ở bước "${step}"`);
+  });
+
+  it("có ALERT_URL thì gửi cảnh báo khi cập nhật lỗi", () => {
+    pushNewVersion("v2");
+    const { calls } = runUpdate({ env: { FAIL_ON: "build", ALERT_URL: "https://example.vn/bao" } });
+    const notify = calls.find((call) => call.startsWith("notify "));
+    expect(notify).toContain('Tự cập nhật lỗi ở bước "build"');
+    expect(notify).toMatch(/https:\/\/example\.vn\/bao$/);
   });
 
   it("sao lưu lỗi thì không đụng tới bảng và web", () => {

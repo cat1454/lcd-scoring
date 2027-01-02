@@ -90,6 +90,7 @@ on_error() {
   fi
   rm -f "$IN_PROGRESS"
   log "LỖI ở bước \"$step\". Xem mục 6 trong docs/chay-tren-ubuntu.md."
+  bash scripts/notify.sh "Tự cập nhật lỗi ở bước \"$step\". Xem journalctl -t lcd-cap-nhat." > /dev/null
 }
 trap on_error ERR
 main "$@"
