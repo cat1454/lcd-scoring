@@ -1,6 +1,6 @@
 import { BigNumber } from "@prisma/orm-postgres/runtime";
 
-import { hasOfficialScore, type RankingEntryStatus, type RankingUnit } from "../board-state";
+import { hasOfficialScore, type RankingEntryStatus, type RankingPeriod, type RankingUnit } from "../board-state";
 import { formatSchoolYear } from "../format";
 import { findLatestPeriod, type RankingDatabase } from "../ranking-board";
 import { formatDisplayNumber } from "./format";
@@ -109,7 +109,7 @@ export interface PublishedUnitResult {
   standings: StandingRow[];
 }
 
-type UnitResult = UnpublishedUnitResult | PublishedUnitResult;
+export type UnitResult = UnpublishedUnitResult | PublishedUnitResult;
 
 interface UnitEntryRecord {
   status: RankingEntryStatus;
@@ -120,43 +120,53 @@ interface UnitEntryRecord {
 const ZERO = new BigNumber(0);
 const MAX_READ_ATTEMPTS = 3;
 
-type PeriodRow = NonNullable<Awaited<ReturnType<typeof findLatestPeriod>>>;
 type LoadedUnitData =
   | { ok: true; result: PublishedUnitResult }
   | { ok: false; missingPart: string };
 
-/**
- * Đọc kết quả kỳ cả năm học mới nhất cho một Liên chi đoàn.
- * Chưa công bố hoặc đang mở lại thì dừng ngay sau lần đọc kỳ đầu. Sau mỗi lần tải chi tiết (dù đủ hay thiếu),
- * đọc lại kỳ theo id để không trả điểm chưa công bố hay báo nhầm lỗi dữ liệu nếu kỳ bị mở lại giữa lúc đọc.
- */
+/** Đọc kết quả kỳ cả năm học mới nhất cho một Liên chi đoàn. */
 export async function readUnitResult(
   db: RankingDatabase,
   unitId: string,
   units: readonly RankingUnit[],
 ): Promise<UnitResult> {
-  const initialPeriod = await findLatestPeriod(db);
-  if (!initialPeriod || initialPeriod.publishedAt === null) {
-    return { published: false, schoolYear: initialPeriod?.schoolYear ?? null };
+  const period = await findLatestPeriod(db);
+  if (!period) return { published: false, schoolYear: null };
+  return readUnitResultForPeriod(db, period, unitId, units);
+}
+
+/**
+ * Đọc kết quả một kỳ cho trước của một Liên chi đoàn.
+ * Chưa công bố hoặc đang mở lại thì trả ngay, không truy vấn hồ sơ, điểm, hạng hay xếp loại.
+ * Sau mỗi lần tải chi tiết (dù đủ hay thiếu), đọc lại kỳ theo id để không trả điểm chưa công bố
+ * hay báo nhầm lỗi dữ liệu nếu kỳ bị mở lại giữa lúc đọc.
+ */
+export async function readUnitResultForPeriod(
+  db: RankingDatabase,
+  initialPeriod: RankingPeriod,
+  unitId: string,
+  units: readonly RankingUnit[],
+): Promise<UnitResult> {
+  if (initialPeriod.publishedAt === null) {
+    return { published: false, schoolYear: initialPeriod.schoolYear };
   }
 
   const unitName = units.find(({ id }) => id === unitId)?.name ?? unitId;
-  let period: PeriodRow = initialPeriod;
+  let period = initialPeriod;
+  let publishedAt = initialPeriod.publishedAt;
 
   for (let attempt = 0; attempt < MAX_READ_ATTEMPTS; attempt += 1) {
-    if (period.publishedAt === null) {
-      return { published: false, schoolYear: period.schoolYear };
-    }
-    const loaded = await tryLoadPublishedResult(db, period, period.publishedAt, unitId, unitName, units);
+    const loaded = await tryLoadPublishedResult(db, period, publishedAt, unitId, unitName, units);
     const refreshed = await db.orm.public.EvaluationPeriod.where({ id: period.id }).first();
     if (!refreshed || refreshed.publishedAt === null) {
       return { published: false, schoolYear: refreshed?.schoolYear ?? period.schoolYear };
     }
-    if (refreshed.publishedAt.getTime() === period.publishedAt.getTime()) {
+    if (refreshed.publishedAt.getTime() === publishedAt.getTime()) {
       if (loaded.ok) return loaded.result;
       throw missingPublishedDataError(period.schoolYear, unitName, unitId, loaded.missingPart);
     }
     period = refreshed;
+    publishedAt = refreshed.publishedAt;
   }
 
   throw new Error(
@@ -166,7 +176,7 @@ export async function readUnitResult(
 
 async function tryLoadPublishedResult(
   db: RankingDatabase,
-  period: PeriodRow,
+  period: RankingPeriod,
   publishedAt: Date,
   unitId: string,
   unitName: string,
@@ -211,7 +221,7 @@ function missingPublishedDataError(
   );
 }
 
-function findCriteriaSetWithContents(db: RankingDatabase, criteriaSetId: string) {
+export function findCriteriaSetWithContents(db: RankingDatabase, criteriaSetId: string) {
   return db.orm.public.CriteriaSet
     .where({ id: criteriaSetId })
     .include("criteria", (criteria) =>
@@ -251,7 +261,8 @@ async function readUnitEntries(db: RankingDatabase, dossierId: string): Promise<
   );
 }
 
-type CriteriaSetRow = NonNullable<Awaited<ReturnType<typeof findCriteriaSetWithContents>>>;
+export type CriteriaSetWithContents = NonNullable<Awaited<ReturnType<typeof findCriteriaSetWithContents>>>;
+type CriteriaSetRow = CriteriaSetWithContents;
 type RankingResultRow = Awaited<ReturnType<typeof readPublishedRankingRows>>[number];
 
 interface AssembleInput {

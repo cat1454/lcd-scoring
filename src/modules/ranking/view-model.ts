@@ -105,7 +105,9 @@ function buildCouncilCaseView(
   };
 }
 
-function buildCouncilDecisions(rows: readonly RankingRow[]): CouncilDecisionRecordView[] {
+export function buildCouncilDecisions(
+  rows: readonly { unitName: string; councilDecision: string | null }[],
+): CouncilDecisionRecordView[] {
   const byReason = new Map<string, string[]>();
   for (const row of rows) {
     const reason = row.councilDecision?.trim();
