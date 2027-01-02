@@ -108,6 +108,17 @@ Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu 
 
 Điểm Đoàn trường tự nhập từ phần mềm khác không làm hồ sơ thành "Đang chấm". Trong bảng này, "điều kiện" gồm cả mục thưởng LCĐ đã nộp (dòng 14).
 
+## Thẩm định và chấm điểm
+
+Chủ repo chốt ngày 02/01/2027 ở [issue 129](https://github.com/cat1454/lcd-scoring/issues/129), theo các phương án 1A, 2A, 3A, 4A.
+
+| # | Vấn đề | Đã chốt |
+| --- | --- | --- |
+| 1 | Điểm chính thức | Cho phép số thập phân không âm, không vượt điểm tối đa của mục. Điểm tự chấm vẫn chỉ nhận số nguyên (dòng 11 của "Quy tắc nộp hồ sơ của LCĐ") |
+| 2 | Sửa điểm đã chấm | Trước khi công bố, mục chưa khóa thì Đoàn trường sửa lại điểm được, bắt buộc nhập lý do; cũng trả lại mục đã chấm để bổ sung được, khi đó xóa điểm chính thức hiện tại, người chấm và lúc chấm, bắt buộc có lý do và hạn bổ sung. Cả hai đều ghi nhật ký. Lưu điểm lần đầu mà điểm chính thức bằng hoặc cao hơn điểm tự chấm, hoặc mục do Đoàn trường tự chấm, thì được để trống lý do: hồ sơ không lưu lý do, nhật ký tự ghi "Lưu điểm thẩm định". Điểm thấp hơn điểm tự chấm vẫn bắt buộc có lý do |
+| 3 | Nút ghi điểm 0 sau hạn nộp | Đặt ở màn Tổng quan, bấm cho từng LCĐ hoặc cả kỳ. Chỉ ghi 0 cho điều kiện LCĐ phải kê khai, đang "Chưa nộp" và đã quá hạn nộp của điều kiện đó; bỏ qua mục thưởng và mục trừ. LCĐ chưa có hồ sơ thì hệ thống tạo hồ sơ trước |
+| 4 | Số đoàn viên | Trong phần thẩm định có ô để Đoàn trường nhập tay số đoàn viên chốt của từng LCĐ; chưa có hồ sơ thì tạo, có ghi nhật ký, khóa sau khi công bố. Khi có phần nhập số liệu ngoài thì nhập Excel vào cùng chỗ lưu này |
+
 ## Xếp hạng và công bố
 
 Chủ repo chốt ngày 02/01/2027 ở [issue 107](https://github.com/cat1454/lcd-scoring/issues/107), theo các phương án 1A, 2A, 3A, 4A. Cách xếp loại và số suất Xuất sắc: xem dòng 4 của "Quy tắc chấm đã chốt".
