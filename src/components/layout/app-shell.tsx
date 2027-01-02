@@ -43,7 +43,7 @@ export function AppShell({ role, accountName, unitId, years, currentStep, signOu
           <UnitLogo unitId="dhbk" className="size-9" />
           <div className="min-w-0 leading-tight">
             <p className="font-bold">Chấm điểm thi đua</p>
-            <p className="text-xs text-muted-foreground">Đoàn trường ĐH Bách khoa</p>
+            <p className="text-xs text-muted-foreground">Đoàn trường Đại học Bách khoa</p>
           </div>
         </div>
         <div className="relative">
@@ -80,7 +80,7 @@ export function AppShell({ role, accountName, unitId, years, currentStep, signOu
           </div>
         </div>
       </aside>
-      <main id="noi-dung" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-5 px-4 py-6 outline-none md:px-8">
+      <main id="noi-dung" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8">
         <PageTrail role={role} />
         {children}
       </main>

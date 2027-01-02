@@ -14,7 +14,7 @@ export function PageTrail({ role }: { role: Role }) {
   const isChildPage = pathname !== active.href;
 
   return (
-    <nav aria-label="Vị trí trang" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <nav aria-label="Vị trí trang" className="mb-5 flex items-center gap-1.5 text-sm text-muted-foreground">
       <span>{active.group}</span>
       <ChevronRight className="size-3.5" aria-hidden />
       {isChildPage ? (
