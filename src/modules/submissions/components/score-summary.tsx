@@ -53,7 +53,7 @@ export function ScoreSummary({ status, isPastDeadline, groups, scores, withdrawa
   const items = groups.flatMap((group) => group.items);
   const blockedReason = checkSendable(items, { isSubmitted: status !== "not_submitted", isPastDeadline });
   return (
-    <section aria-labelledby={titleId} className="space-y-4 rounded-xl border px-5 py-5 text-sm lg:sticky lg:top-6">
+    <section aria-labelledby={titleId} className="surface space-y-4 px-5 py-5 text-sm lg:sticky lg:top-6">
       <DossierStatusLine status={status} />
       {status === "needs_supplement" && (
         <p>

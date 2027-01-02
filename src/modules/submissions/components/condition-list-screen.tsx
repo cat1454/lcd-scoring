@@ -33,7 +33,7 @@ export async function ConditionListScreen({ criterionCode }: ConditionListScreen
     <>
       <PageHeader
         title={`Bộ tiêu chí năm học ${formatSchoolYear(period.schoolYear)}`}
-        description="Bước 2 · kê khai hoạt động và nộp link minh chứng cho từng điều kiện"
+        description="Kê khai hoạt động và nộp link minh chứng cho từng điều kiện"
       />
       <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <ProgressPanel status={status} progress={progress} criteria={criteria} selectedCode={selected.code} />

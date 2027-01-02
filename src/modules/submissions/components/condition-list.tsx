@@ -23,7 +23,7 @@ export function ConditionList({ criterion }: { criterion: Criterion }) {
         </p>
       </div>
       {conditions.length === 0 ? (
-        <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
+        <p className="surface px-6 py-12 text-center text-sm text-muted-foreground">
           Tiêu chí này chưa có điều kiện.
         </p>
       ) : (
@@ -44,7 +44,7 @@ function ConditionRow({ condition }: { condition: Condition }) {
   const state = getDeclarationState(condition);
 
   return (
-    <li className="flex items-center gap-4 rounded-xl border px-5 py-3.5">
+    <li className="surface flex items-center gap-4 px-5 py-3.5">
       <div className="min-w-0 flex-1">
         <p className="text-[0.8125rem] font-semibold text-muted-foreground">
           Điều kiện {condition.number} · {condition.maxPoints} điểm

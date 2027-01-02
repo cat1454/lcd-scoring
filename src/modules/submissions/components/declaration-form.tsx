@@ -130,7 +130,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
         }
       />
       {condition.closedReason && (
-        <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
+        <p className="surface mb-6 px-5 py-3 text-sm text-info">
           {condition.closedReason} Nội dung bên dưới chỉ để xem.
         </p>
       )}
@@ -140,7 +140,7 @@ export function DeclarationForm({ condition, usages, period, ...props }: Declara
         <fieldset
           disabled={Boolean(condition.closedReason)}
           // Nội dung chỉ để xem vẫn phải đọc rõ.
-          className={cn("min-w-0 space-y-6 rounded-xl border px-6 py-5", condition.closedReason && "[&_input:disabled]:opacity-100")}
+          className={cn("surface min-w-0 space-y-6 px-6 py-5", condition.closedReason && "[&_input:disabled]:opacity-100")}
         >
           <legend className="sr-only">Nội dung kê khai</legend>
           {condition.modes && (
@@ -207,7 +207,7 @@ function ResultNotice({ result, isReturned }: { result?: SaveDeclarationResult; 
   return (
     <div aria-live="polite">
       {result?.ok && (
-        <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
+        <p className="surface mb-6 px-5 py-3 text-sm text-info">
           Đã lưu nháp. Phần này chưa được gửi lên Đoàn trường.
           {isReturned && (
             <>

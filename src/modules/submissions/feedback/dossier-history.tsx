@@ -6,7 +6,7 @@ import type { HistoryStep } from "./history";
 /** Các bước theo thời gian; chấm xanh lá là Liên chi đoàn, xanh dương là Đoàn trường, rỗng là chưa làm. */
 export function DossierHistory({ steps }: { steps: HistoryStep[] }) {
   return (
-    <section className="rounded-xl border px-6 py-5">
+    <section className="surface px-6 py-5">
       <h2 className="font-bold">Lịch sử hồ sơ</h2>
       <ol className="mt-5 grid gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
         {steps.map(({ actor, at, label }, index) => (

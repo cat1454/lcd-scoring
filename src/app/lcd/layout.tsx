@@ -14,14 +14,18 @@ export default function LcdLayout({ children }: LayoutProps<"/lcd">) {
 
 async function LcdShell({ children }: Pick<LayoutProps<"/lcd">, "children">) {
   const user = await requirePageUser("lcd");
+  const [overview, pendingSupplements] = await Promise.all([
+    getDossierOverview(user.unitId),
+    countPendingSupplements(user.unitId),
+  ]);
   return (
     <AppShell
       role={user.role}
       accountName={user.displayName}
       unitId={user.unitId}
-      {...await getDossierOverview(user.unitId)}
+      {...overview}
       signOutAction={signOutAction}
-      navCounts={{ "/lcd/phan-hoi": await countPendingSupplements(user.unitId) }}
+      navCounts={{ "/lcd/phan-hoi": pendingSupplements }}
     >
       {children}
     </AppShell>

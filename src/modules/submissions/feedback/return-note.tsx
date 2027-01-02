@@ -13,7 +13,7 @@ interface ReturnNoteProps {
 export function ReturnNote({ feedbacks, isOverdue }: ReturnNoteProps) {
   const deadline = getLastReturn(feedbacks)?.supplementDeadline;
   return (
-    <section className="space-y-3 rounded-xl border px-6 py-5 text-sm">
+    <section className="surface space-y-3 px-6 py-5 text-sm">
       <h2 className="font-bold">Đoàn trường yêu cầu bổ sung</h2>
       {getMessages(feedbacks).map((feedback) => (
         <FeedbackQuote key={feedback.createdAt.getTime()} feedback={feedback} />

@@ -25,8 +25,10 @@ async function render(contents: unknown) {
 }
 
 describe("màn Bộ tiêu chí", () => {
-  it("tiêu đề theo năm học của hồ sơ", async () => {
-    expect(await render(CONTENTS)).toContain("Bộ tiêu chí năm học 2027–2028");
+  it("tiêu đề theo năm học của hồ sơ, không ghi số bước vì hồ sơ có thể đã sang bước khác", async () => {
+    const html = await render(CONTENTS);
+    expect(html).toContain("Bộ tiêu chí năm học 2027–2028");
+    expect(html).not.toMatch(/Bước \d/);
   });
 
   it("chưa chốt bộ tiêu chí thì không ghi năm học", async () => {
