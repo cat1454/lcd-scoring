@@ -16,7 +16,8 @@ export function LoginScreen() {
       <div className="flex flex-col justify-center gap-9 px-6 py-12 lg:pl-22">
         <Title />
         <div className="w-full max-w-md rounded-2xl border bg-background/90 p-8 shadow-[0_24px_60px_rgb(15_42_79/0.14)] backdrop-blur">
-          <Suspense fallback={null}>
+          {/* Hiện sẵn form đăng nhập trong lúc chờ đọc phiên, để thẻ không đổi chiều cao làm cả cột nhảy lên. */}
+          <Suspense fallback={<SignInPanel />}>
             <LoginPanel />
           </Suspense>
         </div>
@@ -41,7 +42,10 @@ function Title() {
 
 async function LoginPanel() {
   const user = await getCurrentUser();
-  if (user) return <SignedInPanel user={user} />;
+  return user ? <SignedInPanel user={user} /> : <SignInPanel />;
+}
+
+function SignInPanel() {
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold">Đăng nhập</h1>
