@@ -1,7 +1,7 @@
 import { findLogoPath, units } from "@/config/units";
 
 /** Bán kính ba quỹ đạo, từ trong ra ngoài. */
-export const RING_RADII_PX = [205, 295, 380] as const;
+export const RING_RADII_PX = [228, 302, 380] as const;
 
 const SCHOOL_UNIT_ID = "dhbk";
 const ANGLE_STEP_DEG = 360 / 9;

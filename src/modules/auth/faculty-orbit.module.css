@@ -1,13 +1,17 @@
-/* Cảnh 9 logo khoa bay trên 3 quỹ đạo quanh logo trường. Chỉ dùng CSS, tắt chuyển động khi máy bật giảm chuyển động. */
+/*
+ * Cảnh 9 logo khoa bay trên 3 quỹ đạo quanh logo trường. Chỉ dùng CSS, tắt chuyển động khi máy bật giảm chuyển động.
+ * Quỹ đạo vẽ phẳng (ép dọc vòng tròn thành elip) thay cho xoay 3D, để thứ tự lớp luôn theo thứ tự trong HTML:
+ * đường quỹ đạo, vệt sáng ở dưới cùng, rồi logo trường, rồi logo khoa. Xoay 3D làm trình duyệt cắt logo theo mặt quỹ đạo.
+ */
 .scene {
   --tilt: -8deg;
-  --lean: 66deg;
+  /* cos(66deg): quỹ đạo nghiêng như nhìn chếch từ trên xuống. */
+  --squash: 0.4067;
   --period: 64s;
   position: relative;
   width: 840px;
   height: 560px;
-  perspective: 2600px;
-  transform-style: preserve-3d;
+  isolation: isolate;
 }
 
 .glow {
@@ -21,23 +25,26 @@
   animation: flare 5s ease-in-out infinite;
 }
 
+/* Mặt phẳng của một quỹ đạo: vòng tròn bán kính --radius, ép dọc rồi nghiêng. */
 .plane {
   position: absolute;
   left: calc(50% - var(--radius));
   top: calc(50% - var(--radius));
   width: calc(var(--radius) * 2);
   height: calc(var(--radius) * 2);
-  transform: rotateZ(var(--tilt)) rotateX(var(--lean));
-  transform-style: preserve-3d;
+  transform: rotate(var(--tilt)) scaleY(var(--squash));
+  pointer-events: none;
 }
 
-.ring {
+.spin {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1.5px solid rgb(31 95 174 / var(--ring-alpha));
-  transform-style: preserve-3d;
   animation: spin var(--period) linear infinite;
+}
+
+.track {
+  border: 1.5px solid rgb(31 95 174 / var(--ring-alpha));
 }
 
 .trail {
@@ -54,10 +61,9 @@
   width: var(--size);
   height: var(--size);
   transform: rotate(var(--angle)) translateX(var(--radius));
-  transform-style: preserve-3d;
 }
 
-/* Xoay ngược quỹ đạo để logo luôn quay mặt về người xem. */
+/* Bù lại phép xoay và ép dọc của quỹ đạo để logo luôn tròn, đứng thẳng. */
 .face {
   display: flex;
   width: 100%;
@@ -67,7 +73,7 @@
   border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 0 0 2px rgb(31 95 174 / 0.9), 0 0 0 7px rgb(31 95 174 / 0.12), 0 10px 24px rgb(15 42 79 / 0.18);
-  transform: rotateZ(calc(-1 * var(--angle))) rotateX(calc(-1 * var(--lean))) rotateZ(calc(-1 * var(--tilt)));
+  transform: rotate(calc(-1 * var(--angle))) scaleY(calc(1 / var(--squash))) rotate(calc(-1 * var(--tilt)));
   animation: face var(--period) linear infinite;
 }
 
@@ -89,7 +95,6 @@
   border-radius: 30%;
   background: #ffffff;
   box-shadow: 0 0 0 4px var(--primary), 0 0 0 12px rgb(31 95 174 / 0.12), 0 18px 50px rgb(31 95 174 / 0.35);
-  transform: translateZ(1px);
 }
 
 @container (max-width: 840px) {
@@ -112,7 +117,7 @@
 
 @keyframes face {
   to {
-    transform: rotateZ(calc(-1 * var(--angle) - 360deg)) rotateX(calc(-1 * var(--lean))) rotateZ(calc(-1 * var(--tilt)));
+    transform: rotate(calc(-1 * var(--angle) - 360deg)) scaleY(calc(1 / var(--squash))) rotate(calc(-1 * var(--tilt)));
   }
 }
 
@@ -125,7 +130,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .glow,
-  .ring,
+  .spin,
   .face {
     animation: none;
   }
