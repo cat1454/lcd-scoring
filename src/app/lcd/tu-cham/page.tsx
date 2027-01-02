@@ -11,7 +11,7 @@ export default function SelfScoringPage() {
     <>
       <PageHeader
         title="Tự chấm và gửi"
-        description="Bước 3 · nhập điểm tự chấm từng điều kiện, Ban Chấp hành họp xét rồi gửi lên Đoàn trường"
+        description="Nhập điểm tự chấm từng điều kiện, Ban Chấp hành họp xét rồi gửi lên Đoàn trường"
       />
       <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải điểm tự chấm…</p>}>
         <SelfScoringScreen />

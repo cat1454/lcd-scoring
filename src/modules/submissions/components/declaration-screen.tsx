@@ -96,7 +96,7 @@ function NothingToDeclare({ message, listHref }: { message: string; listHref: st
   return (
     <>
       <PageHeader title="Kê khai hoạt động" />
-      <div className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
+      <div className="surface px-6 py-12 text-center text-sm text-muted-foreground">
         <p className="mb-4">{message}</p>
         <Link href={listHref} className={buttonVariants({ variant: "outline" })}>
           Về danh sách

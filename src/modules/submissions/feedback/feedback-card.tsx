@@ -21,7 +21,7 @@ export function FeedbackCard({ item, state }: { item: FeedbackItem; state: Suppl
   const messages = getMessages(feedbacks);
   const deadline = getLastReturn(feedbacks)?.supplementDeadline;
   return (
-    <article className="rounded-xl border px-6 py-5">
+    <article className="surface px-6 py-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-muted-foreground">{place}</p>

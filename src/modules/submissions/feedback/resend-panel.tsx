@@ -79,7 +79,7 @@ export function ResendPanel({ schoolYear, summary, items }: ResendPanelProps) {
   return (
     <div ref={container}>
       {countOpenSupplements(summary) > 0 && (
-        <section aria-labelledby={titleId} className="mb-6 space-y-4 rounded-xl border px-6 py-5 text-sm">
+        <section aria-labelledby={titleId} className="surface mb-6 space-y-4 px-6 py-5 text-sm">
           <h2 id={titleId} className="text-base font-bold">Gửi lại hồ sơ</h2>
           {blockedReason && <p className="text-muted-foreground">{blockedReason}</p>}
           {!blockedReason && (
@@ -127,7 +127,7 @@ export function ResendPanel({ schoolYear, summary, items }: ResendPanelProps) {
       )}
       <div aria-live="polite">
         {result?.ok && (
-          <p className="mb-6 rounded-xl bg-info-soft px-5 py-3 text-sm text-info">
+          <p className="surface mb-6 px-5 py-3 text-sm text-info">
             Đã gửi lại hồ sơ lên Đoàn trường, gồm {result.itemCount} mục đã bổ sung.
           </p>
         )}

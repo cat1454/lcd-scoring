@@ -19,7 +19,7 @@ export function ProgressPanel({ status, progress, criteria, selectedCode }: Prog
   const percent = total === 0 ? 0 : (completed / total) * 100;
 
   return (
-    <div className="rounded-xl border p-3">
+    <div className="surface p-3">
       <div className="px-2 pt-2 pb-4">
         <DossierStatusLine status={status} />
         <p className="mt-3 text-sm text-muted-foreground">Đã kê khai đủ</p>

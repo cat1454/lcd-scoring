@@ -12,7 +12,7 @@ export function RequirementPanel({ condition }: { condition: Condition }) {
   ].filter(({ text }) => text);
 
   return (
-    <section aria-labelledby={titleId} className="rounded-xl border bg-muted px-6 py-5">
+    <section aria-labelledby={titleId} className="surface px-6 py-5">
       <p className="w-fit rounded-full bg-primary-soft px-2.5 py-0.5 text-[0.8125rem] font-semibold text-primary">
         {condition.maxPoints} điểm
       </p>

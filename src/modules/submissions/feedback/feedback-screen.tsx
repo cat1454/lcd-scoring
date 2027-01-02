@@ -38,7 +38,7 @@ export async function FeedbackScreen() {
       />
       {returned.length > 0 && <ReturnNotice items={returned} summary={summary} />}
       {items.length === 0 && (
-        <p className="rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
+        <p className="surface px-6 py-12 text-center text-sm text-muted-foreground">
           Đoàn trường chưa có phản hồi nào cho hồ sơ của bạn.
         </p>
       )}
