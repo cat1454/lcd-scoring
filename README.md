@@ -39,7 +39,7 @@ Bảng đầy đủ: [docs/quyet-dinh-da-chot.md](docs/quyet-dinh-da-chot.md).
 
 ## Chạy trên máy cá nhân
 
-Cần Node.js 22 trở lên và Docker (để chạy PostgreSQL).
+Cần Node.js 24 (cùng bản với máy chủ và CI) và Docker (để chạy PostgreSQL).
 
 ```bash
 git clone https://github.com/cat1454/lcd-scoring.git

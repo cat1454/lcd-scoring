@@ -1,7 +1,7 @@
 # Image cho ứng dụng Next.js (output: "standalone").
 #   run   (mặc định)  chỉ có phần cần để chạy web
 #   tools             có mã nguồn và Prisma CLI, để tạo bảng và tạo tài khoản Đoàn trường
-FROM node:22-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Bộ nhớ đệm của npm nằm ngoài image, cho nhẹ và để lần build sau nhanh hơn.
@@ -14,7 +14,7 @@ FROM tools AS build
 # Chỉ để nạp cấu hình khi build; địa chỉ thật truyền vào lúc chạy.
 RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build npm run build
 
-FROM node:22-alpine AS run
+FROM node:24-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
