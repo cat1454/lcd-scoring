@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return securityHeaderRules();
   },
+  // exceljs kéo theo unzipper có lệnh require("@aws-sdk/client-s3") chỉ chạy khi đọc file trên S3; để Node nạp
+  // exceljs lúc chạy thay vì gói vào bản build, nếu không Turbopack báo thiếu module dù hệ thống không dùng S3.
+  serverExternalPackages: ["exceljs"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
