@@ -1,11 +1,16 @@
 export { scoreCountTiers, scoreParticipationMode, scorePassFail } from "./score-k1-k2-k4";
+export { scorePointsByOccurrence, scoreRatioTiers, scoreUnitSizeTiers } from "./score-k3-k5-k6";
 export type {
   CountTiersInput,
   ParticipationModeInput,
   PassFailInput,
+  PointsByOccurrenceInput,
+  RatioRoundInput,
+  RatioTiersInput,
   ScoreFailure,
   ScoreResult,
   ScoreSuccess,
+  UnitSizeTiersInput,
 } from "./score-types";
 export { SCORING_TYPES } from "./types";
 export type {
