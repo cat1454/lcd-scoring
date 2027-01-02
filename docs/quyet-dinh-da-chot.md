@@ -1,4 +1,4 @@
-# Các quyết định đã chốt (cập nhật 31/12/2026)
+# Các quyết định đã chốt (cập nhật 02/01/2027)
 
 Danh sách này gom các quyết định nhóm đã chốt cho hệ thống chấm điểm thi đua LCĐ. Chi tiết và lý do nằm trong [đặc tả chọn công nghệ](dac-ta-cong-nghe.md); các quyết định nghiệp vụ tạm (Q, C, L) nằm ở mục 8 của [tài liệu phân tích yêu cầu](phan-tich-yeu-cau.md). Mục nào đã ghi trong tài liệu này thì theo tài liệu này; mục còn lại vẫn là tạm.
 
@@ -108,6 +108,17 @@ Trạng thái cả hồ sơ: xét từ trên xuống, lấy dòng đúng đầu 
 
 Điểm Đoàn trường tự nhập từ phần mềm khác không làm hồ sơ thành "Đang chấm". Trong bảng này, "điều kiện" gồm cả mục thưởng LCĐ đã nộp (dòng 14).
 
+## Xếp hạng và công bố
+
+Chủ repo chốt ngày 02/01/2027 ở [issue 107](https://github.com/cat1454/lcd-scoring/issues/107), theo các phương án 1A, 2A, 3A, 4A. Cách xếp loại và số suất Xuất sắc: xem dòng 4 của "Quy tắc chấm đã chốt".
+
+| # | Vấn đề | Đã chốt |
+| --- | --- | --- |
+| 1 | Bằng tổng điểm | Cùng hạng, hạng sau bỏ cách: 1, 2, 2, 4. Riêng ở suất Xuất sắc cuối thì xét điểm bộ tiêu chí, vẫn bằng thì Hội đồng thi đua quyết định; đơn vị được suất xếp trên |
+| 2 | Điều kiện để công bố | Mọi LCĐ đã có điểm chính thức cho mọi điều kiện và mọi mục thưởng đã nộp. Điều kiện không nộp thì Đoàn trường bấm nút ghi điểm 0 trước (dòng 8 của "Quy tắc nộp hồ sơ của LCĐ"). Còn thiếu thì máy chủ không cho công bố, màn Xếp loại liệt kê phần thiếu |
+| 3 | Số bước công bố | Một bước: Đoàn trường bấm "Chốt và công bố" thì điểm bị khóa, LCĐ thấy kết quả của mình và bảng xếp hạng đầy đủ. Không có bước công bố điểm tạm |
+| 4 | Sửa sau khi công bố | Đoàn trường mở lại được, bắt buộc nhập lý do và có ghi nhật ký. Trong lúc mở lại thì LCĐ không thấy kết quả; sửa xong phải công bố lại |
+
 ## Điểm thay thế tài liệu cũ
 
 Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội dung; khi khác nhau thì theo bảng này.
@@ -123,6 +134,7 @@ Các tài liệu dưới đây là bản sao toàn văn nên giữ nguyên nội
 | Đăng ký kế hoạch (M06, Q5) | Có trong lộ trình, duyệt trên hệ thống | Lùi, không làm trong bản đầu; nộp link kế hoạch đã duyệt |
 | Phúc khảo (M11, Q12) | Có trong lộ trình | Lùi, không làm trong bản đầu |
 | Rút hồ sơ | "Khi chưa ai mở thẩm định" (phân tích mục 5); sau khi gửi chỉ sửa được khi Đoàn trường trả lại (wireframe 11) | Rút được trước hạn nộp, khi Đoàn trường chưa lưu điểm hay phản hồi nào cho điều kiện hoặc mục thưởng LCĐ đã nộp |
+| Công bố điểm | Công bố điểm tạm trước, chốt kỳ sau; LCĐ chỉ thấy bảng xếp hạng đầy đủ sau khi chốt kỳ (phân tích mục 5, mục 7, Q15) | Công bố một bước, công bố xong LCĐ thấy bảng đầy đủ |
 | Đếm tiến độ | Trên toàn bộ 43 điều kiện (wireframe 09, 11) | Chỉ đếm điều kiện LCĐ phải kê khai |
 | Tổng tự chấm | Ghi trên 180 (wireframe 11) | Chỉ ghi trên phần LCĐ tự chấm |
 | Mục LCĐ không cần kê khai | Không có 7.1, 8.2, 8.3, 13.1 (phân tích mục 3) | Thêm bốn điều kiện này vào danh sách |
