@@ -1,9 +1,8 @@
 import { BigNumber } from "@prisma/orm-postgres/runtime";
 
 import type { RankingAwardTitle, RankingBoard, RankingRow } from "./board-state";
-import { formatPublishedAt, formatSchoolYear } from "./format";
+import { formatPublishedAt, formatSchoolYear, getAwardTitleTone } from "./format";
 import type {
-  AwardBadgeTone,
   AwardTitleSummaryView,
   CouncilCaseView,
   CouncilDecisionRecordView,
@@ -13,12 +12,6 @@ import type {
 } from "./view-types";
 
 const PERCENT = 100;
-
-function toneOfTitle(title: RankingAwardTitle): AwardBadgeTone {
-  if (title.quotaPercent !== null) return "info";
-  if (title.minTotalScore === null) return "neutral";
-  return "success";
-}
 
 function describePeriod(schoolYearLabel: string, publishedAt: Date | null): string {
   if (publishedAt !== null) {
@@ -35,7 +28,7 @@ function buildAwardSummaries(
   return titles.map((title) => ({
     code: title.code,
     name: title.name,
-    tone: toneOfTitle(title),
+    tone: getAwardTitleTone(title),
     count: hasMissing ? null : rows.filter((row) => row.titleCode === title.code).length,
   }));
 }
@@ -81,7 +74,7 @@ function buildRowViews(
       totalScore: row.totalScore.toFixed(),
       rank: row.rank,
       titleName: title?.name ?? null,
-      titleTone: title ? toneOfTitle(title) : null,
+      titleTone: title ? getAwardTitleTone(title) : null,
       isWaitingCouncil: contestedIds.has(row.unitId),
     };
   });

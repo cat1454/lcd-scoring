@@ -2,7 +2,7 @@ import { BigNumber } from "@prisma/orm-postgres/runtime";
 import { describe, expect, it } from "vitest";
 
 import type { RankingAwardTitle, RankingBoard, RankingRow } from "./board-state";
-import { describeQuota, formatSchoolYear, formatScore } from "./format";
+import { describeQuota, formatSchoolYear, formatScore, getAwardTitleTone } from "./format";
 import { toRankingViewData } from "./view-model";
 
 const pts = (value: number | string) => new BigNumber(value);
@@ -58,6 +58,14 @@ describe("formatScore và formatSchoolYear", () => {
 
   it("đổi dấu gạch nối năm học sang gạch ngang dài", () => {
     expect(formatSchoolYear("2026-2027")).toBe("2026–2027");
+  });
+});
+
+describe("getAwardTitleTone", () => {
+  it("chọn sắc thái theo cấu hình cho cả BigNumber và chuỗi", () => {
+    expect(getAwardTitleTone({ minTotalScore: pts(80), quotaPercent: pts(20) })).toBe("info");
+    expect(getAwardTitleTone({ minTotalScore: "80", quotaPercent: null })).toBe("success");
+    expect(getAwardTitleTone({ minTotalScore: null, quotaPercent: null })).toBe("neutral");
   });
 });
 
