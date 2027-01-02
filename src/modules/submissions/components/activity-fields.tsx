@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -35,9 +36,11 @@ export function ActivityFields({ activities, usages, onChange, ...props }: Activ
     onChange([...activities, blank]);
   };
   const attach = ({ id, name, heldOn, postUrl = "" }: Activity) => {
-    // Hết hoạt động để chọn thì nút vừa bấm biến mất, nên focus phải sang dòng vừa gắn.
-    setAddedId(id);
-    onChange([...activities.filter((row) => row.name || row.heldOn || row.postUrl), { id, name, heldOn, postUrl }]);
+    const filledRows = activities.filter((row) => row.name || row.heldOn || row.postUrl);
+    flushSync(() => onChange([...filledRows, { id, name, heldOn, postUrl }]));
+    // Nút vừa bấm bị khóa hoặc biến mất nên focus phải sang dòng vừa gắn.
+    // Không dùng autoFocus: dòng này có thể thế chỗ dòng trống, React dùng lại dòng cũ nên autoFocus không chạy.
+    section.current?.querySelector<HTMLElement>("ol > li:last-child input")?.focus();
   };
   const remove = (id: string) => {
     onChange(activities.filter((activity) => activity.id !== id));
