@@ -1,4 +1,4 @@
 # Lịch chạy tự động của hệ thống chấm điểm LCĐ. Xem nhật ký: journalctl -t lcd-cap-nhat -t lcd-sao-luu
 */5 * * * * bash /opt/lcd-scoring/scripts/auto-update.sh 2>&1 | logger -t lcd-cap-nhat
-# Chỉ xóa bản quá 30 ngày khi bản mới đã tạo được.
-2 2 * * * { cd /opt/lcd-scoring && bash scripts/backup.sh && find backups -maxdepth 1 -type f -name 'lcd_*.dump' -mtime +30 -delete; } 2>&1 | logger -t lcd-sao-luu
+# Chỉ xóa bản quá 30 ngày khi bản mới đã tạo được; lỗi thì gửi cảnh báo (scripts/notify.sh).
+2 2 * * * { cd /opt/lcd-scoring && { bash scripts/backup.sh && find backups -maxdepth 1 -type f -name 'lcd_*.dump' -mtime +30 -delete; } || bash /opt/lcd-scoring/scripts/notify.sh 'Sao lưu đêm lỗi. Xem journalctl -t lcd-sao-luu.'; } 2>&1 | logger -t lcd-sao-luu

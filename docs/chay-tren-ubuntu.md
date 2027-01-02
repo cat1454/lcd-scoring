@@ -220,6 +220,25 @@ Dữ liệu bản 16 vẫn nguyên trong `data/postgres`. Chỉ xóa khi đã d�
 git switch --detach <mã đã ghi> && docker compose build && docker compose up -d --wait
 ```
 
+## 8. Giám sát
+
+Ba việc dưới đây để biết ngay khi hệ thống có vấn đề, không phải chờ LCĐ báo.
+
+**Đường kiểm tra sức khỏe.** `https://<tên miền>/api/health` trả `200 {"status":"ok"}` khi web đọc được CSDL, `503 {"status":"db_unavailable"}` khi không; không cần đăng nhập. Healthcheck của Docker cho `web` dùng đường này, nên `docker compose ps` báo `unhealthy` khi CSDL hỏng.
+
+**Theo dõi từ bên ngoài.** Máy tắt hay mất mạng thì chính máy không báo được, nên cần một dịch vụ bên ngoài gọi `/api/health` 5 phút một lần và báo khi lỗi. Chọn một trong các dịch vụ có gói miễn phí: UptimeRobot, Better Stack, hoặc Health Check của Cloudflare (dùng cách A ở mục 4). Kiểu kiểm tra HTTP(S), báo khi mã trả về khác 200, gửi tới email hoặc Telegram của người trực.
+
+**Báo lỗi cập nhật và sao lưu.** Thêm `ALERT_URL` vào `.env` thì `auto-update.sh` (khi gặp "LỖI ở bước") và lịch sao lưu đêm (khi `backup.sh` lỗi) gửi một tin qua `scripts/notify.sh`. Với Telegram:
+
+1. Nhắn `@BotFather` để tạo bot, lấy mã bot.
+2. Thêm bot vào nhóm của người trực, nhắn một tin trong nhóm, mở `https://api.telegram.org/bot<mã bot>/getUpdates` để lấy `chat.id` của nhóm.
+3. Thêm vào `.env`: `ALERT_URL=https://api.telegram.org/bot<mã bot>/sendMessage?chat_id=<chat.id>`. Giữ kín dòng này như mật khẩu.
+4. Thử: `bash scripts/notify.sh "Thử cảnh báo"`, nhóm phải nhận được tin.
+
+Dịch vụ khác nhận POST dạng form có trường `text` cũng dùng được. Không có `ALERT_URL` thì lỗi chỉ nằm trong nhật ký.
+
+**Nhật ký.** Lỗi của web nằm trong `docker compose logs --tail=200 web`; mỗi dịch vụ giữ tối đa 5 file 10 MB nên không làm đầy ổ đĩa. Lỗi hiện trên trang đều có "Mã lỗi": tìm mã đó bằng `docker compose logs web | grep <mã>`. Nhật ký cập nhật và sao lưu: `journalctl -t lcd-cap-nhat -t lcd-sao-luu --since today`.
+
 ## Dừng
 
 `docker compose down` dừng dịch vụ và giữ dữ liệu trong `data/`. Đang bật tự động cập nhật thì tắt lịch trước, nếu không lần cập nhật sau sẽ báo lỗi vì CSDL đang tắt. Không xóa thư mục `data/`.

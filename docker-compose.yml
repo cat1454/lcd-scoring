@@ -4,10 +4,18 @@
 # Không có kho file: minh chứng nằm trên Drive của Đoàn trường, ứng dụng chỉ lưu link.
 name: lcd-scoring
 
+# Mỗi dịch vụ giữ tối đa 5 file nhật ký 10 MB, để nhật ký không làm đầy ổ đĩa dùng chung với UD_NEXUS.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 x-database-url: &database-url postgresql://lcd:${DB_PASSWORD:?Chưa điền DB_PASSWORD trong .env}@db:5432/lcd
 
 services:
   db:
+    logging: *logging
     image: postgres:18
     restart: unless-stopped
     environment:
@@ -27,6 +35,7 @@ services:
 
   # Tạo hoặc cập nhật bảng rồi thoát; web chỉ chạy khi bước này thành công.
   migrate:
+    logging: *logging
     build:
       context: .
       target: tools
@@ -38,6 +47,7 @@ services:
         condition: service_healthy
 
   web:
+    logging: *logging
     build:
       context: .
       # Địa chỉ gốc để ảnh xem trước khi gửi link có đường dẫn đầy đủ; đổi thì phải build lại.
@@ -53,13 +63,15 @@ services:
     ports:
       - "127.0.0.1:3100:3000"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/dang-nhap"]
+      # Đọc thử CSDL; trang đăng nhập không đọc CSDL khi chưa có phiên nên không phát hiện được CSDL hỏng.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 10s
       retries: 6
 
   # Đưa web ra Internet: Cloudflare Tunnel -> nginx -> web, máy không phải mở cổng.
   # Hai dịch vụ này chỉ chạy khi .env có COMPOSE_PROFILES=tunnel.
   nginx:
+    logging: *logging
     image: nginx:stable-alpine
     profiles: [tunnel]
     restart: unless-stopped
@@ -74,6 +86,7 @@ services:
       retries: 6
 
   tunnel:
+    logging: *logging
     image: cloudflare/cloudflared:2026.12.2
     profiles: [tunnel]
     restart: unless-stopped
