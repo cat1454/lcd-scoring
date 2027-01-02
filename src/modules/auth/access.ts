@@ -4,6 +4,21 @@ export const LOGIN_PATH = "/dang-nhap";
 const API_PREFIX = "/api";
 /** Ảnh logo trong public/logos, trang đăng nhập cũng dùng nên không cần đăng nhập. */
 const LOGO_PREFIX = "/logos";
+/**
+ * Đường dẫn mở được khi chưa đăng nhập, so đúng cả chuỗi: robots.txt, biểu tượng trang và ảnh xem trước
+ * (trình duyệt, Zalo, Facebook tải khi chưa có phiên), và đường kiểm tra sức khỏe cho Docker và dịch vụ theo dõi.
+ */
+const PUBLIC_PATHS: ReadonlySet<string> = new Set([
+  "/robots.txt",
+  "/icon",
+  "/icon.svg",
+  "/icon.png",
+  "/apple-icon",
+  "/apple-icon.png",
+  "/opengraph-image",
+  "/opengraph-image.png",
+  "/api/health",
+]);
 const ROLES = Object.keys(NAVIGATION) as Role[];
 
 interface BaseUser {
@@ -56,7 +71,7 @@ export type RequestDecision = { type: "allow" } | { type: "unauthorized" } | { t
 
 /** Lớp chặn đầu tiên, theo đường dẫn. Mặc định là chặn: trang và API mới thêm đều cần đăng nhập. */
 export function decideRequest(pathname: string, role: Role | undefined): RequestDecision {
-  if (pathname === LOGIN_PATH || isInside(pathname, LOGO_PREFIX)) return { type: "allow" };
+  if (pathname === LOGIN_PATH || PUBLIC_PATHS.has(pathname) || isInside(pathname, LOGO_PREFIX)) return { type: "allow" };
   if (!role) {
     return isInside(pathname, API_PREFIX) ? { type: "unauthorized" } : { type: "redirect", to: LOGIN_PATH };
   }
