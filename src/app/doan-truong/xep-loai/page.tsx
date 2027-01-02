@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PendingScreen } from "@/components/layout/pending-screen";
+import { RankingScreen } from "@/modules/ranking";
 
 export const metadata: Metadata = { title: "Xếp loại" };
 
 export default function RankingPage() {
   return (
-    <>
-      <PageHeader title="Xếp loại" />
-      <PendingScreen />
-    </>
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải bảng xếp loại…</p>}>
+      <RankingScreen />
+    </Suspense>
   );
 }
