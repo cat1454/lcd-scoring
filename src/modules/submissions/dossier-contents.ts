@@ -79,6 +79,7 @@ export async function readDossierContents(db: Database, unitId: string): Promise
       schoolYear: period.schoolYear,
       startsOn: period.activityStartsOn, endsOn: period.activityEndsOn, submissionDeadline: period.submissionDeadline,
       isPastDeadline: now > period.submissionDeadline,
+      isPublished: period.publishedAt !== null,
     },
     reviews: new Map(items.flatMap(({ id, code }) => {
       const record = entries.get(id);

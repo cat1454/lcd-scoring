@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
-import { SAMPLE_CURRENT_STEPS, SAMPLE_YEARS } from "@/config/sample-session";
+import { SAMPLE_CURRENT_STEP, SAMPLE_YEARS } from "@/config/sample-session";
 import { requirePageUser, signOutAction } from "@/modules/auth";
 
 export default function DoanTruongLayout({ children }: LayoutProps<"/doan-truong">) {
@@ -19,7 +19,7 @@ async function DoanTruongShell({ children }: Pick<LayoutProps<"/doan-truong">, "
       role={user.role}
       accountName={user.displayName}
       years={SAMPLE_YEARS}
-      currentStep={SAMPLE_CURRENT_STEPS["doan-truong"]}
+      currentStep={SAMPLE_CURRENT_STEP}
       signOutAction={signOutAction}
     >
       {children}

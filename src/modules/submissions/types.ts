@@ -137,4 +137,6 @@ export interface DossierPeriod extends ActivityPeriod {
   submissionDeadline: Date;
   /** Đã quá hạn nộp chung; mục có hạn riêng thì có thể vẫn còn hạn. */
   isPastDeadline: boolean;
+  /** Đoàn trường đã công bố xếp loại; đang mở lại để sửa thì không tính. */
+  isPublished: boolean;
 }
