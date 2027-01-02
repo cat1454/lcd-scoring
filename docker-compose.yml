@@ -38,7 +38,11 @@ services:
         condition: service_healthy
 
   web:
-    build: .
+    build:
+      context: .
+      # Địa chỉ gốc để ảnh xem trước khi gửi link có đường dẫn đầy đủ; đổi thì phải build lại.
+      args:
+        SITE_URL: ${SITE_URL:-}
     restart: unless-stopped
     environment:
       DATABASE_URL: *database-url

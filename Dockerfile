@@ -11,6 +11,8 @@ FROM deps AS tools
 COPY . .
 
 FROM tools AS build
+# Địa chỉ gốc của trang, ghi vào thẻ xem trước khi gửi link lúc build; để trống thì thẻ không có ảnh.
+ARG SITE_URL=""
 # Chỉ để nạp cấu hình khi build; địa chỉ thật truyền vào lúc chạy.
 RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build npm run build
 
