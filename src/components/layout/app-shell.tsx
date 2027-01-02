@@ -1,9 +1,10 @@
 import { CalendarDays, LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { PageTrail } from "@/components/layout/page-trail";
 import { SideNav, type NavCounts } from "@/components/layout/side-nav";
-import { StepCard } from "@/components/layout/step-bar";
+import { StepCard, StepLine } from "@/components/layout/step-bar";
 import { UnitLogo } from "@/components/layout/unit-logo";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Role } from "@/config/navigation";
@@ -28,18 +29,26 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-/** Khung chung của hai vai trò: menu trắng bên trái, nội dung nổi trên nền xanh nhạt. */
+/**
+ * Khung chung của hai vai trò: menu trắng bên trái, nội dung nổi trên nền xanh nhạt.
+ * Dưới màn `md` menu thu vào ngăn kéo, mở bằng nút trên thanh đầu trang (xem MobileNav).
+ */
 export function AppShell({ role, accountName, unitId, years, currentStep, signOutAction, navCounts, children }: AppShellProps) {
   return (
     <div className="flex flex-1 flex-col bg-canvas md:flex-row">
       <a
+        data-menu-background=""
         href="#noi-dung"
-        className="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+        className="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
         Bỏ qua menu, tới nội dung chính
       </a>
-      <aside className="flex flex-col gap-5 bg-background px-3.5 py-5 md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:overflow-y-auto">
-        <div className="flex items-center gap-2.5 px-1.5">
+      <MobileNav
+        role={role}
+        logo={<UnitLogo unitId="dhbk" className="size-8" />}
+        stepLine={<StepLine currentStep={currentStep} viewerRole={role} />}
+      >
+        <div className="flex items-center gap-2.5 px-1.5 max-md:pr-11">
           <UnitLogo unitId="dhbk" className="size-9" />
           <div className="min-w-0 leading-tight">
             <p className="font-bold">Chấm điểm thi đua</p>
@@ -81,8 +90,8 @@ export function AppShell({ role, accountName, unitId, years, currentStep, signOu
             </form>
           </div>
         </div>
-      </aside>
-      <main id="noi-dung" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8">
+      </MobileNav>
+      <main data-menu-background="" id="noi-dung" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8">
         <PageTrail role={role} />
         {children}
       </main>

@@ -58,6 +58,27 @@ export function StepCard({ currentStep, viewerRole }: StepCardProps) {
   );
 }
 
+/** Dòng bước hiện tại thu gọn dưới thanh đầu trang ở điện thoại, thay cho thẻ bước nằm trong menu. */
+export function StepLine({ currentStep, viewerRole }: StepCardProps) {
+  const step = STEPS[currentStep - 1];
+  const turn = describeTurn(currentStep, viewerRole);
+  return (
+    <p className="flex items-center gap-2 border-t bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground">
+      {step && turn ? (
+        <>
+          <span className="shrink-0 font-semibold">
+            Bước {currentStep}/{STEPS.length}
+          </span>
+          <span className="min-w-0 truncate font-semibold text-foreground">{step.label}</span>
+          <span className={cn("ml-auto shrink-0", turn.isMine && "font-semibold text-primary-strong")}>{turn.text}</span>
+        </>
+      ) : (
+        <span className="font-semibold">Đã xong cả {STEPS.length} bước</span>
+      )}
+    </p>
+  );
+}
+
 function FinishedCard() {
   return (
     <section aria-label="Bước hiện tại" className="rounded-lg bg-muted p-3.5">
