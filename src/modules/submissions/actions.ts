@@ -11,6 +11,8 @@ import { resendDossier } from "./feedback/resend-dossier";
 import { parseScores, parseSelfScoring } from "./self-scoring";
 import { submitDossier } from "./submit-dossier";
 import type { ConditionEntry } from "./types";
+import { withdrawDossier } from "./withdraw-dossier";
+import { parseWithdrawal, REASON_REQUIRED } from "./withdrawal";
 
 export type ActionError = { ok: false; error: string };
 export type SaveScoresResult = { ok: true } | ActionError;
@@ -18,6 +20,7 @@ export type SaveScoresResult = { ok: true } | ActionError;
 export type SubmitResult = { ok: true; itemCount: number } | SubmitError;
 /** `hasUnseenScores`: bị từ chối vì người khác vừa lưu điểm, `error` đã nêu đủ các điểm đó. */
 type SubmitError = ActionError & { hasUnseenScores?: true };
+export type WithdrawResult = { ok: true } | ActionError;
 export type SaveDeclarationResult = { ok: true; entry: ConditionEntry } | ActionError;
 
 const MALFORMED_INPUT = "Dữ liệu gửi lên không đúng dạng. Tải lại trang rồi thử lại.";
@@ -52,6 +55,22 @@ export async function submitDossierAction(input: unknown): Promise<SubmitResult>
 /** Gửi lại các mục đã bổ sung kèm điểm đang nhập ở màn Phản hồi; máy chủ xét lại như trên, theo hạn bổ sung. */
 export async function resendDossierAction(input: unknown): Promise<SubmitResult> {
   return send("gửi lại hồ sơ", input, resendDossier);
+}
+
+/** Rút cả hồ sơ đã gửi, kèm lý do. */
+export async function withdrawDossierAction(input: unknown): Promise<WithdrawResult> {
+  return runAsLcd("rút hồ sơ", async (owner) => {
+    const withdrawal = parseWithdrawal(input);
+    if (!withdrawal) return { ok: false, error: MALFORMED_INPUT };
+    if (!withdrawal.reason) return { ok: false, error: REASON_REQUIRED };
+    try {
+      await withdrawDossier(db, owner, withdrawal);
+      return { ok: true };
+    } finally {
+      // Như khi gửi: bị từ chối thường là vì hồ sơ đã đổi so với màn đang mở.
+      refresh();
+    }
+  });
 }
 
 async function send(subject: string, input: unknown, task: typeof submitDossier): Promise<SubmitResult> {

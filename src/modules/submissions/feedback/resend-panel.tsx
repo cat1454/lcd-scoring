@@ -21,7 +21,7 @@ import {
 } from "../self-scoring";
 import { receiveReply } from "../server-reply";
 import type { Condition } from "../types";
-import { checkResend, hasOpenSupplement, type SupplementSummary } from "./supplement";
+import { checkResend, countOpenSupplements, type SupplementSummary } from "./supplement";
 
 interface ResendPanelProps {
   summary: SupplementSummary;
@@ -79,7 +79,7 @@ export function ResendPanel({ summary, items }: ResendPanelProps) {
 
   return (
     <div ref={container}>
-      {hasOpenSupplement(summary) && (
+      {countOpenSupplements(summary) > 0 && (
         <section aria-labelledby={titleId} className="mb-6 space-y-4 rounded-xl border px-6 py-5 text-sm">
           <h2 id={titleId} className="text-base font-bold">Gửi lại hồ sơ</h2>
           {blockedReason && <p className="text-muted-foreground">{blockedReason}</p>}

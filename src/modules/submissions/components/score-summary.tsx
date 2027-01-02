@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
-import type { SaveScoresResult, SubmitResult } from "../actions";
+import type { SaveScoresResult, SubmitResult, WithdrawResult } from "../actions";
 import { countIncompleteBonus, countProgress } from "../completeness";
 import type { DossierStatus } from "../dossier-status";
 import {
@@ -17,16 +17,22 @@ import {
   sumGroupScores,
 } from "../score-groups";
 import { checkSendable, type ScoreDraft } from "../self-scoring";
+import type { WithdrawalState } from "../types";
 import { DossierStatusLine } from "./processing-badges";
+import { WithdrawPanel } from "./withdraw-panel";
 
 /** Thao tác vừa bấm; chưa có `result` là đang chờ máy chủ. */
 export type LastAction =
   | { action: "save"; result?: SaveScoresResult }
-  | { action: "submit"; result?: SubmitResult };
+  | { action: "submit"; result?: SubmitResult }
+  | { action: "withdraw"; result?: WithdrawResult };
 
 interface ScoreSummaryProps {
   status: DossierStatus;
   isPastDeadline: boolean;
+  submissionDeadline: Date;
+  /** Không có là hồ sơ chưa gửi hoặc đã rút. */
+  withdrawal?: WithdrawalState;
   groups: ScoreGroup[];
   scores: ScoreDraft;
   /** Số mục chưa nhập điểm hoặc điểm sai. */
@@ -39,9 +45,10 @@ interface ScoreSummaryProps {
   onConfirmChange: (confirmed: boolean) => void;
   onSave: () => void;
   onSubmit: () => void;
+  onWithdraw: (reason: string) => void;
 }
 
-export function ScoreSummary({ status, isPastDeadline, groups, scores, ...props }: ScoreSummaryProps) {
+export function ScoreSummary({ status, isPastDeadline, groups, scores, withdrawal, ...props }: ScoreSummaryProps) {
   const titleId = useId();
   const items = groups.flatMap((group) => group.items);
   const blockedReason = checkSendable(items, { isSubmitted: status !== "not_submitted", isPastDeadline });
@@ -60,11 +67,31 @@ export function ScoreSummary({ status, isPastDeadline, groups, scores, ...props 
       <ScoreTotals titleId={titleId} groups={groups} scores={scores} canSend={!blockedReason} />
       {blockedReason ? <p className="border-t pt-4 text-muted-foreground">{blockedReason}</p> : <SendControls {...props} />}
       <ResultNotice lastAction={props.lastAction} />
+      {withdrawal && (
+        <WithdrawPanel
+          withdrawal={withdrawal}
+          submissionDeadline={props.submissionDeadline}
+          isPending={props.isPending}
+          isWithdrawing={props.isPending && props.lastAction?.action === "withdraw"}
+          onWithdraw={props.onWithdraw}
+        />
+      )}
     </section>
   );
 }
 
-type SendControlsProps = Omit<ScoreSummaryProps, "status" | "isPastDeadline" | "groups" | "scores">;
+type SendControlsProps = Pick<
+  ScoreSummaryProps,
+  | "invalidCount"
+  | "showsErrors"
+  | "boardConfirmed"
+  | "confirmationError"
+  | "lastAction"
+  | "isPending"
+  | "onConfirmChange"
+  | "onSave"
+  | "onSubmit"
+>;
 
 function SendControls({ invalidCount, showsErrors, lastAction, isPending, ...props }: SendControlsProps) {
   const pendingAction = isPending ? lastAction?.action : undefined;
@@ -97,7 +124,8 @@ function SendControls({ invalidCount, showsErrors, lastAction, isPending, ...pro
         </Button>
       </div>
       <p className="text-muted-foreground">
-        Lưu nháp để giữ điểm vừa nhập, còn ô trống vẫn lưu được. Mục đã gửi thì không sửa được nữa.
+        Lưu nháp để giữ điểm vừa nhập, còn ô trống vẫn lưu được. Mục đã gửi thì chỉ sửa được khi rút hồ
+        sơ hoặc bị Đoàn trường trả lại.
       </p>
     </>
   );
@@ -173,6 +201,7 @@ function ResultNotice({ lastAction }: Pick<ScoreSummaryProps, "lastAction">) {
 
 function describeSuccess({ action, result }: LastAction): string {
   if (action === "save") return "Đã lưu nháp. Phần này chưa được gửi lên Đoàn trường.";
+  if (action === "withdraw") return "Đã rút hồ sơ. Sửa xong thì gửi lại trước hạn nộp.";
   const itemCount = result?.ok ? result.itemCount : 0;
   return `Đã gửi hồ sơ lên Đoàn trường, gồm ${itemCount} mục kê khai đủ.`;
 }

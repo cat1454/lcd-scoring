@@ -3,7 +3,14 @@
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 
-import { type SaveScoresResult, saveScoresAction, submitDossierAction, type SubmitResult } from "../actions";
+import {
+  type SaveScoresResult,
+  saveScoresAction,
+  submitDossierAction,
+  type SubmitResult,
+  withdrawDossierAction,
+  type WithdrawResult,
+} from "../actions";
 import type { DossierStatus } from "../dossier-status";
 import type { ScoreGroup } from "../score-groups";
 import {
@@ -18,6 +25,7 @@ import {
   validateScores,
 } from "../self-scoring";
 import { receiveReply } from "../server-reply";
+import type { DossierPeriod, WithdrawalState } from "../types";
 import { ScoreGroupTable } from "./score-group-table";
 import { type LastAction, ScoreSummary } from "./score-summary";
 
@@ -26,11 +34,13 @@ const dropSaved = (edits: ScoreDraft, saved: ScoreDraft): ScoreDraft =>
 
 interface SelfScoringFormProps {
   status: DossierStatus;
-  isPastDeadline: boolean;
+  period: DossierPeriod;
+  /** Không có là hồ sơ chưa gửi hoặc đã rút. */
+  withdrawal?: WithdrawalState;
   groups: ScoreGroup[];
 }
 
-export function SelfScoringForm({ status, isPastDeadline, groups }: SelfScoringFormProps) {
+export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScoringFormProps) {
   const items = groups.flatMap((group) => group.items);
   /** `scores` chỉ giữ ô đã sửa trên màn này. */
   const [draft, setDraft] = useState<SelfScoring>({ scores: {}, boardConfirmed: false });
@@ -103,6 +113,18 @@ export function SelfScoringForm({ status, isPastDeadline, groups }: SelfScoringF
       });
     });
   };
+  const withdraw = (reason: string) => {
+    if (!withdrawal) return;
+    setLastAction({ action: "withdraw" });
+    startTransition(async () => {
+      const result: WithdrawResult = await receiveReply(withdrawDossierAction({ round: withdrawal.round, reason }));
+      startTransition(() => {
+        // Lần gửi sau khi rút cũng phải xác nhận lại.
+        if (result.ok) setDraft((current) => ({ ...current, boardConfirmed: false }));
+        setLastAction({ action: "withdraw", result });
+      });
+    });
+  };
 
   // Không dùng <form>: bấm Enter ở ô điểm không được thành gửi hồ sơ.
   return (
@@ -118,7 +140,9 @@ export function SelfScoringForm({ status, isPastDeadline, groups }: SelfScoringF
       />
       <ScoreSummary
         status={status}
-        isPastDeadline={isPastDeadline}
+        isPastDeadline={period.isPastDeadline}
+        submissionDeadline={period.submissionDeadline}
+        withdrawal={withdrawal}
         groups={groups}
         scores={scores}
         invalidCount={Object.keys(errors).length}
@@ -130,6 +154,7 @@ export function SelfScoringForm({ status, isPastDeadline, groups }: SelfScoringF
         onConfirmChange={(boardConfirmed) => setDraft({ ...draft, boardConfirmed })}
         onSave={save}
         onSubmit={submit}
+        onWithdraw={withdraw}
       />
     </div>
   );

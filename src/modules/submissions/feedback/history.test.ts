@@ -40,6 +40,13 @@ describe("buildHistory", () => {
     ]);
   });
 
+  it("rút nhiều lần gửi cùng lúc là một bước", () => {
+    const withdrawnAt = at("2027-01-20T02:00:00Z");
+    expect(labels([{ ...FIRST, withdrawnAt }, { ...SECOND, withdrawnAt }], [])).toEqual([
+      SENT_LABEL, "Gửi hồ sơ lần 2", "Rút hồ sơ",
+    ]);
+  });
+
   it("phản hồi chỉ để đọc không phải là trả lại", () => {
     expect(labels([FIRST], [returned([createNote("2026-12-22T02:00:00Z")], { status: "submitted" })])).toEqual([SENT_LABEL]);
   });

@@ -10,6 +10,6 @@ export async function SelfScoringScreen() {
   const user = await requirePageUser("lcd");
   const contents = await getDossierContents(user.unitId);
   if (!contents) return <CriteriaNotReady />;
-  const { status, criteria, bonus, period } = contents;
-  return <SelfScoringForm status={status} isPastDeadline={period.isPastDeadline} groups={toScoreGroups(criteria, bonus)} />;
+  const { status, criteria, bonus, period, withdrawal } = contents;
+  return <SelfScoringForm status={status} period={period} withdrawal={withdrawal} groups={toScoreGroups(criteria, bonus)} />;
 }

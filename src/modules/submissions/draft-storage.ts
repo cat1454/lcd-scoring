@@ -6,12 +6,16 @@ import { getSharedActivity, listActivityUsages } from "./activity-warnings";
 import { listItems } from "./completeness";
 import { type DeclarationDraft, toEntry, validateDeclaration } from "./declaration";
 import { readDossierContents, readEntries } from "./dossier-contents";
+import type { EntryStatus } from "./dossier-status";
 import { getItemHeading } from "./item-label";
 import { openDossier, type OpenedDossier, type Transaction } from "./open-dossier";
 import { checkScoreDraft, type ScoreDraft } from "./self-scoring";
 import type { Activity, Condition, ConditionEntry, EvidenceLink } from "./types";
 
 const CRITERIA_NOT_READY = "Đoàn trường chưa chốt bộ tiêu chí cho năm học này.";
+
+/** Liên chi đoàn chỉ ghi được mục ở các trạng thái này; mục đã nộp hoặc đã chấm thì giữ nguyên. */
+const WRITABLE_STATUSES: EntryStatus[] = ["not_submitted", "needs_supplement"];
 
 /** Lấy từ phiên đăng nhập, không nhận từ trình duyệt. */
 export interface DraftOwner {
@@ -114,6 +118,9 @@ export async function writeEntry(
   // Nơi gọi đã xét `closedReason`; ở đây chặn trường hợp Đoàn trường vừa đổi trạng thái sau lúc đọc.
   if (status !== condition.status) {
     throw new DraftError(`${getItemHeading(condition)} vừa được Đoàn trường xử lý. Tải lại trang rồi thử lại.`);
+  }
+  if (!WRITABLE_STATUSES.includes(status)) {
+    throw new DraftError(`${getItemHeading(condition)} đã nộp hoặc đã chấm nên không sửa được.`);
   }
 
   const values = {

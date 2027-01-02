@@ -7,7 +7,7 @@ import { createAccounts, createTestDatabase, createYear, type Database, points, 
 import { listItems } from "./completeness";
 import type { ActivityDraft, DeclarationDraft } from "./declaration";
 import { readDossierContents } from "./dossier-contents";
-import { saveDeclaration, saveScores } from "./draft-storage";
+import { runOnDossier, saveDeclaration, saveScores, writeEntry } from "./draft-storage";
 import { pickChangedScores } from "./self-scoring";
 import type { ConditionEntry } from "./types";
 
@@ -273,5 +273,33 @@ describe.skipIf(!adminUrl)("phần đã gửi", () => {
     expect(await readEntry(FIRST)).toMatchObject({ links: [link("moi")], activities: [{ name: "Tên mới" }] });
     expect((await listActivities()).map(({ name }) => name).sort()).toEqual(["Hành trình về địa chỉ đỏ", "Tên mới"]);
     expect(await db.orm.public.EvidenceLink.where({ url: link("bao-cao").url, entrySubmissionId: submissions.find(({ round }) => round === 1)!.id }).all()).toHaveLength(1);
+  });
+});
+
+describe.skipIf(!adminUrl)("nơi gọi quên xét trạng thái", () => {
+  const rewrite = () =>
+    runOnDossier(db, owner(OPENED), (context) => {
+      const condition = context.items.find(({ code }) => code === FIRST)!;
+      return writeEntry(context, condition, { links: [], activities: [] });
+    });
+
+  it.each(["submitted", "scored", "approved", "locked"] as const)("không ghi đè mục đang là %s", async (status) => {
+    const before = await declare(FIRST);
+    await submitDrafts();
+    const scoring = status === "submitted" ? {} : { officialScore: points(1), scoredById: schoolUnionId, scoredAt: new Date() };
+    await db.orm.public.DossierEntry.where({ dossierId: year.dossiers.cntt.id }).updateAll({ status, ...scoring });
+
+    await expect(rewrite()).rejects.toThrow("Điều kiện 1.1 đã nộp hoặc đã chấm nên không sửa được.");
+    expect(await readEntry(FIRST)).toEqual(before);
+    expect(await listSubmissions()).toHaveLength(1);
+  });
+
+  it("mục bị trả lại thì vẫn ghi được", async () => {
+    await declare(FIRST);
+    await submitDrafts();
+    await db.orm.public.DossierEntry.where({ dossierId: year.dossiers.cntt.id }).updateAll({ status: "needs_supplement" });
+
+    await rewrite();
+    expect((await readEntry(FIRST)).links).toEqual([]);
   });
 });

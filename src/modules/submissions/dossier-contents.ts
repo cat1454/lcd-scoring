@@ -3,7 +3,9 @@ import type { db as appDb } from "@/prisma/db";
 
 import {
   checkConditionSubmission,
+  checkWithdrawal,
   type ConditionReview,
+  type DossierReview,
   type DossierStatus,
   type EntryStatus,
   getDossierStatus,
@@ -17,6 +19,7 @@ import type {
   DossierPeriod,
   DossierSending,
   ItemReview,
+  WithdrawalState,
 } from "./types";
 
 type Database = Pick<typeof appDb, "orm">;
@@ -31,6 +34,8 @@ export interface DossierContents {
   reviews: Map<string, ItemReview>;
   /** Mọi lần gửi, kể cả đã rút, từ cũ tới mới. */
   sendings: DossierSending[];
+  /** Không có là hồ sơ chưa gửi hoặc đã rút. */
+  withdrawal?: WithdrawalState;
 }
 
 /**
@@ -51,12 +56,14 @@ export async function readDossierContents(db: Database, unitId: string): Promise
   const entries = dossier ? await readEntries(db, dossier.id) : new Map<string, EntryRecord>();
   const sendings = dossier ? await readSendings(db, dossier.id) : [];
   const now = new Date();
+  const review = toDossierReview(sendings, items, entries);
+  const activeSending = sendings.findLast(({ withdrawnAt }) => !withdrawnAt);
   const conditions = items.map((item) => ({
     sectionId: item.sectionId,
     condition: toCondition(item, entries.get(item.id), item.submissionDeadline ?? period.submissionDeadline, now),
   }));
   return {
-    status: findDossierStatus(sendings, items, entries),
+    status: getDossierStatus(review),
     criteria: criteria.map(({ code, title, sections }) => ({
       code, number: Number(getDisplayNumber(code)), title,
       sections: sections.map((section) => ({
@@ -77,6 +84,9 @@ export async function readDossierContents(db: Database, unitId: string): Promise
       return record?.hasFeedback ? [[code, { feedbacks: record.feedbacks, sentAt: record.sentAt }]] : [];
     })),
     sendings,
+    withdrawal: activeSending && {
+      round: activeSending.round, blockedReason: checkWithdrawal(review, period.submissionDeadline, now),
+    },
   };
 }
 
@@ -156,17 +166,17 @@ async function readSendings(db: Database, dossierId: string): Promise<DossierSen
 }
 
 /** Xét mọi điều kiện, cùng các mục thưởng LCĐ đã nộp. */
-function findDossierStatus(
+function toDossierReview(
   sendings: DossierSending[],
   items: readonly ItemRow[],
   entries: Map<string, EntryRecord>,
-): DossierStatus {
+): DossierReview {
   const conditions = items
     .filter(({ id, kind }) => kind === "condition" || entries.get(id)?.isSubmittedByUnit)
     .map((item): ConditionReview => entries.get(item.id) ?? {
       status: getInitialStatus(item), isSubmittedByUnit: false, hasOfficialScore: false, hasFeedback: false,
     });
-  return getDossierStatus({ isSubmitted: sendings.some(({ withdrawnAt }) => !withdrawnAt), conditions });
+  return { isSubmitted: sendings.some(({ withdrawnAt }) => !withdrawnAt), conditions };
 }
 
 function toModes(modes: Record<string, { evidence: string[] }>): Condition["modes"] {

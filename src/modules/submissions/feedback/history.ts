@@ -2,7 +2,7 @@ import type { Role } from "@/config/navigation";
 
 import type { DossierSending } from "../types";
 import { formatDay } from "./format";
-import { type FeedbackItem, getSupplementState, hasOpenSupplement, summarizeSupplements } from "./supplement";
+import { countOpenSupplements, type FeedbackItem, getSupplementState, summarizeSupplements } from "./supplement";
 
 export interface HistoryStep {
   /** Bên thực hiện, quyết định màu của bước. */
@@ -16,11 +16,13 @@ type PastStep = HistoryStep & { at: Date };
 
 const byTime = (a: { at: Date }, b: { at: Date }) => a.at.getTime() - b.at.getTime();
 
+/** Rút hồ sơ là rút mọi lần gửi cùng một lúc, nên chỉ là một bước. */
 function listSendings(sendings: DossierSending[]): PastStep[] {
-  return sendings.flatMap(({ round, submittedAt, withdrawnAt }): PastStep[] => [
-    { actor: "lcd", at: submittedAt, label: `Gửi hồ sơ lần ${round}` },
-    ...(withdrawnAt ? [{ actor: "lcd" as const, at: withdrawnAt, label: "Rút hồ sơ" }] : []),
-  ]);
+  const withdrawals = new Set(sendings.flatMap(({ withdrawnAt }) => withdrawnAt?.getTime() ?? []));
+  return [
+    ...sendings.map(({ round, submittedAt }): PastStep => ({ actor: "lcd", at: submittedAt, label: `Gửi hồ sơ lần ${round}` })),
+    ...[...withdrawals].map((time): PastStep => ({ actor: "lcd", at: new Date(time), label: "Rút hồ sơ" })),
+  ];
 }
 
 /** Các mục trả lại trong cùng một ngày là một bước, trừ khi ở giữa đã có lần gửi. */
@@ -54,6 +56,6 @@ function listSupplements(items: FeedbackItem[]): PastStep[] {
 
 export function buildHistory(sendings: DossierSending[], items: FeedbackItem[]): HistoryStep[] {
   const past = [...listSendings(sendings), ...listReturns(items, sendings), ...listSupplements(items)].sort(byTime);
-  const canSupplement = hasOpenSupplement(summarizeSupplements(items.map(getSupplementState)));
+  const canSupplement = countOpenSupplements(summarizeSupplements(items.map(getSupplementState))) > 0;
   return canSupplement ? [...past, { actor: "lcd", label: "Gửi lại hồ sơ" }] : past;
 }

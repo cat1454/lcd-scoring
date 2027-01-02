@@ -95,6 +95,14 @@ export interface DossierSending {
   withdrawnAt?: Date;
 }
 
+/** Việc rút của hồ sơ đang có lần gửi chưa rút. */
+export interface WithdrawalState {
+  /** Lần gửi mới nhất chưa rút. */
+  round: number;
+  /** Lý do không rút được; không có là rút được. */
+  blockedReason?: string;
+}
+
 export interface CriterionSection {
   code: string;
   number: number;
