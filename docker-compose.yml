@@ -8,14 +8,15 @@ x-database-url: &database-url postgresql://lcd:${DB_PASSWORD:?Chưa điền DB_P
 
 services:
   db:
-    image: postgres:16
+    image: postgres:18
     restart: unless-stopped
     environment:
       POSTGRES_DB: lcd
       POSTGRES_USER: lcd
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Chưa điền DB_PASSWORD trong .env}
     volumes:
-      - ./data/postgres:/var/lib/postgresql/data
+      # Mỗi bản lớn một thư mục; nâng bản lớn thì theo mục 7 trong docs/chay-tren-ubuntu.md.
+      - ./data/postgres-18:/var/lib/postgresql
     ports:
       - "127.0.0.1:5433:5432"
     healthcheck:
