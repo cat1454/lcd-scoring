@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { PendingScreen } from "@/components/layout/pending-screen";
+import { HistoryScreen } from "@/modules/ranking";
 
 export const metadata: Metadata = { title: "Lịch sử" };
 
-export default function HistoryPage() {
+export default function HistoryPage({ searchParams }: PageProps<"/doan-truong/lich-su">) {
   return (
-    <>
-      <PageHeader title="Lịch sử" />
-      <PendingScreen />
-    </>
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải lịch sử…</p>}>
+      <HistoryScreen searchParams={searchParams} />
+    </Suspense>
   );
 }
