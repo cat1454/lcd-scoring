@@ -1,11 +1,10 @@
 import type { Worksheet } from "exceljs";
 
-import { type ScoringParams, validateScoringParams } from "@/modules/scoring";
+import { checkScoringParamsWarnings, type ScoringParams, validateScoringParams } from "@/modules/scoring";
 
 import { EVIDENCE_TYPES } from "../evidence-types";
 import type { DataSource, ImportIssue, ItemConfig } from "../types";
 import { dateOf, linesOf, readTable, textOf, type TableRow } from "./cells";
-import { findTierProblems } from "./tier-check";
 
 /** Cấu hình của một mục kèm vị trí trong file. */
 export interface SourceConfig extends ItemConfig {
@@ -82,16 +81,20 @@ function readParams(row: TableRow, report: Report): ScoringParams | null {
   }
   const result = validateScoringParams({ ...params, type: row.text(COLUMNS.type) });
   if (!result.valid) {
-    for (const { path, message } of result.errors) report(`Tham số chấm${path ? ` "${path}"` : ""}: ${message}`);
+    reportParamIssues(result.errors, report);
     return null;
   }
-  for (const problem of findTierProblems(result.data)) report(`Tham số chấm: ${problem}`);
+  reportParamIssues(checkScoringParamsWarnings(result.data), report);
   if (result.data.type === "PARTICIPATION_MODE") {
     for (const [mode, { evidence }] of Object.entries(result.data.modes)) {
       reportUnknownEvidence(evidence, `Hình thức "${mode}"`, report);
     }
   }
   return result.data;
+}
+
+function reportParamIssues(issues: readonly { path: string; message: string }[], report: Report): void {
+  for (const { path, message } of issues) report(`Tham số chấm${path ? ` "${path}"` : ""}: ${message}`);
 }
 
 function parseJsonObject(text: string): Record<string, unknown> | null {

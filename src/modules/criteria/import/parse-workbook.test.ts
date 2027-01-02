@@ -11,6 +11,12 @@ const TEMPLATE = "public/Bo_tieu_chi_LCD_2026-2027_kem_cau_hinh.xlsx";
 const ORIGINAL = "docs/bo-tieu-chi/Bo_tieu_chi_LCD_2026-2027_ban_da_chot.xlsx";
 
 const COUNT_OVERLAP = JSON.stringify({ maxPoints: 5, tiers: [{ from: 5, points: 5 }, { from: 1, to: 6, points: 2 }] });
+const COUNT_GAP = JSON.stringify({ maxPoints: 5, tiers: [{ from: 6, points: 5 }, { from: 2, to: 5, points: 2 }] });
+const COUNT_EMPTY_INTEGER_TIER = JSON.stringify({
+  maxPoints: 5,
+  tiers: [{ from: 6, points: 5 }, { from: 5, includeFrom: false, to: 6, points: 3 }, { from: 0, to: 5, points: 0 }],
+});
+const COUNT_UNREACHABLE_MAX = JSON.stringify({ maxPoints: 5, tiers: [{ from: 5, points: 4 }, { from: 0, to: 5, points: 0 }] });
 
 /** Đọc file mẫu sau khi sửa vài chỗ. */
 async function parseTemplate(change: (workbook: Workbook) => void = () => {}) {
@@ -129,7 +135,9 @@ describe("file sai báo rõ dòng và lý do", () => {
     ["công thức chưa được tính", "Cấu hình chấm", { G2: { formula: '"fanpage_link"' } }, 2, 'Ô ở cột "Loại minh chứng" bị lỗi hoặc có công thức không ra kết quả'],
     ["mục của kỳ bị lặp", "Kỳ đánh giá", { A6: "Hạn nộp hồ sơ", B6: "01/01/2027" }, 6, "bị lặp, đã có ở dòng 5"],
     ["ngày bắt đầu sau ngày kết thúc", "Kỳ đánh giá", { B3: "01/08/2027" }, 4, "Ngày bắt đầu tính hoạt động phải"],
-    ["bậc chồng nhau", "Cấu hình chấm", { D2: COUNT_OVERLAP }, 2, "các bậc chồng nhau ở mốc 5."],
+    ["bậc chồng nhau", "Cấu hình chấm", { D2: COUNT_OVERLAP }, 2, 'Tham số chấm "tiers": Bảng bậc bị chồng nhau tại mốc 5.'],
+    ["bậc hở", "Cấu hình chấm", { D2: COUNT_GAP }, 2, 'Tham số chấm "tiers": Bảng bậc bị hở tại mốc 5.'],
+    ["trần cao hơn điểm cao nhất đạt được", "Cấu hình chấm", { D2: COUNT_UNREACHABLE_MAX }, 2, 'Tham số chấm "maxPoints": Điểm trần (5) cao hơn điểm cao nhất có thể đạt (4).'],
     ["tên mục khác cấu hình", "Cấu hình chấm", { B2: "Viết bài" }, 2, "Nội dung của mã TC1.ND1.1 khác với dòng 6"],
     ["hạn nộp trước khi kỳ bắt đầu", "Kỳ đánh giá", { B5: "01/08/2026" }, 5, "Hạn nộp hồ sơ không được trước"],
     ["ngày ngoài khoảng", "Kỳ đánh giá", { B3: "45/13/2026" }, 3, "phải là ngày dạng dd/mm/yyyy"],
@@ -169,6 +177,12 @@ describe("file sai ở nhiều chỗ hoặc khó nhận ra", () => {
   it("báo mọi lỗi trong một lần, không dừng ở lỗi đầu tiên", async () => {
     const issues = await issuesAfter("Cấu hình chấm", { E2: "zalo", F3: "x" });
     expect(issues.map(({ row }) => row)).toEqual([2, 3]);
+  });
+
+  it("COUNT_TIERS có bậc không chứa số nguyên nào thì chỉ báo hở ở mốc 5, không báo chồng", async () => {
+    expect(await issuesAfter("Cấu hình chấm", { D2: COUNT_EMPTY_INTEGER_TIER })).toEqual([
+      { sheet: "Cấu hình chấm", row: 2, message: 'Tham số chấm "tiers": Bảng bậc bị hở tại mốc 5.' },
+    ]);
   });
 });
 
