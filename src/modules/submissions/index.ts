@@ -1,6 +1,10 @@
 export { ConditionListScreen } from "./components/condition-list-screen";
 export { DeclarationScreen } from "./components/declaration-screen";
 export { SelfScoringScreen } from "./components/self-scoring-screen";
+export { getDossierStatus } from "./dossier-status";
+export type { ConditionReview, DossierReview, DossierStatus, EntryStatus } from "./dossier-status";
 export { FeedbackScreen } from "./feedback/feedback-screen";
 export { countPendingSupplements } from "./feedback/queries";
+export { openDossier } from "./open-dossier";
+export type { OpenedDossier, Transaction } from "./open-dossier";
 export { getDossierOverview } from "./queries";
