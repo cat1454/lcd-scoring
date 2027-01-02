@@ -7,9 +7,10 @@ export function parseSiteUrl(value: string | undefined): URL | undefined {
   if (!value?.trim()) return undefined;
   try {
     const url = new URL(value.trim());
-    return url.protocol === "https:" || url.protocol === "http:" ? url : undefined;
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    return new URL(url.origin);
   } catch {
-    console.warn(`SITE_URL không phải địa chỉ hợp lệ: "${value}". Ảnh xem trước khi gửi link sẽ không hiện.`);
+    console.warn(`SITE_URL không phải địa chỉ hợp lệ. Ảnh xem trước khi gửi link sẽ không hiện.`);
     return undefined;
   }
 }

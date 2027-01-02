@@ -8,6 +8,12 @@ describe("địa chỉ gốc của trang", () => {
     expect(parseSiteUrl(" http://127.0.0.1:3100 ")?.origin).toBe("http://127.0.0.1:3100");
   });
 
+  it("chỉ lấy địa chỉ gốc, bỏ thông tin đăng nhập, đường dẫn và tham số", () => {
+    expect(parseSiteUrl("https://user:pass@lcd.example.vn:4430/dang-nhap?key=x#y")?.href).toBe(
+      "https://lcd.example.vn:4430/",
+    );
+  });
+
   it.each([undefined, "", "   ", "ftp://lcd.example.vn"])("bỏ qua giá trị %j", (value) => {
     expect(parseSiteUrl(value)).toBeUndefined();
   });
@@ -16,6 +22,7 @@ describe("địa chỉ gốc của trang", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(parseSiteUrl("lcd.example.vn")).toBeUndefined();
     expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0].join(" ")).not.toContain("lcd.example.vn");
     warn.mockRestore();
   });
 });
