@@ -118,7 +118,11 @@ export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScor
     setLastAction({ action: "withdraw" });
     startTransition(async () => {
       const result: WithdrawResult = await receiveReply(withdrawDossierAction({ round: withdrawal.round, reason }));
-      startTransition(() => setLastAction({ action: "withdraw", result }));
+      startTransition(() => {
+        // Lần gửi sau khi rút cũng phải xác nhận lại.
+        if (result.ok) setDraft((current) => ({ ...current, boardConfirmed: false }));
+        setLastAction({ action: "withdraw", result });
+      });
     });
   };
 
