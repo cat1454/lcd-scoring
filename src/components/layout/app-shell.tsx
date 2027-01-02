@@ -1,8 +1,17 @@
+import { CalendarDays, LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { AppHeader } from "@/components/layout/app-header";
+import { PageTrail } from "@/components/layout/page-trail";
 import { SideNav, type NavCounts } from "@/components/layout/side-nav";
+import { StepCard } from "@/components/layout/step-bar";
+import { UnitLogo } from "@/components/layout/unit-logo";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { Role } from "@/config/navigation";
+
+const ROLE_LABELS: Record<Role, string> = {
+  "doan-truong": "Tài khoản dùng chung",
+  lcd: "Tài khoản Liên chi đoàn",
+};
 
 interface AppShellProps {
   role: Role;
@@ -11,27 +20,70 @@ interface AppShellProps {
   unitId?: string;
   /** Năm học, mới nhất đứng đầu. */
   years: string[];
+  /** Bước đang làm trong 5 bước, đếm từ 1. */
+  currentStep: number;
+  /** Server action đăng xuất, do trang truyền vào để khung không phụ thuộc module. */
+  signOutAction: () => Promise<void>;
   navCounts?: NavCounts;
   children: ReactNode;
 }
 
-/** Khung chung của hai vai trò. `data-role` quyết định màu, xem globals.css. */
-export function AppShell({ role, accountName, unitId, years, navCounts, children }: AppShellProps) {
+/** Khung chung của hai vai trò: menu trắng bên trái, nội dung nổi trên nền xanh nhạt. */
+export function AppShell({ role, accountName, unitId, years, currentStep, signOutAction, navCounts, children }: AppShellProps) {
   return (
-    <div data-role={role} className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col bg-canvas md:flex-row">
       <a
         href="#noi-dung"
         className="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-10 focus:px-4 focus:py-2 focus:outline-2 focus:outline-offset-2 focus:outline-ring"
       >
         Bỏ qua menu, tới nội dung chính
       </a>
-      <AppHeader role={role} accountName={accountName} unitId={unitId} years={years} />
-      <div className="flex flex-1 flex-col md:flex-row">
+      <aside className="flex flex-col gap-5 bg-background px-3.5 py-5 md:sticky md:top-0 md:h-screen md:w-64 md:shrink-0 md:overflow-y-auto">
+        <div className="flex items-center gap-2.5 px-1.5">
+          <UnitLogo unitId="dhbk" className="size-9" />
+          <div className="min-w-0 leading-tight">
+            <p className="font-bold">Chấm điểm thi đua</p>
+            <p className="text-xs text-muted-foreground">Đoàn trường ĐH Bách khoa</p>
+          </div>
+        </div>
+        <div className="relative">
+          <CalendarDays className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <NativeSelect name="nam-hoc" aria-label="Năm học" defaultValue={years[0]} className="h-9 bg-muted pl-9 text-sm">
+            {years.map((year) => (
+              <NativeSelectOption key={year} value={year}>
+                Năm học {year}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
         <SideNav role={role} counts={navCounts} />
-        <main id="noi-dung" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 outline-none md:px-8">
-          {children}
-        </main>
-      </div>
+        <div className="mt-auto flex flex-col gap-3">
+          <StepCard currentStep={currentStep} viewerRole={role} />
+          <div className="flex items-center gap-2.5 rounded-lg bg-muted p-2.5">
+            <UnitLogo unitId={unitId ?? "doan-truong"} className="size-9" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="line-clamp-2 text-sm font-semibold" title={accountName}>
+                {accountName}
+              </p>
+              <p className="text-xs text-muted-foreground">{ROLE_LABELS[role]}</p>
+            </div>
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                aria-label="Đăng xuất"
+                title="Đăng xuất"
+                className="flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LogOut className="size-[1.125rem]" aria-hidden />
+              </button>
+            </form>
+          </div>
+        </div>
+      </aside>
+      <main id="noi-dung" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-5 px-4 py-6 outline-none md:px-8">
+        <PageTrail role={role} />
+        {children}
+      </main>
     </div>
   );
 }
