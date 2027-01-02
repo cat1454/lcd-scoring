@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { RankingUnit } from "@/modules/ranking";
 import {
@@ -14,7 +14,11 @@ import {
 } from "@/prisma/test-database";
 
 import { ALL_STEPS_DONE } from "./current-step";
-import { readPeriodOverview } from "./period-overview";
+
+// period-overview nhập "@/modules/ranking" (xuất RankingScreen kéo theo "@/modules/auth" và next-auth, không nạp được trong Vitest).
+vi.mock("@/modules/auth", () => ({}));
+
+const { readPeriodOverview } = await import("./period-overview");
 
 /** Chỉ chạy khi có TEST_DATABASE_URL (xem README). */
 const adminUrl = process.env.TEST_DATABASE_URL;
