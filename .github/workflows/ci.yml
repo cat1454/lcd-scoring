@@ -16,8 +16,22 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      # Cùng bản với docker-compose.yml. Mật khẩu chỉ dùng cho CSDL tạm của CI.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        # Nối qua TCP: lúc khởi tạo PostgreSQL chỉ mở socket trong máy, chưa sẵn sàng thật.
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     env:
-      # Chỉ để nạp cấu hình Prisma; CI không nối CSDL.
+      # Chỉ để nạp cấu hình Prisma; test tự tạo CSDL riêng từ TEST_DATABASE_URL.
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
     steps:
       - uses: actions/checkout@v4
@@ -32,4 +46,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:pr-rules
       - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
       - run: npm run build
