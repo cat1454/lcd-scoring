@@ -134,7 +134,19 @@ describe.skipIf(!adminUrl)("nội dung bộ tiêu chí", () => {
       startsOn: `${startYear}-09-01`, endsOn: `${startYear + 1}-07-31`,
       submissionDeadline: new Date(`${startYear + 1}-08-07T16:59:59Z`),
       isPastDeadline: false,
+      isPublished: false,
     });
+  });
+
+  it("có thời điểm công bố là đã công bố, mở lại thì không còn", async () => {
+    const isPublished = async () => (await readDossierContents(db, "lcd-xaydung"))!.period.isPublished;
+    const setPublishedAt = (publishedAt: Date | null) =>
+      db.orm.public.EvaluationPeriod.where({ id: year.period.id }).updateFirst({ publishedAt });
+
+    await setPublishedAt(new Date());
+    expect(await isPublished()).toBe(true);
+    await setPublishedAt(null);
+    expect(await isPublished()).toBe(false);
   });
 });
 

@@ -18,7 +18,7 @@ interface AppShellProps {
   accountName: string;
   /** LCĐ của tài khoản; Đoàn trường thì để trống. */
   unitId?: string;
-  /** Năm học, mới nhất đứng đầu. */
+  /** Năm học, mới nhất đứng đầu; chưa có năm nào thì không hiện ô chọn. */
   years: string[];
   /** Bước đang làm trong 5 bước, đếm từ 1. */
   currentStep: number;
@@ -46,16 +46,18 @@ export function AppShell({ role, accountName, unitId, years, currentStep, signOu
             <p className="text-xs text-muted-foreground">Đoàn trường Đại học Bách khoa</p>
           </div>
         </div>
-        <div className="relative">
-          <CalendarDays className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <NativeSelect name="nam-hoc" aria-label="Năm học" defaultValue={years[0]} className="h-9 bg-muted pl-9 text-sm">
-            {years.map((year) => (
-              <NativeSelectOption key={year} value={year}>
-                Năm học {year}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
+        {years.length > 0 && (
+          <div className="relative">
+            <CalendarDays className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <NativeSelect name="nam-hoc" aria-label="Năm học" defaultValue={years[0]} className="h-9 bg-muted pl-9 text-sm">
+              {years.map((year) => (
+                <NativeSelectOption key={year} value={year}>
+                  Năm học {year}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+        )}
         <SideNav role={role} counts={navCounts} />
         <div className="mt-auto flex flex-col gap-3">
           <StepCard currentStep={currentStep} viewerRole={role} />

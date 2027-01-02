@@ -34,7 +34,7 @@ export function StepCard({ currentStep, viewerRole }: StepCardProps) {
 
   return (
     <section aria-label="Bước hiện tại" className="rounded-lg bg-muted p-3.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 whitespace-nowrap">
         <p className="text-xs font-semibold text-muted-foreground">Bước {currentStep} / {STEPS.length}</p>
         <p
           className={cn(
