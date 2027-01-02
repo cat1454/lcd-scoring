@@ -1,0 +1,132 @@
+/* Cảnh 9 logo khoa bay trên 3 quỹ đạo quanh logo trường. Chỉ dùng CSS, tắt chuyển động khi máy bật giảm chuyển động. */
+.scene {
+  --tilt: -8deg;
+  --lean: 66deg;
+  --period: 64s;
+  position: relative;
+  width: 840px;
+  height: 560px;
+  perspective: 2600px;
+  transform-style: preserve-3d;
+}
+
+.glow {
+  position: absolute;
+  left: calc(50% - 146px);
+  top: calc(50% - 146px);
+  width: 292px;
+  height: 292px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(92 160 240 / 0.45), rgb(170 205 250 / 0.25) 38%, transparent 70%);
+  animation: flare 5s ease-in-out infinite;
+}
+
+.plane {
+  position: absolute;
+  left: calc(50% - var(--radius));
+  top: calc(50% - var(--radius));
+  width: calc(var(--radius) * 2);
+  height: calc(var(--radius) * 2);
+  transform: rotateZ(var(--tilt)) rotateX(var(--lean));
+  transform-style: preserve-3d;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgb(31 95 174 / var(--ring-alpha));
+  transform-style: preserve-3d;
+  animation: spin var(--period) linear infinite;
+}
+
+.trail {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 3px));
+}
+
+.slot {
+  position: absolute;
+  left: calc(var(--radius) - var(--size) / 2);
+  top: calc(var(--radius) - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  transform: rotate(var(--angle)) translateX(var(--radius));
+  transform-style: preserve-3d;
+}
+
+/* Xoay ngược quỹ đạo để logo luôn quay mặt về người xem. */
+.face {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgb(31 95 174 / 0.9), 0 0 0 7px rgb(31 95 174 / 0.12), 0 10px 24px rgb(15 42 79 / 0.18);
+  transform: rotateZ(calc(-1 * var(--angle))) rotateX(calc(-1 * var(--lean))) rotateZ(calc(-1 * var(--tilt)));
+  animation: face var(--period) linear infinite;
+}
+
+.monogram {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.sun {
+  position: absolute;
+  left: calc(50% - 56px);
+  top: calc(50% - 56px);
+  display: flex;
+  width: 112px;
+  height: 112px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 30%;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px var(--primary), 0 0 0 12px rgb(31 95 174 / 0.12), 0 18px 50px rgb(31 95 174 / 0.35);
+  transform: translateZ(1px);
+}
+
+@container (max-width: 840px) {
+  .scene {
+    scale: 0.8;
+  }
+}
+
+@container (max-width: 680px) {
+  .scene {
+    scale: 0.65;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes face {
+  to {
+    transform: rotateZ(calc(-1 * var(--angle) - 360deg)) rotateX(calc(-1 * var(--lean))) rotateZ(calc(-1 * var(--tilt)));
+  }
+}
+
+@keyframes flare {
+  50% {
+    transform: scale(1.07);
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .ring,
+  .face {
+    animation: none;
+  }
+}

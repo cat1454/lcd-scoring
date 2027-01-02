@@ -1,66 +1,40 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { STEPS } from "@/components/layout/step-bar";
-import { UnitLogo } from "@/components/layout/unit-logo";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { Role } from "@/config/navigation";
 
 import { homePath, type CurrentUser } from "./access";
 import { signOutAction } from "./actions";
+import { FacultyOrbit } from "./faculty-orbit";
 import { LoginForm } from "./login-form";
+import styles from "./login-screen.module.css";
 import { getCurrentUser } from "./session";
-
-const STEP_OWNERS: Record<Role, string> = { "doan-truong": "Đoàn trường", lcd: "Liên chi đoàn" };
 
 export function LoginScreen() {
   return (
-    <main className="grid flex-1 lg:grid-cols-[3fr_4fr]">
-      <Introduction />
-      <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
+    <main className={`relative grid flex-1 overflow-hidden lg:grid-cols-[minmax(0,34rem)_1fr] ${styles.backdrop}`}>
+      <div className="flex flex-col justify-center gap-9 px-6 py-12 lg:pl-22">
+        <Title />
+        <div className="w-full max-w-md rounded-2xl border bg-background/90 p-8 shadow-[0_24px_60px_rgb(15_42_79/0.14)] backdrop-blur">
           <Suspense fallback={null}>
             <LoginPanel />
           </Suspense>
         </div>
       </div>
+      <div className={`hidden items-center justify-center lg:flex ${styles.fit}`}>
+        <FacultyOrbit />
+      </div>
     </main>
   );
 }
 
-function Introduction() {
+function Title() {
   return (
-    <div className="flex flex-col justify-between gap-12 border-r bg-muted px-6 py-12 lg:px-16">
-      <div className="flex items-center gap-3">
-        <UnitLogo unitId="doan-truong" className="size-10" />
-        <div className="leading-tight">
-          <p className="font-semibold">Đoàn trường Đại học Bách khoa</p>
-          <p className="text-sm text-muted-foreground">Đại học Đà Nẵng</p>
-        </div>
-      </div>
-      <div className="max-w-md">
-        <p className="text-4xl leading-tight font-bold">
-          Chấm điểm thi đua <span className="block text-primary">Liên chi đoàn</span>
-        </p>
-        <p className="mt-4 text-muted-foreground">
-          Liên chi đoàn gửi hồ sơ, Đoàn trường thẩm định và công bố xếp loại, tất cả ở một nơi.
-        </p>
-      </div>
-      <ol aria-label="Các bước chấm điểm" className="flex max-w-sm flex-col gap-2">
-        {STEPS.map(({ label, role }, index) => (
-          <li
-            key={label}
-            data-role={role}
-            className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2 text-sm"
-          >
-            <span className="flex size-6 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
-              {index + 1}
-            </span>
-            <span className="flex-1">{label}</span>
-            <span className="text-xs font-semibold text-primary">{STEP_OWNERS[role]}</span>
-          </li>
-        ))}
-      </ol>
+    <div>
+      <p className="text-sm font-bold tracking-[0.2em] text-primary uppercase">Đoàn trường Đại học Bách khoa · ĐHĐN</p>
+      <p className="mt-3.5 text-5xl leading-[1.05] font-bold tracking-tight text-[#0f2a4f]">
+        Chấm điểm thi đua <span className="block text-primary">Liên chi đoàn</span>
+      </p>
     </div>
   );
 }
@@ -70,12 +44,8 @@ async function LoginPanel() {
   if (user) return <SignedInPanel user={user} />;
   return (
     <>
-      <h1 className="text-2xl font-bold">Đăng nhập</h1>
-      <p className="mt-1 mb-8 text-sm text-muted-foreground">Dùng tài khoản Đoàn trường hoặc tài khoản Liên chi đoàn.</p>
+      <h1 className="mb-6 text-2xl font-bold">Đăng nhập</h1>
       <LoginForm />
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        Tài khoản do Đoàn trường cấp, mỗi Liên chi đoàn một tài khoản. Quên mật khẩu? Liên hệ Đoàn trường để đặt lại.
-      </p>
     </>
   );
 }
