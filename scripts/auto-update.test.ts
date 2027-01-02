@@ -18,6 +18,11 @@ if [[ "$*" == "compose config --services" ]]; then echo "$SERVICES"; fi
 const FAKE_CURL = `#!/usr/bin/env bash
 echo "$CI_RESPONSE"
 `;
+/** Đồng hồ giả: giờ hiện tại lấy từ FAKE_HOUR, các cách gọi khác dùng date thật. */
+const FAKE_DATE = `#!/usr/bin/env bash
+if [[ "$1" == "+%H" && -n "\${FAKE_HOUR:-}" ]]; then echo "$FAKE_HOUR"; exit 0; fi
+exec /bin/date "$@"
+`;
 const FAKE_BACKUP = `echo "backup" >> "$CALLS"
 [[ -z "\${BACKUP_FAILS:-}" ]]
 `;
@@ -73,6 +78,7 @@ describe.skipIf(process.platform === "win32")("tự cập nhật web", () => {
     mkdirSync(join(root, "bin"));
     writeExecutable(join(root, "bin/docker"), FAKE_DOCKER);
     writeExecutable(join(root, "bin/curl"), FAKE_CURL);
+    writeExecutable(join(root, "bin/date"), FAKE_DATE);
 
     git(root, "init", "-q", "--bare", "-b", "develop", "origin.git");
     git(root, "clone", "-q", "origin.git", "author");
@@ -199,6 +205,82 @@ describe.skipIf(process.platform === "win32")("tự cập nhật web", () => {
     expect(calls).toEqual([]);
     expect(output).toBe("Không kiểm tra được bản mới, lượt sau thử lại.\n");
     expect(runUpdate().calls).toContain("docker compose up -d --wait");
+  });
+
+  describe("nhánh theo UPDATE_BRANCH", () => {
+    beforeEach(() => {
+      git(author, "push", "-q", "origin", "HEAD:main");
+      git(server, "fetch", "-q", "origin", "main");
+      git(server, "switch", "-q", "-c", "main", "origin/main");
+      writeFileSync(join(server, ".env"), "DB_PASSWORD=x\nUPDATE_BRANCH=main\n");
+    });
+
+    it("máy theo main thì bỏ qua bản mới của develop", () => {
+      pushNewVersion("v2");
+      expect(runUpdate().calls).toEqual([]);
+    });
+
+    it("máy theo main thì cập nhật khi main có bản mới", () => {
+      pushNewVersion("v2");
+      git(author, "push", "-q", "origin", "develop:main");
+      expect(runUpdate().calls).toContain("docker compose up -d --wait");
+      expect(git(server, "rev-parse", "HEAD")).toBe(git(author, "rev-parse", "HEAD"));
+    });
+
+    it("biến môi trường được ưu tiên hơn .env", () => {
+      git(server, "switch", "-q", "develop");
+      pushNewVersion("v2");
+      expect(runUpdate({ env: { UPDATE_BRANCH: "develop" } }).calls).toContain("docker compose up -d --wait");
+    });
+  });
+
+  it("UPDATE_BRANCH không phải develop hay main thì báo lỗi, không cập nhật", () => {
+    writeFileSync(join(server, ".env"), 'UPDATE_BRANCH="release"\n');
+    pushNewVersion("v2");
+    const { calls, output, status } = runUpdate();
+    expect(status).toBe(1);
+    expect(calls).toEqual([]);
+    expect(output).toContain('UPDATE_BRANCH="release" không hợp lệ');
+  });
+
+  describe("khung giờ UPDATE_HOURS", () => {
+    beforeEach(() => writeFileSync(join(server, ".env"), "UPDATE_HOURS=22-6\n"));
+
+    it.each(["14", "06", "21"])("lúc %s giờ thì bỏ qua lượt", (hour) => {
+      pushNewVersion("v2");
+      expect(runUpdate({ env: { FAKE_HOUR: hour } }).calls).toEqual([]);
+    });
+
+    it.each(["22", "23", "00", "03", "05"])("lúc %s giờ thì cập nhật", (hour) => {
+      pushNewVersion("v2");
+      expect(runUpdate({ env: { FAKE_HOUR: hour } }).calls).toContain("docker compose up -d --wait");
+    });
+
+    it("khung giờ trong ngày (9-17) cũng tính đúng", () => {
+      writeFileSync(join(server, ".env"), "UPDATE_HOURS=9-17\n");
+      pushNewVersion("v2");
+      expect(runUpdate({ env: { FAKE_HOUR: "08" } }).calls).toEqual([]);
+      expect(runUpdate({ env: { FAKE_HOUR: "09" } }).calls).toContain("docker compose up -d --wait");
+    });
+
+    it("--now chạy ngay ngoài khung giờ", () => {
+      pushNewVersion("v2");
+      expect(runUpdate({ args: ["--now"], env: { FAKE_HOUR: "14" } }).calls).toContain("docker compose up -d --wait");
+    });
+
+    it("bản dở vẫn được làm xong ngoài khung giờ", () => {
+      pushNewVersion("v2");
+      runUpdate({ env: { FAKE_HOUR: "23", KILL_ON: "up -d" } });
+      expect(runUpdate({ env: { FAKE_HOUR: "14" } }).calls).toContain("docker compose up -d --wait");
+    });
+
+    it("sai dạng thì báo lỗi và không cập nhật", () => {
+      writeFileSync(join(server, ".env"), "UPDATE_HOURS=toi\n");
+      pushNewVersion("v2");
+      const { calls, output } = runUpdate({ env: { FAKE_HOUR: "23" } });
+      expect(calls).toEqual([]);
+      expect(output).toContain('UPDATE_HOURS="toi" không đúng dạng');
+    });
   });
 
   it("không tự cập nhật khi vừa quay lui bằng tay", () => {

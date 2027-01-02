@@ -1,10 +1,25 @@
 #!/usr/bin/env bash
-# Đưa web lên bản mới nhất của develop khi CI đã xanh. Cron gọi vài phút một lần, xem deploy/cron-lcd-scoring.
+# Đưa web lên bản mới nhất của nhánh đang theo (UPDATE_BRANCH, mặc định develop) khi CI đã xanh.
+# Cron gọi vài phút một lần, xem deploy/cron-lcd-scoring.
 # Một bản bị lỗi không được tự chạy lại; xử lý xong thì gọi tay: bash scripts/auto-update.sh --retry
+# Ngoài khung giờ UPDATE_HOURS thì bỏ qua lượt; cập nhật ngay không chờ khung giờ: bash scripts/auto-update.sh --now
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 
-readonly BRANCH=develop
+# Đọc một biến: biến môi trường trước, rồi dòng cuối cùng trong .env; bỏ dấu nháy bao ngoài.
+env_value() {
+  local value="${!1:-}"
+  if [[ -z "$value" && -f .env ]]; then
+    value="$(sed -n "s/^$1=//p" .env | tail -n 1)"
+    value="${value%\"}"
+    value="${value#\"}"
+  fi
+  printf '%s' "$value"
+}
+
+# Máy chạy thử theo develop; máy dùng thật đặt UPDATE_BRANCH=main để chỉ nhận bản đã phát hành (CONTRIBUTING.md).
+BRANCH="$(env_value UPDATE_BRANCH)"
+readonly BRANCH="${BRANCH:-develop}"
 readonly CI_CHECK=quality
 readonly CHECK_RUNS_URL=https://api.github.com/repos/cat1454/lcd-scoring/commits
 # Ghi mã bản đang cập nhật. Còn file này khi bắt đầu nghĩa là lần trước bị ngắt giữa chừng (mất điện, khởi động lại máy).
@@ -12,6 +27,24 @@ readonly IN_PROGRESS=.git/auto-update.in-progress
 step="" # trống nghĩa là chưa bắt đầu cập nhật
 
 log() { echo "$*"; }
+
+# Đúng khi giờ hiện tại của máy nằm trong UPDATE_HOURS ("22-6" là từ 22 giờ tới trước 6 giờ sáng); để trống là mọi giờ.
+in_update_hours() {
+  local hours
+  hours="$(env_value UPDATE_HOURS)"
+  [[ -n "$hours" ]] || return 0
+  if [[ ! "$hours" =~ ^([0-9]{1,2})-([0-9]{1,2})$ ]] || ((10#${BASH_REMATCH[1]} > 23 || 10#${BASH_REMATCH[2]} > 24)); then
+    log "LỖI: UPDATE_HOURS=\"$hours\" không đúng dạng giờ-giờ, ví dụ 22-6. Chưa cập nhật."
+    return 1
+  fi
+  local start=$((10#${BASH_REMATCH[1]})) end=$((10#${BASH_REMATCH[2]})) now
+  now=$((10#$(date +%H)))
+  if ((start <= end)); then
+    ((now >= start && now < end))
+  else
+    ((now >= start || now < end))
+  fi
+}
 
 # In ra "success", "pending" hoặc kết quả hỏng của lượt CI mới nhất.
 ci_result() {
@@ -54,7 +87,11 @@ main() {
     exit 1
   fi
 
-  # Đứng ở commit khác nghĩa là vừa quay lui bằng tay; giữ nguyên cho tới khi có người chuyển lại develop.
+  if [[ "$BRANCH" != develop && "$BRANCH" != main ]]; then
+    log "LỖI: UPDATE_BRANCH=\"$BRANCH\" không hợp lệ, chỉ nhận develop hoặc main. Chưa cập nhật."
+    exit 1
+  fi
+  # Đứng ở commit khác nghĩa là vừa quay lui bằng tay; giữ nguyên cho tới khi có người chuyển lại nhánh đang theo.
   [[ "$(git branch --show-current)" == "$BRANCH" ]] || return 0
 
   timeout 60 git fetch -q origin "$BRANCH"
@@ -64,6 +101,9 @@ main() {
     update_to "$(cat "$IN_PROGRESS")"
     return 0
   fi
+
+  # Chạy tay (--retry, --now) thì không chờ khung giờ.
+  if [[ -z "${1:-}" ]] && ! in_update_hours; then return 0; fi
 
   local target
   target="$(git rev-parse "origin/$BRANCH")"
