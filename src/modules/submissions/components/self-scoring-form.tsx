@@ -145,6 +145,7 @@ export function SelfScoringForm({ status, period, withdrawal, groups }: SelfScor
       <ScoreSummary
         status={status}
         isPastDeadline={period.isPastDeadline}
+        isPublished={period.isPublished}
         submissionDeadline={period.submissionDeadline}
         withdrawal={withdrawal}
         groups={groups}

@@ -7,7 +7,7 @@ import { listItems } from "./completeness";
 import { type DeclarationSubmission, toEntry, validateDeclaration } from "./declaration";
 import { getDeclarationVersion, hasSameContent } from "./declaration-version";
 import { findLatestPeriod, readDossierContents, readEntries } from "./dossier-contents";
-import type { EntryStatus } from "./dossier-status";
+import { type EntryStatus, RESULTS_PUBLISHED } from "./dossier-status";
 import { getItemHeading, getItemLabel } from "./item-label";
 import { openDossier, type OpenedDossier, type Transaction } from "./open-dossier";
 import { checkScoreDraft, type ScoreDraft } from "./self-scoring";
@@ -108,6 +108,8 @@ export function runOnDossier<T>(
     const dossier = period && (await openDossier(tx, period.id, unitId));
     const contents = dossier && (await readDossierContents(tx, unitId));
     if (!contents) throw new DraftError(CRITERIA_NOT_READY);
+    // Kỳ được đọc sau khi khóa hồ sơ, còn công bố khóa mọi hồ sơ trước khi ghi: đang công bố dở thì chờ xong mới tới đây.
+    if (contents.period.isPublished) throw new DraftError(RESULTS_PUBLISHED);
     const isSubmitted = contents.status !== "not_submitted";
     const { isPastDeadline } = contents.period;
     return task({ tx, dossier, items: listItems(contents), isSubmitted, isPastDeadline, accountId });

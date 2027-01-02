@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { RESULTS_PUBLISHED } from "../dossier-status";
 import type { ScoreGroup } from "../score-groups";
 import type { Condition, EvidenceLink } from "../types";
 import { ConditionScoreRow } from "./condition-score-row";
@@ -62,12 +63,12 @@ describe("dòng nhập điểm", () => {
 });
 
 describe("khung tổng", () => {
-  const render = (items: Condition[], isSubmitted = false, blockedReason?: string) => {
+  const render = (items: Condition[], isSubmitted = false, blockedReason?: string, isPublished = false) => {
     const groups: ScoreGroup[] = [{ code: "DT", heading: "Điểm thưởng", items, cap: 168 }];
     const noop = () => {};
     return renderToStaticMarkup(
       createElement(ScoreSummary, {
-        status: isSubmitted ? "submitted" : "not_submitted", isPastDeadline: false, groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
+        status: isSubmitted ? "submitted" : "not_submitted", isPastDeadline: false, isPublished, groups, scores: {}, invalidCount: 0, showsErrors: false, boardConfirmed: false,
         withdrawal: isSubmitted ? { round: 1, blockedReason } : undefined, submissionDeadline: new Date("2027-08-07T16:59:59Z"),
         isPending: false, onConfirmChange: noop, onSave: noop, onSubmit: noop, onWithdraw: noop,
       }),
@@ -94,6 +95,16 @@ describe("khung tổng", () => {
     expect(render([sent], true, "Đã hết hạn nộp nên không rút được hồ sơ.")).toContain("không rút được hồ sơ");
     expect(render([sent], true, "Đã hết hạn nộp nên không rút được hồ sơ.")).not.toContain("<button");
     expect(render([bonus([])])).not.toContain("Rút hồ sơ");
+  });
+
+  it("đã công bố thì chỉ báo lý do, không mời gửi thêm hay rút, kể cả khi mọi mục đã nộp", () => {
+    const sent = bonus([PLAN, REPORT], { status: "locked", submittedScore: 7, closedReason: RESULTS_PUBLISHED });
+    for (const items of [[sent], [sent, bonus([], { code: "DT5", closedReason: RESULTS_PUBLISHED })]]) {
+      const html = render(items, true, undefined, true);
+      expect(html.split(RESULTS_PUBLISHED)).toHaveLength(2);
+      expect(html).not.toContain("<button");
+      expect(html).not.toContain("gửi tiếp");
+    }
   });
 
   it("có dòng điểm thưởng Đoàn trường chấm, chỉ khi có mục đó", () => {
