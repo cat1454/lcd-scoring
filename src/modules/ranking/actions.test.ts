@@ -4,6 +4,7 @@ import { units } from "@/config/units";
 
 const requireUser = vi.fn();
 const publishRanking = vi.fn();
+const reopenRanking = vi.fn();
 const refresh = vi.fn();
 class AccessError extends Error {}
 class PublishError extends Error {}
@@ -12,8 +13,9 @@ vi.mock("@/modules/auth", () => ({ AccessError, requireUser }));
 vi.mock("@/prisma/db", () => ({ db: "db" }));
 vi.mock("next/cache", () => ({ refresh }));
 vi.mock("./publish-ranking", () => ({ PublishError, publishRanking }));
+vi.mock("./reopen-ranking", () => ({ reopenRanking }));
 
-const { publishRankingAction } = await import("./actions");
+const { publishRankingAction, reopenRankingAction } = await import("./actions");
 const { MALFORMED_INPUT, parsePublishInput, validateCouncilDraft } = await import("./publish-input");
 
 const EXPECTED_LCD_UNITS = units.filter(({ kind }) => kind === "lcd").map(({ id, name }) => ({ id, name }));
@@ -22,6 +24,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   requireUser.mockResolvedValue({ role: "doan-truong", accountId: "dt-1", unitId: null });
   publishRanking.mockResolvedValue({ publishedAt: new Date("2027-08-10T02:30:00Z") });
+  reopenRanking.mockResolvedValue(undefined);
 });
 
 describe("parsePublishInput", () => {
@@ -114,6 +117,49 @@ describe("publishRankingAction", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     publishRanking.mockRejectedValueOnce(new Error("lỗi CSDL nội bộ"));
     expect(await publishRankingAction({ openedVersion: "v1", council: null })).toEqual({
+      ok: false,
+      error: "Hệ thống đang gặp lỗi. Thử lại sau ít phút.",
+    });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+});
+
+const REOPEN_INPUT = { periodId: "p-1", publishedAt: "2027-08-10T02:30:00.000Z", reason: "Cập nhật điểm" };
+
+describe("reopenRankingAction", () => {
+  it("gọi reopenRanking với accountId của phiên và đủ trường rồi gọi refresh", async () => {
+    const result = await reopenRankingAction({ ...REOPEN_INPUT, actorId: "gia-mao" });
+    expect(result).toEqual({ ok: true });
+    expect(requireUser).toHaveBeenCalledWith("doan-truong");
+    expect(reopenRanking).toHaveBeenCalledWith("db", { actorId: "dt-1", ...REOPEN_INPUT });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("input sai dạng hoặc thiếu trường thì không gọi reopenRanking và không refresh", async () => {
+    expect(await reopenRankingAction({ reason: 123 })).toEqual({ ok: false, error: MALFORMED_INPUT });
+    expect(await reopenRankingAction({ reason: "Cập nhật điểm" })).toEqual({ ok: false, error: MALFORMED_INPUT });
+    expect(await reopenRankingAction({ periodId: "p-1", reason: "Cập nhật điểm" })).toEqual({ ok: false, error: MALFORMED_INPUT });
+    expect(reopenRanking).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("AccessError và PublishError trả nguyên câu báo", async () => {
+    requireUser.mockRejectedValueOnce(new AccessError("Không có quyền."));
+    expect(await reopenRankingAction(REOPEN_INPUT)).toEqual({ ok: false, error: "Không có quyền." });
+    expect(reopenRanking).not.toHaveBeenCalled();
+    reopenRanking.mockRejectedValueOnce(new PublishError("Kết quả xếp loại của năm học này chưa được công bố."));
+    expect(await reopenRankingAction(REOPEN_INPUT)).toEqual({
+      ok: false,
+      error: "Kết quả xếp loại của năm học này chưa được công bố.",
+    });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("lỗi hệ thống thì ghi console.error và trả câu chung", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    reopenRanking.mockRejectedValueOnce(new Error("lỗi CSDL nội bộ"));
+    expect(await reopenRankingAction(REOPEN_INPUT)).toEqual({
       ok: false,
       error: "Hệ thống đang gặp lỗi. Thử lại sau ít phút.",
     });

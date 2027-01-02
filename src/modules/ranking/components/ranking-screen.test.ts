@@ -6,7 +6,7 @@ import type { RankingAwardTitle, RankingBoard, RankingRow } from "../board-state
 
 vi.mock("@/modules/auth", () => ({ requirePageUser: async () => ({ role: "doan-truong", accountId: "dt-1" }) }));
 vi.mock("@/prisma/db", () => ({ db: "db" }));
-vi.mock("../actions", () => ({ publishRankingAction: vi.fn() }));
+vi.mock("../actions", () => ({ publishRankingAction: vi.fn(), reopenRankingAction: vi.fn() }));
 const readRankingBoard = vi.fn();
 vi.mock("../ranking-board", () => ({ readRankingBoard }));
 
@@ -138,7 +138,8 @@ describe("màn Xếp loại: đã công bố", () => {
     expect(html).toContain("Đã công bố lúc");
     expect(html).toContain("Quyết định của Hội đồng thi đua");
     expect(html).toContain("Biên bản họp ngày 09/08/2027");
-    expect(html).not.toContain("<button");
+    expect(html).not.toContain("Chốt và công bố");
+    expect(html).toContain("Mở lại để sửa điểm");
   });
 
   it("ẩn khối quyết định Hội đồng khi không có lý do", async () => {
@@ -147,6 +148,7 @@ describe("màn Xếp loại: đã công bố", () => {
       rows: [makeRow("a", "Liên chi đoàn A", ["95", "5", "0", "100"], { rank: 1, titleCode: "top" })],
     }));
     expect(html).not.toContain("Quyết định của Hội đồng thi đua");
-    expect(html).not.toContain("<button");
+    expect(html).not.toContain("Chốt và công bố");
+    expect(html).toContain("Mở lại để sửa điểm");
   });
 });

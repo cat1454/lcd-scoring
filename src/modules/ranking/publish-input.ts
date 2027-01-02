@@ -1,4 +1,5 @@
 export const MALFORMED_INPUT = "Dữ liệu gửi lên không đúng dạng. Tải lại trang rồi thử lại.";
+export const MAX_REOPEN_REASON_LENGTH = 1000;
 
 export interface PublishCouncilPayload {
   unitIds: string[];
@@ -8,6 +9,12 @@ export interface PublishCouncilPayload {
 export interface PublishPayload {
   openedVersion: string;
   council: PublishCouncilPayload | null;
+}
+
+export interface ReopenPayload {
+  periodId: string;
+  publishedAt: string;
+  reason: string;
 }
 
 export interface CouncilDraftErrors {
@@ -53,4 +60,23 @@ export function validateCouncilDraft(
     errors.reason = "Nhập lý do của Hội đồng thi đua.";
   }
   return errors;
+}
+
+/** Đọc dữ liệu trình duyệt gửi lên khi mở lại; trả null nếu sai hình dạng và loại bỏ trường thừa. */
+export function parseReopenInput(value: unknown): ReopenPayload | null {
+  if (!isPlainObject(value)) return null;
+  const { periodId, publishedAt, reason } = value;
+  if (typeof periodId !== "string" || periodId.trim().length === 0) return null;
+  if (typeof publishedAt !== "string" || publishedAt.trim().length === 0) return null;
+  if (typeof reason !== "string") return null;
+  return { periodId, publishedAt, reason };
+}
+
+export function validateReopenReason(reason: string): string | undefined {
+  const trimmed = reason.trim();
+  if (!trimmed) return "Nhập lý do mở lại kết quả xếp loại.";
+  if (trimmed.length > MAX_REOPEN_REASON_LENGTH) {
+    return `Lý do mở lại không quá ${MAX_REOPEN_REASON_LENGTH} ký tự.`;
+  }
+  return undefined;
 }

@@ -61,6 +61,8 @@ export interface CouncilDecisionRecordView {
 }
 
 export interface RankingViewData {
+  periodId: string;
+  publishedAt: string | null;
   schoolYearLabel: string;
   description: string;
   isPublished: boolean;

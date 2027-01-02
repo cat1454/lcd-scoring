@@ -126,13 +126,16 @@ function buildCouncilDecisions(rows: readonly RankingRow[]): CouncilDecisionReco
 
 /** Chuyển RankingBoard sang dữ liệu thuần để truyền an toàn sang client component. */
 export function toRankingViewData(board: RankingBoard): RankingViewData {
-  const isPublished = board.period.publishedAt !== null;
+  const publishedAt = board.period.publishedAt?.toISOString() ?? null;
+  const isPublished = publishedAt !== null;
   const hasMissing = !isPublished && board.missing.length > 0;
   const schoolYearLabel = formatSchoolYear(board.period.schoolYear);
   const titleByCode = new Map(board.awardTitles.map((title) => [title.code, title]));
   const contestedIds = new Set(board.councilCase?.unitIds ?? []);
 
   return {
+    periodId: board.period.id,
+    publishedAt,
     schoolYearLabel,
     description: describePeriod(schoolYearLabel, board.period.publishedAt),
     isPublished,

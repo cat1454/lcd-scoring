@@ -17,7 +17,7 @@ import {
   loadRankingForPeriod,
 } from "./ranking-board";
 
-type Transaction = Parameters<Parameters<(typeof appDb)["transaction"]>[0]>[0];
+export type Transaction = Parameters<Parameters<(typeof appDb)["transaction"]>[0]>[0];
 
 export interface CouncilDecisionInput {
   unitIds: readonly string[];
@@ -34,10 +34,26 @@ export interface PublishedRanking {
   publishedAt: Date;
 }
 
+export interface AuditRankingRow {
+  unitId: string;
+  criteriaScore: BigNumber;
+  bonusScore: BigNumber;
+  deductionScore: BigNumber;
+  totalScore: BigNumber;
+  rank: number | null;
+  titleCode: string | null;
+}
+
+export type AuditCouncilDecision = {
+  titleCode: string;
+  unitIds: string[];
+  reason: string;
+};
+
 /** Lỗi do trạng thái hiện tại hoặc dữ liệu đầu vào chưa cho công bố; thông báo hiện thẳng cho người dùng. */
 export class PublishError extends Error {}
 
-interface LockedPeriodState {
+export interface LockedPeriodState {
   period: NonNullable<Awaited<ReturnType<typeof findLatestPeriod>>>;
   dossiers: { id: string; unitId: string; criteriaSetId: string }[];
   entries: EntryRow[];
@@ -53,7 +69,7 @@ export function publishRanking(
   input: PublishRankingInput,
 ): Promise<PublishedRanking> {
   return db.transaction(async (tx) => {
-    const locked = await lockForPublish(tx);
+    const locked = await lockLatestPeriod(tx, false);
     const loaded = await loadRankingForPeriod(tx, locked.period, locked.dossiers, units, locked.entries);
     if (!loaded) throw new PublishError("Chưa có bộ tiêu chí đã chốt cho năm học hiện tại.");
 
@@ -69,15 +85,27 @@ export function publishRanking(
   });
 }
 
-async function lockForPublish(tx: Transaction): Promise<LockedPeriodState> {
+/**
+ * Khóa kỳ mới nhất, hồ sơ rồi tới từng mục theo id tăng dần, khớp thứ tự khóa của openDossier
+ * và việc chấm để tránh khóa chéo.
+ */
+export async function lockLatestPeriod(tx: Transaction, expectPublished: boolean): Promise<LockedPeriodState> {
   const latest = await findLatestPeriod(tx);
-  if (!latest) throw new PublishError("Chưa có năm học nào để công bố xếp loại.");
+  if (!latest) {
+    throw new PublishError(
+      expectPublished
+        ? "Chưa có năm học nào để mở lại kết quả xếp loại."
+        : "Chưa có năm học nào để công bố xếp loại.",
+    );
+  }
   const period = (await tx.orm.public.EvaluationPeriod.where({ id: latest.id }).forUpdate().first())!;
-  if (period.publishedAt !== null) {
+  if (!expectPublished && period.publishedAt !== null) {
     throw new PublishError("Kết quả xếp loại của năm học này đã được công bố.");
   }
+  if (expectPublished && period.publishedAt === null) {
+    throw new PublishError("Kết quả xếp loại của năm học này chưa được công bố.");
+  }
 
-  // Khóa kỳ, hồ sơ rồi tới từng mục theo id tăng dần, khớp thứ tự khóa của openDossier và việc chấm để tránh khóa chéo.
   const dossiers = await tx.orm.public.Dossier
     .where({ periodId: period.id })
     .orderBy((row) => row.id.asc())
@@ -206,6 +234,30 @@ async function lockScoredEntries(
   }
 }
 
+type AuditValue = Parameters<typeof recordChange>[1]["newValue"];
+
+/** Tạo giá trị nhật ký cho trạng thái kỳ đã công bố, dùng chung giữa công bố và mở lại. */
+export function buildPublishedPeriodAuditValue(
+  status: string,
+  publishedAt: Date,
+  rows: readonly AuditRankingRow[],
+  councilDecision?: AuditCouncilDecision,
+): AuditValue {
+  const results = rows.map(({ unitId, criteriaScore, bonusScore, deductionScore, totalScore, rank, titleCode }) => ({
+    unitId,
+    criteriaScore: criteriaScore.toFixed(),
+    bonusScore: bonusScore.toFixed(),
+    deductionScore: deductionScore.toFixed(),
+    totalScore: totalScore.toFixed(),
+    rank,
+    titleCode,
+  }));
+  if (councilDecision) {
+    return { status, publishedAt: publishedAt.toISOString(), results, councilDecision };
+  }
+  return { status, publishedAt: publishedAt.toISOString(), results };
+}
+
 async function finalizePeriod(
   tx: Transaction,
   period: LockedPeriodState["period"],
@@ -216,15 +268,6 @@ async function finalizePeriod(
   reason: string,
 ): Promise<void> {
   await tx.orm.public.EvaluationPeriod.where({ id: period.id }).updateFirst({ publishedAt, status: "locked" });
-  const results = finalRows.map(({ unitId, criteriaScore, bonusScore, deductionScore, totalScore, rank, titleCode }) => ({
-    unitId,
-    criteriaScore: criteriaScore.toFixed(),
-    bonusScore: bonusScore.toFixed(),
-    deductionScore: deductionScore.toFixed(),
-    totalScore: totalScore.toFixed(),
-    rank,
-    titleCode,
-  }));
   const councilDecision = board.councilCase && council
     ? { titleCode: board.councilCase.titleCode, unitIds: [...council.unitIds], reason: council.reason.trim() }
     : undefined;
@@ -234,9 +277,7 @@ async function finalizePeriod(
     entityType: "EvaluationPeriod",
     entityId: period.id,
     oldValue: { status: period.status, publishedAt: null },
-    newValue: councilDecision
-      ? { status: "locked", publishedAt: publishedAt.toISOString(), results, councilDecision }
-      : { status: "locked", publishedAt: publishedAt.toISOString(), results },
+    newValue: buildPublishedPeriodAuditValue("locked", publishedAt, finalRows, councilDecision),
     reason,
   });
 }

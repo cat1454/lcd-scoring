@@ -10,6 +10,7 @@ import { toRankingViewData } from "../view-model";
 import { CouncilDecisionNotice } from "./council-decision-notice";
 import { MissingPanel } from "./missing-panel";
 import { RankingPublishShell } from "./ranking-publish-shell";
+import { RankingReopenShell } from "./ranking-reopen-shell";
 import { RankingSummary } from "./ranking-summary";
 import { RankingTable } from "./ranking-table";
 
@@ -56,12 +57,26 @@ export async function RankingScreen() {
     );
   }
 
+  if (view.publishedAt !== null) {
+    return (
+      <RankingReopenShell
+        key={view.publishedAt}
+        periodId={view.periodId}
+        publishedAt={view.publishedAt}
+        schoolYearLabel={view.schoolYearLabel}
+        description={view.description}
+        summarySlot={summarySlot}
+        councilDecisionSlot={<CouncilDecisionNotice decisions={view.councilDecisions} />}
+        tableSlot={tableSlot}
+      />
+    );
+  }
+
   return (
     <>
       <PageHeader title="Xếp loại" description={view.description} />
       {summarySlot}
       {view.missing.length > 0 && <MissingPanel missing={view.missing} />}
-      {view.isPublished && <CouncilDecisionNotice decisions={view.councilDecisions} />}
       {tableSlot}
     </>
   );
