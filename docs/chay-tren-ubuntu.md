@@ -128,7 +128,7 @@ Bản sao lưu nằm cùng máy với CSDL thì mất máy là mất cả hai, n
 
 ### Tự động
 
-Cứ 5 phút, `scripts/auto-update.sh` xem `develop` có bản mới không. Có bản mới và CI đã xanh thì script build, sao lưu, cập nhật bảng rồi chạy bản mới. Cần có `jq` (`sudo apt install -y jq`). Bật một lần, bằng tài khoản dùng được Docker:
+Cứ 5 phút, `scripts/auto-update.sh` xem nhánh đang theo có bản mới không. Có bản mới và CI đã xanh thì script build, sao lưu, cập nhật bảng rồi chạy bản mới. Cần có `jq` (`sudo apt install -y jq`). Bật một lần, bằng tài khoản dùng được Docker:
 
 ```bash
 (crontab -l 2>/dev/null; cat /opt/lcd-scoring/deploy/cron-lcd-scoring) | crontab -
@@ -136,10 +136,24 @@ crontab -l                                             # mỗi lịch chỉ xu�
 journalctl -t lcd-cap-nhat -t lcd-sao-luu --since today
 ```
 
-- Nhật ký có dòng "LỖI ở bước" thì bản đó không được tự chạy lại. Sửa nguyên nhân rồi chạy `bash scripts/auto-update.sh --retry`, hoặc merge bản sửa vào `develop`.
+- Nhật ký có dòng "LỖI ở bước" thì bản đó không được tự chạy lại. Sửa nguyên nhân rồi chạy `bash scripts/auto-update.sh --retry`, hoặc merge bản sửa vào nhánh đang theo.
 - Mất điện hay khởi động lại máy giữa lúc cập nhật thì lượt sau tự làm lại từ đầu.
-- Quay lui bằng `git switch --detach` như bên dưới thì máy ngừng tự cập nhật. Khi `develop` đã có bản sửa, chạy `git switch develop` để bật lại.
+- Quay lui bằng `git switch --detach` như bên dưới thì máy ngừng tự cập nhật. Khi nhánh đang theo đã có bản sửa, chạy `git switch develop` (hoặc `main`) để bật lại.
 - Tắt hẳn thì chạy `crontab -e` rồi xóa hai lịch này.
+
+#### Nhánh và khung giờ
+
+Mặc định máy theo `develop`, tức mỗi PR vừa merge lên máy sau tối đa 5 phút. Máy dùng thật nên theo `main`, chỉ nhận bản đã phát hành bằng PR từ `develop` vào `main` (xem CONTRIBUTING.md). Trước khi chuyển, phát hành một lần để `main` có ít nhất bản máy đang chạy: nếu `main` cũ hơn thì lệnh `git switch main` đưa mã trên máy về bản cũ, trong khi CSDL đã ở bản mới.
+
+```bash
+echo 'UPDATE_BRANCH=main' >> .env
+git fetch origin main && git switch main        # phải đứng ở đúng nhánh, nếu không script coi là đang quay lui
+bash scripts/auto-update.sh --now               # lên bản mới nhất của main ngay, không chờ lượt sau
+```
+
+`UPDATE_BRANCH` chỉ nhận `develop` hoặc `main`; giá trị khác thì nhật ký báo `LỖI` và máy không cập nhật.
+
+Thêm `UPDATE_HOURS=22-6` vào `.env` thì máy chỉ tự cập nhật từ 22 giờ tới trước 6 giờ sáng, theo đồng hồ của máy (xem bằng `date`), để không khởi động lại web và đổi bảng khi LCĐ đang kê khai. Để trống là mọi giờ. Ngoài khung giờ vẫn cập nhật được bằng `--now` hoặc `--retry`; bản đang làm dở vì mất điện thì được làm xong ngay, không chờ khung giờ.
 
 ### Bằng tay
 
@@ -175,7 +189,7 @@ Bước nào lỗi thì các bước sau không chạy. Lỗi trước bước c
 3. Nếu chưa tới bước cập nhật bảng: `docker compose up -d --wait`.
 4. Dùng cách A thì tạo lại Nginx bằng lệnh ở trên. Bản cũ hơn 30/12/2026 chưa có Nginx và tunnel trong Compose thì bỏ qua; hai dịch vụ đang chạy vẫn dùng được.
 
-Lần cập nhật sau, chạy `git switch develop` trước.
+Lần cập nhật sau, chạy `git switch develop` (hoặc `main` nếu máy theo `main`) trước.
 
 ## 7. Chuyển dữ liệu từ PostgreSQL 16 sang 18
 
