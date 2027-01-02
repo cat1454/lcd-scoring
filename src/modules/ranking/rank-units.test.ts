@@ -16,13 +16,13 @@ const TITLES = [excellent, advanced, notAchieved];
 /** Mỗi đơn vị là [tổng điểm, điểm bộ tiêu chí]; mã đơn vị theo thứ tự a, b, c... */
 type Scores = [total: number, criteria?: number];
 
-function rank(scores: Scores[], titles = TITLES) {
+function rank(scores: Scores[], titles = TITLES, councilUnitIds?: readonly string[]) {
   const units = scores.map(([total, criteria = 70], index) => ({
     unitId: String.fromCharCode("a".charCodeAt(0) + index),
     criteriaScore: new BigNumber(criteria),
     totalScore: new BigNumber(total),
   }));
-  const { results, councilCase } = rankUnits(units, titles);
+  const { results, councilCase } = rankUnits(units, titles, councilUnitIds);
   return {
     councilCase,
     ranks: Object.fromEntries(results.map(({ unitId, rank }) => [unitId, rank])),
@@ -151,5 +151,64 @@ describe("đầu vào", () => {
     ["chưa có danh hiệu nào", []],
   ])("báo lỗi khi cấu hình %s", (_name, titles) => {
     expect(() => rankUnits([], titles)).toThrow(RangeError);
+  });
+});
+
+describe("quyết định của Hội đồng thi đua", () => {
+  it("chọn một đơn vị được suất, xếp trên đơn vị còn lại cùng tổng điểm", () => {
+    const { titles, ranks, order, councilCase } = rank(
+      [[100, 75], [100, 75], [90], [85], [80]], TITLES, ["b"],
+    );
+    expect(councilCase).toBeNull();
+    expect(titles).toEqual({ a: "advanced", b: "excellent", c: "advanced", d: "advanced", e: "advanced" });
+    expect(ranks).toEqual({ a: 2, b: 1, c: 3, d: 4, e: 5 });
+    expect(order).toBe("bacde");
+  });
+
+  it("nhiều suất tranh chấp: đơn vị được chọn cùng hạng, đơn vị thua xếp sau", () => {
+    const scores: Scores[] = [
+      [105], [100, 75], [100, 75], [100, 75],
+      ...Array.from({ length: 11 }, (_, index): Scores => [90 - index]),
+    ];
+    const { titles, ranks, councilCase } = rank(scores, TITLES, ["b", "d"]);
+    expect(councilCase).toBeNull();
+    expect(titles).toMatchObject({ a: "excellent", b: "excellent", c: "advanced", d: "excellent", e: "advanced" });
+    expect(ranks).toMatchObject({ a: 1, b: 2, c: 4, d: 2, e: 5 });
+  });
+
+  it("đã có đơn vị cùng tổng điểm được suất nhờ điểm bộ tiêu chí thì cùng hạng với đơn vị Hội đồng chọn", () => {
+    const scores: Scores[] = [
+      [100, 80], [100, 75], [100, 75], [100, 60], [90], [89], [88], [87], [86], [85],
+    ];
+    const { titles, ranks, order, councilCase } = rank(scores, TITLES, ["c"]);
+    expect(councilCase).toBeNull();
+    expect(titles).toMatchObject({ a: "excellent", b: "advanced", c: "excellent", d: "advanced", e: "advanced" });
+    expect(ranks).toMatchObject({ a: 1, b: 3, c: 1, d: 3, e: 5 });
+    expect(order.slice(0, 4)).toBe("acbd");
+  });
+});
+
+describe("danh sách Hội đồng không hợp lệ", () => {
+  const twoSeats: Scores[] = [
+    [105], [100, 75], [100, 75], [100, 75],
+    ...Array.from({ length: 11 }, (_, index): Scores => [90 - index]),
+  ];
+  const withCriteriaWinner: Scores[] = [
+    [100, 80], [100, 75], [100, 75], [100, 60], [90], [89], [88], [87], [86], [85],
+  ];
+
+  it.each([
+    ["thiếu suất khi cần 1", [[100, 75], [100, 75], [90], [85], [80]] as Scores[], []],
+    ["thiếu suất khi cần 2", twoSeats, ["b"]],
+    ["thừa suất", [[100, 75], [100, 75], [90], [85], [80]] as Scores[], ["a", "b"]],
+    ["trùng đơn vị", twoSeats, ["b", "b"]],
+    ["đơn vị đã thắng nhờ điểm bộ tiêu chí", withCriteriaWinner, ["a"]],
+    ["đơn vị đã thua điểm bộ tiêu chí", withCriteriaWinner, ["d"]],
+    ["mã đơn vị lạ", withCriteriaWinner, ["z"]],
+    ["không có nhóm chờ nhưng truyền đơn vị", descending(5), ["a"]],
+    ["không có nhóm chờ nhưng truyền mảng rỗng", descending(5), []],
+    ["không có đơn vị nào nhưng truyền mảng rỗng", [] as Scores[], []],
+  ])("ném RangeError khi %s", (_name, scores, councilUnitIds) => {
+    expect(() => rank(scores, TITLES, councilUnitIds)).toThrow(RangeError);
   });
 });
